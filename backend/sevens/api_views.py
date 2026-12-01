@@ -513,29 +513,30 @@ def _add_preparation_needs(prep_id, quantity_needed, components_by_preparation, 
     resolving.discard(prep_id)
 
 
-def _cantidad_bruta_tabla_racion_por_tamano(grupo_id, producto, peso_gramos):
+def _porcion_tabla_racion(grupo_id, producto, peso_gramos):
     """
     La celda de la tabla de raciones del tramo más cercano a `peso_gramos`, TAL COMO está escrita:
     gramos del acompañante si es de peso, unidades si no. None si no hay ninguna fila para este
     grupo+producto. La usan el descuento de inventario (que la convierte a multiplicador de receta, ver
     _resolver_cantidad_tabla_racion_por_tamano) y la comanda (que la imprime tal cual).
     """
-    if not grupo_id or peso_gramos is None:
+    if not grupo_id:
         return None
-    filas = list(
-        VGGrupoOpcionRacionPorTamano.objects
-        .filter(grupo_id=grupo_id, producto_id=producto.id)
-        .values_list('tramo_peso_gramos', 'cantidad')
-    )
+    consulta = VGGrupoOpcionRacionPorTamano.objects.filter(grupo_id=grupo_id, producto_id=producto.id)
+    if peso_gramos is None:
+        # El tramo 1 con unidad explícita representa una porción fija por plato.
+        consulta = consulta.filter(tramo_peso_gramos=1, unidad_porcion__in=('g', 'u'))
+        peso_gramos = 1
+    filas = list(consulta.values_list('tramo_peso_gramos', 'cantidad', 'unidad_porcion'))
     if not filas:
         return None
 
     def _distancia(fila):
-        tramo, _cantidad = fila
+        tramo = fila[0]
         return (abs(Decimal(tramo) - Decimal(peso_gramos)), -tramo)
 
-    _tramo, cantidad = min(filas, key=_distancia)
-    return cantidad
+    _, cantidad, unidad = min(filas, key=_distancia)
+    return cantidad, unidad or ('g' if producto.venta_por_peso else 'u')
 
 
 def racion_acompanante_para_comanda(opcion, detalle):
@@ -552,10 +553,10 @@ def racion_acompanante_para_comanda(opcion, detalle):
     """
     producto = opcion.producto
     cantidad_platos = Decimal(detalle.cantidad)
-    if opcion.grupo_id and detalle.peso_gramos is not None:
-        bruta = _cantidad_bruta_tabla_racion_por_tamano(opcion.grupo_id, producto, detalle.peso_gramos)
-        if bruta is not None:
-            return {'valor': bruta * cantidad_platos, 'unidad': 'g' if producto.venta_por_peso else 'u'}
+    porcion = _porcion_tabla_racion(opcion.grupo_id, producto, detalle.peso_gramos)
+    if porcion is not None:
+        cantidad, unidad = porcion
+        return {'valor': cantidad * cantidad_platos, 'unidad': unidad}
 
     gramos_base = opcion.grupo.gramos_base_racion if opcion.grupo_id else None
     if gramos_base and detalle.peso_gramos:
@@ -584,10 +585,11 @@ def _resolver_cantidad_tabla_racion_por_tamano(grupo_id, producto, peso_gramos):
     a la par del plato). Cuando sí hay filas, la tabla manda sobre
     gramos_base_racion, sin importar qué tenga configurado el grupo.
     """
-    cantidad = _cantidad_bruta_tabla_racion_por_tamano(grupo_id, producto, peso_gramos)
-    if cantidad is None:
+    porcion = _porcion_tabla_racion(grupo_id, producto, peso_gramos)
+    if porcion is None:
         return None
-    if producto.venta_por_peso:
+    cantidad, unidad = porcion
+    if unidad == 'g':
         # La celda de la tabla está en GRAMOS del acompañante, pero su receta
         # propia (_product_recipe_components) está definida por KILOGRAMO —
         # igual que precio_venta en VGProducto.venta_por_peso — así que hay
@@ -626,7 +628,7 @@ def _resolver_multiplicador_acompanante(opcion, detalle, cantidad_platos):
     a la par del peso/cantidad del plato principal.
     """
     grupo_id = opcion.grupo_id
-    if grupo_id and opcion.producto_id and detalle.peso_gramos is not None:
+    if grupo_id and opcion.producto_id:
         cantidad_tabla = _resolver_cantidad_tabla_racion_por_tamano(
             grupo_id, opcion.producto, detalle.peso_gramos,
         )
@@ -1296,6 +1298,7 @@ class ProductoListView(generics.ListAPIView):
         VGProducto.objects.filter(disponible=True)
         .select_related('categoria')
         .prefetch_related(
+            'receta',
             'receta_vinculada__receta__ingrediente',
             'receta_vinculada__receta__preparacion',
             'subreceta_vinculada__componentes__ingrediente',
@@ -1306,6 +1309,40 @@ class ProductoListView(generics.ListAPIView):
         .order_by('nombre')
     )
     serializer_class = ProductoSerializer
+
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        context['validar_venta'] = _validador_venta_productos()
+        return context
+
+
+def _motivo_bloqueo_venta(producto, costo_receta, tiene_receta):
+    if producto.precio_venta <= 0:
+        return 'Precio de venta en cero'
+    costo = costo_receta if tiene_receta else producto.costo_estimado
+    if costo is None or costo <= 0:
+        return 'Sin costo registrado'
+    return None
+
+
+def _validador_venta_productos():
+    componentes, rendimientos = _load_preparation_structure()
+    costos_insumos = {
+        fila['id']: _costo_unitario_efectivo(fila['costo_unitario'], fila['precio_compra'], fila['peso_real'])
+        for fila in VGIngrediente.objects.values('id', 'costo_unitario', 'precio_compra', 'peso_real')
+    }
+    costos_subrecetas = _compute_preparation_cost_map(componentes, costos_insumos, rendimientos)
+    sin_margen = SimpleNamespace(rendimiento_receta_pct=Decimal('0'))
+    motivos = {}
+
+    def validar(producto):
+        if producto.pk not in motivos:
+            tiene_receta = bool(_product_recipe_components(producto))
+            costo_receta = _compute_product_unit_cost(producto, costos_insumos, costos_subrecetas, sin_margen)
+            motivos[producto.pk] = _motivo_bloqueo_venta(producto, costo_receta, tiene_receta)
+        return motivos[producto.pk]
+
+    return validar
 
 
 def _ingredientes_sin_costo_de_producto(producto, ingredient_costs, components_by_preparation, nombres_ingredientes):
@@ -1666,18 +1703,24 @@ def _parse_order_payload(data):
         product.id: product
         # select_related('categoria'): pedido_create_view/pedido_update_view necesitan
         # producto.categoria.no_requiere_cocina para decidir si el pedido salta cocina.
-        for product in VGProducto.objects.filter(id__in=product_ids, disponible=True).select_related('categoria')
+        for product in VGProducto.objects.filter(id__in=product_ids, disponible=True)
+        .select_related('categoria')
+        .prefetch_related('receta', 'receta_vinculada__receta', 'subreceta_vinculada__componentes')
     }
     preparaciones_map = {
         preparacion.id: preparacion
         for preparacion in VGPreparacion.objects.filter(id__in=preparacion_ids, es_adicional=True)
     }
 
+    validar_venta = _validador_venta_productos()
     grupos_opciones_by_producto = {}
     for index, line in enumerate(parsed_lines, start=1):
         if line['product_id'] not in products_map:
             return None, f'El producto del item #{index} no existe o no esta disponible.'
         product = products_map[line['product_id']]
+        motivo = validar_venta(product)
+        if motivo:
+            return None, f'No se puede comandar "{product.nombre}": {motivo.lower()}.'
         if product.venta_por_peso and not line['peso_gramos']:
             return None, f'Debes indicar el peso (gramos) del item #{index}, "{product.nombre}" se vende por peso.'
         if not product.venta_por_peso:
@@ -4957,6 +5000,7 @@ def _serialize_product(product):
                         'producto_id': fila.producto_id,
                         'producto_nombre': fila.producto.nombre,
                         'cantidad': str(fila.cantidad),
+                        'unidad_porcion': fila.unidad_porcion,
                     }
                     for fila in grupo.raciones_por_tamano.all()
                 ],
@@ -4999,7 +5043,7 @@ def product_image_view(request, product_id):
     return response
 
 
-def _parse_grupos_opciones(raw_grupos):
+def _parse_grupos_opciones(raw_grupos, venta_por_peso=True):
     """
     Valida el payload de grupos de opciones de un producto (ver admin_products_view). Cada
     grupo es de uno de dos tipos:
@@ -5076,8 +5120,11 @@ def _parse_grupos_opciones(raw_grupos):
             for racion_index, fila in enumerate(raw_raciones, start=1):
                 if not isinstance(fila, dict):
                     return None, f'La fila #{racion_index} de raciones por tamaño de "{nombre}" tiene formato inválido.'
+                unidad_porcion = fila.get('unidad_porcion', '')
+                if unidad_porcion not in ('', 'g', 'u'):
+                    return None, f'La unidad de la fila #{racion_index} de "{nombre}" no es válida.'
                 try:
-                    tramo_peso_gramos = int(fila.get('tramo_peso'))
+                    tramo_peso_gramos = 1 if not venta_por_peso and unidad_porcion else int(fila.get('tramo_peso'))
                 except (TypeError, ValueError):
                     return None, f'El tamaño de la fila #{racion_index} de raciones por tamaño de "{nombre}" no es válido.'
                 if tramo_peso_gramos <= 0:
@@ -5090,7 +5137,7 @@ def _parse_grupos_opciones(raw_grupos):
                     cantidad = Decimal(str(fila.get('cantidad', '') or ''))
                 except InvalidOperation:
                     return None, f'La cantidad de la fila #{racion_index} de raciones por tamaño de "{nombre}" no es válida.'
-                if cantidad <= 0:
+                if not cantidad.is_finite() or cantidad <= 0:
                     return None, f'La cantidad de la fila #{racion_index} de raciones por tamaño de "{nombre}" debe ser mayor a cero.'
                 par_tramo_producto = (tramo_peso_gramos, fila_producto_id)
                 if par_tramo_producto in tramos_vistos:
@@ -5100,6 +5147,7 @@ def _parse_grupos_opciones(raw_grupos):
                     'tramo_peso_gramos': tramo_peso_gramos,
                     'producto_id': fila_producto_id,
                     'cantidad': cantidad,
+                    'unidad_porcion': unidad_porcion,
                 })
                 racion_producto_ids.add(fila_producto_id)
 
@@ -5233,6 +5281,7 @@ def admin_products_view(request):
                 product, ingredient_costs_vivos, preparation_cost_map, config_sin_rendimiento,
             )
             data_producto['costo_receta'] = str(costo_receta.quantize(Decimal('0.0001')))
+            data_producto['motivo_bloqueo_venta'] = _motivo_bloqueo_venta(product, costo_receta, data_producto['tiene_receta'])
             data_producto['costo_con_margen_produccion'] = str((costo_receta * factor_produccion).quantize(Decimal('0.0001')))
             productos_serializados.append(data_producto)
         ingredients = list(
@@ -5416,7 +5465,7 @@ def admin_products_view(request):
     else:
         grupos_opciones_data = grupos_opciones_raw or []
 
-    parsed_grupos_opciones, error = _parse_grupos_opciones(grupos_opciones_data)
+    parsed_grupos_opciones, error = _parse_grupos_opciones(grupos_opciones_data, venta_por_peso)
     if error:
         return _auth_response({'ok': False, 'message': error}, status=400)
 
@@ -5519,6 +5568,7 @@ def admin_products_view(request):
                         producto=fila['producto'],
                         tramo_peso_gramos=fila['tramo_peso_gramos'],
                         cantidad=fila['cantidad'],
+                        unidad_porcion=fila['unidad_porcion'],
                     )
                     for fila in grupo_data['raciones_por_tamano']
                 ])

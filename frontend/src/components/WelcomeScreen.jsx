@@ -335,6 +335,12 @@ function WelcomeScreen({ name, role, isAdmin, isOwner, onBack }) {
     loadOrderData();
   }, []);
 
+  useEffect(() => {
+    if (!loadingData && (activeView === 'orders' || activeView.startsWith('orders-edit:'))) {
+      reloadProducts();
+    }
+  }, [activeView, loadingData, reloadProducts]);
+
   // Solo quien ve el botón Cobro (cajera/admin) consulta cuántos pedidos hay por cobrar:
   // para un mesero el backend responde 403 y la consulta cada 15 s era puro ruido.
   const puedeVerCobro = isCajera || isAdmin;
@@ -543,10 +549,10 @@ function WelcomeScreen({ name, role, isAdmin, isOwner, onBack }) {
           aria-label="Abrir barra lateral"
           style={{
             position: 'fixed',
-            top: 16,
-            left: 16,
-            width: 42,
-            height: 42,
+            top: 'calc(16px + env(safe-area-inset-top, 0px))',
+            left: 'calc(16px + env(safe-area-inset-left, 0px))',
+            width: isSidebarOverlayMode ? 44 : 42,
+            height: isSidebarOverlayMode ? 44 : 42,
             borderRadius: 12,
             border: '1px solid var(--vg-f-ff6e6e-a450)',
             background: 'var(--vg-s-240d0d-a960)',
@@ -595,10 +601,11 @@ function WelcomeScreen({ name, role, isAdmin, isOwner, onBack }) {
           aria-label="Cerrar barra lateral"
           style={{
             position: 'absolute',
-            top: 16,
+            top: 'calc(16px + env(safe-area-inset-top, 0px))',
             right: 12,
-            width: 38,
-            height: 38,
+            width: isSidebarOverlayMode ? 44 : 38,
+            height: isSidebarOverlayMode ? 44 : 38,
+            zIndex: 2,
             borderRadius: 10,
             border: '1px solid var(--vg-f-ff6e6e-a350)',
             background: 'var(--vg-s-2e0e0e-a880)',
@@ -621,7 +628,7 @@ function WelcomeScreen({ name, role, isAdmin, isOwner, onBack }) {
           overflowY: 'auto',
           overflowX: 'hidden',
           WebkitOverflowScrolling: 'touch',
-          padding: '72px 12px 12px',
+          padding: 'calc(72px + env(safe-area-inset-top, 0px)) 12px 12px',
           boxSizing: 'border-box',
           display: 'flex',
           flexDirection: 'column',
@@ -630,7 +637,7 @@ function WelcomeScreen({ name, role, isAdmin, isOwner, onBack }) {
         {/* ── Logo en sidebar ── */}
         <div style={{
           position: 'absolute',
-          top: 0,
+          top: 'env(safe-area-inset-top, 0px)',
           left: 0,
           right: 0,
           height: 64,
@@ -960,7 +967,7 @@ function WelcomeScreen({ name, role, isAdmin, isOwner, onBack }) {
         display: 'grid',
         gap: 18,
         alignContent: 'start',
-        paddingTop: isMobile ? 64 : 0,
+        paddingTop: isMobile ? 'calc(64px + env(safe-area-inset-top, 0px))' : 0,
       }}>
         {/* Aviso fijo: alguien (que no soy yo) lleva mas horas sin cerrar que el umbral de cierre tardio,
             casi seguro se fue sin cerrar. No bloquea nada: se puede seguir cobrando. Antes del umbral,
@@ -1751,8 +1758,8 @@ const pendingBadgeStyle = (isActive) => ({
 
 const exchangeRateBadgeStyle = {
   position: 'fixed',
-  top: 18,
-  right: 18,
+  top: 'calc(18px + env(safe-area-inset-top, 0px))',
+  right: 'calc(18px + env(safe-area-inset-right, 0px))',
   zIndex: 22,
   display: 'inline-flex',
   alignItems: 'center',

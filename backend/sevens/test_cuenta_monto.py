@@ -17,9 +17,9 @@ class CuentaMontoBase(TestCase):
         )
         self.client.force_login(self.user)
         categoria = VGCategoriaProducto.objects.create(nombre='Platos CM')
-        self.plato = VGProducto.objects.create(nombre='Plato CM', categoria=categoria, precio_venta='20.85', disponible=True)
+        self.plato = VGProducto.objects.create(nombre='Plato CM', categoria=categoria, precio_venta='20.85', costo_estimado='8.00', disponible=True)
         self.punta = VGProducto.objects.create(
-            nombre='Punta cruda', categoria=categoria, precio_venta='6.50', disponible=True, venta_por_peso=True,
+            nombre='Punta cruda', categoria=categoria, precio_venta='6.50', costo_estimado='3.00', disponible=True, venta_por_peso=True,
         )
         VGMetodoPago.objects.create(nombre='Efectivo CM', moneda='USD', es_efectivo=True)
         _set_tasa_actual('100.0000')

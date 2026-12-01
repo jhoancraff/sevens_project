@@ -678,6 +678,10 @@ class VGGrupoOpcionRacionPorTamano(models.Model):
     tramo_peso_gramos = models.PositiveIntegerField(
         help_text="Peso del plato principal, en gramos, al que aplica esta fila (ej: 500).",
     )
+    unidad_porcion = models.CharField(
+        max_length=1, choices=[('g', 'Gramos'), ('u', 'Unidades')], blank=True, default='',
+        help_text="Unidad de la porción. Vacía conserva la unidad de venta del acompañante.",
+    )
     cantidad = models.DecimalField(
         max_digits=10, decimal_places=2,
         validators=[MinValueValidator(Decimal('0.01'))],

@@ -357,6 +357,7 @@ function AnalystNewProductPage({ isMobile, isAdmin, onBack, onProductsChanged })
             tramo_peso: fila.tramo_peso,
             producto_id: fila.producto_id,
             cantidad: fila.cantidad,
+            unidad_porcion: fila.unidad_porcion || '',
           })),
         } : {
           nombre: grupo.nombre,
@@ -732,7 +733,7 @@ function AnalystNewProductPage({ isMobile, isAdmin, onBack, onProductsChanged })
                             onClick={() => setRacionesModalGrupoUid(grupo.uid)}
                             style={secondaryButtonStyle}
                           >
-                            Tabla de raciones por tamaño ({grupo.raciones.length})
+                            {form.venta_por_peso ? 'Tabla de raciones por peso' : 'Porciones fijas'} ({grupo.raciones.length})
                           </button>
                         </div>
                       </>
@@ -841,6 +842,7 @@ function AnalystNewProductPage({ isMobile, isAdmin, onBack, onProductsChanged })
       <UnsavedChangesModal open={isConfirmOpen} onConfirm={confirmLeave} onCancel={cancelLeave} />
 
       <RacionesPorTamanoModal
+        ventaPorPeso={form.venta_por_peso}
         open={racionesModalGrupoUid !== null}
         productos={products.filter((producto) => (
           racionesModalGrupo ? String(producto.categoria_id) === String(racionesModalGrupo.categoriaOpcionesId) : false

@@ -72,22 +72,22 @@
     "semantic_hash": "b3f0eebbea493100bcc0365d89d3a793"
   },
   "backend/core/settings.py": {
-    "mtime": 1790430992.9916368,
-    "seen": 1790436175.1349032,
-    "ast_hash": "f5e37cb44caa964694a32150395815c6",
-    "semantic_hash": "f5e37cb44caa964694a32150395815c6"
+    "mtime": 1794234195.835034,
+    "seen": 1796050068.6822643,
+    "ast_hash": "eb563b6c89efb0a85611e2c17f5392d3",
+    "semantic_hash": ""
   },
   "backend/core/urls.py": {
-    "mtime": 1790430992.9916368,
-    "seen": 1790436175.1349044,
+    "mtime": 1795207345.7666433,
+    "seen": 1796050068.6822665,
     "ast_hash": "c289cfb42c75bf0c0d43bf4904bbaab3",
     "semantic_hash": "c289cfb42c75bf0c0d43bf4904bbaab3"
   },
   "backend/core/views.py": {
-    "mtime": 1790430992.9921443,
-    "seen": 1790436175.134905,
-    "ast_hash": "198c740dfbe0d4e3c7ff69c35051e485",
-    "semantic_hash": "198c740dfbe0d4e3c7ff69c35051e485"
+    "mtime": 1790447736.3090034,
+    "seen": 1796050068.6822686,
+    "ast_hash": "e4af36239878abc6e28ed5527fce1361",
+    "semantic_hash": ""
   },
   "backend/core/wsgi.py": {
     "mtime": 1790430992.9921443,
@@ -114,22 +114,22 @@
     "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
   },
   "backend/sevens/admin.py": {
-    "mtime": 1790430992.9951537,
-    "seen": 1790436175.1349103,
-    "ast_hash": "e9de4316292b87817bfb234e0274ad1c",
-    "semantic_hash": "e9de4316292b87817bfb234e0274ad1c"
+    "mtime": 1795632501.546859,
+    "seen": 1796050068.6822817,
+    "ast_hash": "9f0c7dec49387a1a618ed01064c5b852",
+    "semantic_hash": ""
   },
   "backend/sevens/api_views.py": {
-    "mtime": 1790430992.9966602,
-    "seen": 1790436175.1349118,
-    "ast_hash": "ef328f3134887484615c5a50032090a3",
-    "semantic_hash": "ef328f3134887484615c5a50032090a3"
+    "mtime": 1796136999.6402771,
+    "seen": 1796137200.2048907,
+    "ast_hash": "dcea3d3bd986595d853e58ecb2cae448",
+    "semantic_hash": ""
   },
   "backend/sevens/apps.py": {
-    "mtime": 1790430992.9976707,
-    "seen": 1790436175.1349127,
-    "ast_hash": "8e47413b1984be457b1fd86413346ada",
-    "semantic_hash": "8e47413b1984be457b1fd86413346ada"
+    "mtime": 1793446488.369587,
+    "seen": 1796050068.682291,
+    "ast_hash": "02f13a85b5e26e1c5f456b0d43d1a8a3",
+    "semantic_hash": ""
   },
   "backend/sevens/auth_helpers.py": {
     "mtime": 1790430992.9986691,
@@ -138,52 +138,52 @@
     "semantic_hash": "900ae9878b160610080ecc2ec7220eca"
   },
   "backend/sevens/compras_views.py": {
-    "mtime": 1790430992.99967,
-    "seen": 1790436175.1349156,
-    "ast_hash": "269505fa2628d71bf60e22a5cca527cd",
-    "semantic_hash": "269505fa2628d71bf60e22a5cca527cd"
+    "mtime": 1795207369.2652018,
+    "seen": 1796050068.6823115,
+    "ast_hash": "242a24233ebc28ee202b0d80d95c9def",
+    "semantic_hash": ""
   },
   "backend/sevens/contabilidad_views.py": {
-    "mtime": 1790430992.99967,
-    "seen": 1790436175.1349165,
-    "ast_hash": "472564974fc006bb7a1cf00da4f84b3e",
-    "semantic_hash": "472564974fc006bb7a1cf00da4f84b3e"
+    "mtime": 1793994404.8542855,
+    "seen": 1796050068.6823165,
+    "ast_hash": "0a6a623a8dee49633d96a25e0870279c",
+    "semantic_hash": ""
   },
   "backend/sevens/devoluciones_views.py": {
-    "mtime": 1790430993.0006702,
-    "seen": 1790436175.134918,
-    "ast_hash": "284e0e2d3399b6bd3e0d7707fd588263",
-    "semantic_hash": "284e0e2d3399b6bd3e0d7707fd588263"
+    "mtime": 1791635395.7476814,
+    "seen": 1796050068.6823273,
+    "ast_hash": "f39730971d9ec8fed62447f32319ad3b",
+    "semantic_hash": ""
   },
   "backend/sevens/facturacion_views.py": {
-    "mtime": 1790430993.0016706,
-    "seen": 1790436175.134919,
-    "ast_hash": "1dd1631b722f2733e0ca239c4a9e2374",
-    "semantic_hash": "1dd1631b722f2733e0ca239c4a9e2374"
+    "mtime": 1795207345.7860053,
+    "seen": 1796050068.6823292,
+    "ast_hash": "d13d5e945980e07f3ae9e834857d7f65",
+    "semantic_hash": ""
   },
   "backend/sevens/gastos_views.py": {
-    "mtime": 1790430993.0016706,
-    "seen": 1790436175.13492,
-    "ast_hash": "bf6fb20d7dea61b0c035e6e499365949",
-    "semantic_hash": "bf6fb20d7dea61b0c035e6e499365949"
+    "mtime": 1793631030.1864347,
+    "seen": 1796050068.6823342,
+    "ast_hash": "b0d5f2a678dc08ef573338c3dd70495d",
+    "semantic_hash": ""
   },
   "backend/sevens/impresion_lpd.py": {
-    "mtime": 1790430993.0026703,
-    "seen": 1790436175.1349213,
-    "ast_hash": "61b016a5f06545970a653ef42638566e",
-    "semantic_hash": "61b016a5f06545970a653ef42638566e"
+    "mtime": 1793994404.8562481,
+    "seen": 1796050068.682336,
+    "ast_hash": "79a857a257e7106808e0e9a470a0b12e",
+    "semantic_hash": ""
   },
   "backend/sevens/impresion_termica.py": {
-    "mtime": 1790430993.00367,
-    "seen": 1790436175.134922,
-    "ast_hash": "35fc6445bfacb7e905a2d27a9b4dccec",
-    "semantic_hash": "35fc6445bfacb7e905a2d27a9b4dccec"
+    "mtime": 1795535539.0985918,
+    "seen": 1796050068.682338,
+    "ast_hash": "fe96221ad00d2590bb00824bee79527f",
+    "semantic_hash": ""
   },
   "backend/sevens/ingredientes_excel.py": {
-    "mtime": 1790430993.00367,
-    "seen": 1790436175.1349232,
-    "ast_hash": "89fc48c819ed34e6be24439623f47260",
-    "semantic_hash": "89fc48c819ed34e6be24439623f47260"
+    "mtime": 1795191734.0063982,
+    "seen": 1796050068.6823397,
+    "ast_hash": "ac526dea3b63ba3bc95e171f2ab17043",
+    "semantic_hash": ""
   },
   "backend/sevens/management/__init__.py": {
     "mtime": 1790430993.0046706,
@@ -210,10 +210,10 @@
     "semantic_hash": "70712562b903dda8a823ce22c190aa87"
   },
   "backend/sevens/management/commands/reset_datos_operativos.py": {
-    "mtime": 1790430993.0061762,
-    "seen": 1790436175.134929,
-    "ast_hash": "65bdecba4d2a776390d1727a3ea64701",
-    "semantic_hash": "65bdecba4d2a776390d1727a3ea64701"
+    "mtime": 1792244946.62675,
+    "seen": 1796050068.6823547,
+    "ast_hash": "1be5f4e1e14071fda58953f62f3ab84f",
+    "semantic_hash": ""
   },
   "backend/sevens/management/commands/reset_facturas.py": {
     "mtime": 1790430993.0071886,
@@ -642,28 +642,28 @@
     "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
   },
   "backend/sevens/models/__init__.py": {
-    "mtime": 1790430993.0563927,
-    "seen": 1790436175.135012,
-    "ast_hash": "4755af304bdfde24c2691290d3d2ab13",
-    "semantic_hash": "4755af304bdfde24c2691290d3d2ab13"
+    "mtime": 1795632361.9130623,
+    "seen": 1796050068.683072,
+    "ast_hash": "acc03295d8faf703a49b4bb1b396a472",
+    "semantic_hash": ""
   },
   "backend/sevens/models/base.py": {
-    "mtime": 1790430993.0563927,
-    "seen": 1790436175.1350129,
-    "ast_hash": "85a6a55f0cc8bc3f0103615be40174a9",
-    "semantic_hash": "85a6a55f0cc8bc3f0103615be40174a9"
+    "mtime": 1793631030.1944938,
+    "seen": 1796050068.6830902,
+    "ast_hash": "9ed7e6547900553671ed971c06137692",
+    "semantic_hash": ""
   },
   "backend/sevens/models/contabilidad.py": {
-    "mtime": 1790430993.0574007,
-    "seen": 1790436175.1350138,
-    "ast_hash": "8b4781d5ba522e2b9e787e644b519952",
-    "semantic_hash": "8b4781d5ba522e2b9e787e644b519952"
+    "mtime": 1793994404.8605824,
+    "seen": 1796050068.6830935,
+    "ast_hash": "5541b0d7f8940e7acfc5476f1a330469",
+    "semantic_hash": ""
   },
   "backend/sevens/models/restaurant.py": {
-    "mtime": 1790430993.058431,
-    "seen": 1790436175.135015,
-    "ast_hash": "bb7b6d5b0b39e732b044028fad1587f2",
-    "semantic_hash": "bb7b6d5b0b39e732b044028fad1587f2"
+    "mtime": 1796136999.5937624,
+    "seen": 1796137200.2053564,
+    "ast_hash": "12a2af6e2210654380a58687355b2f90",
+    "semantic_hash": ""
   },
   "backend/sevens/notifications.py": {
     "mtime": 1790430993.0594964,
@@ -672,16 +672,16 @@
     "semantic_hash": "861dd63a230abf2722f69222b6936a5b"
   },
   "backend/sevens/reportes.py": {
-    "mtime": 1790430993.0600052,
-    "seen": 1790436175.1350172,
-    "ast_hash": "f06994a85d2460d750b8d2ea457f3a26",
-    "semantic_hash": "f06994a85d2460d750b8d2ea457f3a26"
+    "mtime": 1793631030.2153215,
+    "seen": 1796050068.6832247,
+    "ast_hash": "50636e6af67a6513dac32e4c576fcd3a",
+    "semantic_hash": ""
   },
   "backend/sevens/serializers.py": {
-    "mtime": 1790430993.0600052,
-    "seen": 1790436175.1350183,
-    "ast_hash": "237beb0805a2ef4ac986b643f56dc2fe",
-    "semantic_hash": "237beb0805a2ef4ac986b643f56dc2fe"
+    "mtime": 1796049758.5088136,
+    "seen": 1796050068.6832316,
+    "ast_hash": "640c4767df516c5bfaad812f1bf0609d",
+    "semantic_hash": ""
   },
   "backend/sevens/tasa_cambio.py": {
     "mtime": 1790430993.0610135,
@@ -690,10 +690,10 @@
     "semantic_hash": "87580dec764456906d6b6819bfc48d8d"
   },
   "backend/sevens/tests.py": {
-    "mtime": 1790430993.062045,
-    "seen": 1790436175.1350203,
-    "ast_hash": "a40d1cdbfe39fbe6c2f0b17fede37b0d",
-    "semantic_hash": "a40d1cdbfe39fbe6c2f0b17fede37b0d"
+    "mtime": 1796049902.869529,
+    "seen": 1796050068.6834912,
+    "ast_hash": "2b537d42b79cc401ab40d65f9b7d7a88",
+    "semantic_hash": ""
   },
   "backend/sevens/unit_rescale.py": {
     "mtime": 1790430993.063296,
@@ -702,10 +702,10 @@
     "semantic_hash": "aab26919c133e8ce1810bcb75d2e22b9"
   },
   "backend/sevens/urls.py": {
-    "mtime": 1790430993.063296,
-    "seen": 1790436175.1350226,
-    "ast_hash": "8d9cae712de8d2c841f5c6184bf2570f",
-    "semantic_hash": "8d9cae712de8d2c841f5c6184bf2570f"
+    "mtime": 1795632426.9585173,
+    "seen": 1796050068.6835015,
+    "ast_hash": "b8fe5ff6f9515a39bf0c35fb0685770d",
+    "semantic_hash": ""
   },
   "backend/sevens/views.py": {
     "mtime": 1790430993.0644283,
@@ -726,460 +726,460 @@
     "semantic_hash": "ba5a9d4b91eee1c7eee09252d1b4302d"
   },
   "frontend/src/App.jsx": {
-    "mtime": 1790430993.078935,
-    "seen": 1790436175.135027,
-    "ast_hash": "e7f121b0e60bb5cc64bf3fdbd880d1fd",
-    "semantic_hash": "e7f121b0e60bb5cc64bf3fdbd880d1fd"
+    "mtime": 1793191350.6085243,
+    "seen": 1796050068.683529,
+    "ast_hash": "4a0d0c9b88a67e341d3780c774c354cb",
+    "semantic_hash": ""
   },
   "frontend/src/components/AdminPanelPage.jsx": {
-    "mtime": 1790430993.080415,
-    "seen": 1790436175.1350281,
-    "ast_hash": "6e509542e095e9a7c1101ad749f1bb7c",
-    "semantic_hash": "6e509542e095e9a7c1101ad749f1bb7c"
+    "mtime": 1793650703.392254,
+    "seen": 1796050068.6835394,
+    "ast_hash": "5083dd51ed038f20864a9faa4ddcaf6d",
+    "semantic_hash": ""
   },
   "frontend/src/components/AjustePedidoModal.jsx": {
-    "mtime": 1790430993.0814157,
-    "seen": 1790436175.135029,
-    "ast_hash": "96ca3bc8d7af6cc9fdec1704c4bea462",
-    "semantic_hash": "96ca3bc8d7af6cc9fdec1704c4bea462"
+    "mtime": 1791833717.0236466,
+    "seen": 1796050068.6835454,
+    "ast_hash": "a82807740d50656c36cda3fdaed3c3e2",
+    "semantic_hash": ""
   },
   "frontend/src/components/AnalysPrintersPage.jsx": {
-    "mtime": 1790430993.0825315,
-    "seen": 1790436175.13503,
-    "ast_hash": "dcf5421130158f4f625dcc7565c7ea5f",
-    "semantic_hash": "dcf5421130158f4f625dcc7565c7ea5f"
+    "mtime": 1792244946.6373115,
+    "seen": 1796050068.6835487,
+    "ast_hash": "f101e81a0e018119c6caf02e3ba9c192",
+    "semantic_hash": ""
   },
   "frontend/src/components/AnalystBulkPromotionPage.jsx": {
-    "mtime": 1790430993.0845304,
-    "seen": 1790436175.1350312,
-    "ast_hash": "d2cebef8ad9bb9ca039ec266d75be056",
-    "semantic_hash": "d2cebef8ad9bb9ca039ec266d75be056"
+    "mtime": 1791833717.0319464,
+    "seen": 1796050068.6835673,
+    "ast_hash": "8b38fe513f3028cb8f842609a8605274",
+    "semantic_hash": ""
   },
   "frontend/src/components/AnalystChefRecommendationsPage.jsx": {
-    "mtime": 1790430993.0860398,
-    "seen": 1790436175.1350324,
-    "ast_hash": "489dd5e881ead6bbe2df8e07de624614",
-    "semantic_hash": "489dd5e881ead6bbe2df8e07de624614"
+    "mtime": 1792244946.6383202,
+    "seen": 1796050068.6835701,
+    "ast_hash": "9e33267d70dca84084eba137ae7b5c7a",
+    "semantic_hash": ""
   },
   "frontend/src/components/AnalystComprasBorradorPage.jsx": {
-    "mtime": 1790430993.0870907,
-    "seen": 1790436175.1350334,
-    "ast_hash": "acac352ca81f592de0c45270c70a278a",
-    "semantic_hash": "acac352ca81f592de0c45270c70a278a"
+    "mtime": 1795275599.9560046,
+    "seen": 1796050068.6835737,
+    "ast_hash": "bbe759d1796013b6b4b9c6f66cc12c61",
+    "semantic_hash": ""
   },
   "frontend/src/components/AnalystComprasPage.jsx": {
-    "mtime": 1790430993.0881047,
-    "seen": 1790436175.1350343,
-    "ast_hash": "3d9be97a7499edff9a9d61cb7bf44c87",
-    "semantic_hash": "3d9be97a7499edff9a9d61cb7bf44c87"
+    "mtime": 1793113941.8693707,
+    "seen": 1796050068.6835773,
+    "ast_hash": "defbe6ffeae737904ab09a35fee8f7c0",
+    "semantic_hash": ""
   },
   "frontend/src/components/AnalystConfiguracionCosteoPage.jsx": {
-    "mtime": 1790430993.0901158,
-    "seen": 1790436175.1350353,
-    "ast_hash": "75dd74aa6a88d9d6248a57f91311d793",
-    "semantic_hash": "75dd74aa6a88d9d6248a57f91311d793"
+    "mtime": 1795207345.7695785,
+    "seen": 1796050068.6835804,
+    "ast_hash": "415524f2f5494c4ac550655b3e05bad8",
+    "semantic_hash": ""
   },
   "frontend/src/components/AnalystDatosFiscalesPage.jsx": {
-    "mtime": 1790430993.0935254,
-    "seen": 1790436175.1350365,
-    "ast_hash": "96f1370943303f75a64df4e8fef99032",
-    "semantic_hash": "96f1370943303f75a64df4e8fef99032"
+    "mtime": 1791833717.0415401,
+    "seen": 1796050068.6835868,
+    "ast_hash": "db7172c8a6b65d402457e739f32b641c",
+    "semantic_hash": ""
   },
   "frontend/src/components/AnalystEditIngredientPage.jsx": {
-    "mtime": 1790430993.0945263,
-    "seen": 1790436175.1350374,
-    "ast_hash": "72283607b449298d865c933b67841229",
-    "semantic_hash": "72283607b449298d865c933b67841229"
+    "mtime": 1793290054.3033588,
+    "seen": 1796050068.6835904,
+    "ast_hash": "8634fbcdc7df358ec10bfbb228c62a32",
+    "semantic_hash": ""
   },
   "frontend/src/components/AnalystEditMesaPage.jsx": {
-    "mtime": 1790430993.0970464,
-    "seen": 1790436175.1350386,
-    "ast_hash": "3d7308dbfe492f96758643b2c86fa411",
-    "semantic_hash": "3d7308dbfe492f96758643b2c86fa411"
+    "mtime": 1791833717.0465639,
+    "seen": 1796050068.6835935,
+    "ast_hash": "caeef4dbb0dcc635fc57891c5d610593",
+    "semantic_hash": ""
   },
   "frontend/src/components/AnalystEditPreparationPage.jsx": {
-    "mtime": 1790430993.0985014,
-    "seen": 1790436175.1350396,
-    "ast_hash": "e8478080530ef7d370462e05b7175c21",
-    "semantic_hash": "e8478080530ef7d370462e05b7175c21"
+    "mtime": 1795643503.163125,
+    "seen": 1796050068.6835968,
+    "ast_hash": "07e6de580b876d204231964597de8706",
+    "semantic_hash": ""
   },
   "frontend/src/components/AnalystEditProductPage.jsx": {
-    "mtime": 1790430993.0995028,
-    "seen": 1790436175.1350405,
-    "ast_hash": "94fc46589c0ba67f9c6bc2cbf87eec3a",
-    "semantic_hash": "94fc46589c0ba67f9c6bc2cbf87eec3a"
+    "mtime": 1796137070.793427,
+    "seen": 1796137200.2055128,
+    "ast_hash": "c2a6a05738b50a6428064297dcd0bdbb",
+    "semantic_hash": ""
   },
   "frontend/src/components/AnalystEditRecipePage.jsx": {
-    "mtime": 1790430993.1005025,
-    "seen": 1790436175.1350417,
-    "ast_hash": "f3b974810fbc046e14b3817c979fbdd5",
-    "semantic_hash": "f3b974810fbc046e14b3817c979fbdd5"
+    "mtime": 1795643503.1771154,
+    "seen": 1796050068.683603,
+    "ast_hash": "66d4c73a3d20f16bf162dff1c84f3bb1",
+    "semantic_hash": ""
   },
   "frontend/src/components/AnalystEditUserPage.jsx": {
-    "mtime": 1790430993.1015043,
-    "seen": 1790436175.135043,
-    "ast_hash": "c0153f22972272fa63e74e65ba02b4ca",
-    "semantic_hash": "c0153f22972272fa63e74e65ba02b4ca"
+    "mtime": 1791833717.055216,
+    "seen": 1796050068.6836057,
+    "ast_hash": "0603ad9fa1b71577240b6f178c102628",
+    "semantic_hash": ""
   },
   "frontend/src/components/AnalystGastosPage.jsx": {
-    "mtime": 1790430993.1025026,
-    "seen": 1790436175.1350439,
-    "ast_hash": "a309c0dc3dc3c430e0de2657645d151f",
-    "semantic_hash": "a309c0dc3dc3c430e0de2657645d151f"
+    "mtime": 1793631030.2551572,
+    "seen": 1796050068.6836085,
+    "ast_hash": "46378ef074144adf83147330fd57fd55",
+    "semantic_hash": ""
   },
   "frontend/src/components/AnalystIngredientsBulkCreatePage.jsx": {
-    "mtime": 1790430993.1045117,
-    "seen": 1790436175.1350448,
-    "ast_hash": "9abb5ded2e9280e6ac83578f8b8b9e3c",
-    "semantic_hash": "9abb5ded2e9280e6ac83578f8b8b9e3c"
+    "mtime": 1791833717.060218,
+    "seen": 1796050068.6836119,
+    "ast_hash": "e816a19f38ebe052bb79def584fcbf7f",
+    "semantic_hash": ""
   },
   "frontend/src/components/AnalystIngredientsCreateReportPage.jsx": {
-    "mtime": 1790430993.1060598,
-    "seen": 1790436175.135046,
-    "ast_hash": "61cd927f65a6befda110b1d0a86f7c5b",
-    "semantic_hash": "61cd927f65a6befda110b1d0a86f7c5b"
+    "mtime": 1791833717.063142,
+    "seen": 1796050068.683615,
+    "ast_hash": "952626fd9249920934606fb5c8c006a4",
+    "semantic_hash": ""
   },
   "frontend/src/components/AnalystIngredientsImportPage.jsx": {
-    "mtime": 1790430993.1073527,
-    "seen": 1790436175.135047,
-    "ast_hash": "79b3c294ffacee4d387e4b5c8b5d3328",
-    "semantic_hash": "79b3c294ffacee4d387e4b5c8b5d3328"
+    "mtime": 1795191734.0027955,
+    "seen": 1796050068.6836185,
+    "ast_hash": "e547671ea0a705956b92d1ae24b7ff3f",
+    "semantic_hash": ""
   },
   "frontend/src/components/AnalystIngredientsPage.jsx": {
-    "mtime": 1790430993.1084747,
-    "seen": 1790436175.1350482,
-    "ast_hash": "e81628f4d4443127c06f05f42f82714a",
-    "semantic_hash": "e81628f4d4443127c06f05f42f82714a"
+    "mtime": 1792244946.640839,
+    "seen": 1796050068.683622,
+    "ast_hash": "b6d90126793dc2611834f979f665c123",
+    "semantic_hash": ""
   },
   "frontend/src/components/AnalystIngredientsReportPage.jsx": {
-    "mtime": 1790430993.1084747,
-    "seen": 1790436175.135049,
-    "ast_hash": "be68a607eece01eb0950bc30f6121c7d",
-    "semantic_hash": "be68a607eece01eb0950bc30f6121c7d"
+    "mtime": 1794942109.5136793,
+    "seen": 1796050068.6836252,
+    "ast_hash": "bdc451fa470d0c7173727d63c76b4b5f",
+    "semantic_hash": ""
   },
   "frontend/src/components/AnalystInventoryHubPage.jsx": {
-    "mtime": 1790430993.1095552,
-    "seen": 1790436175.1350505,
-    "ast_hash": "836f44773360c4f8a46264ca64a98c10",
-    "semantic_hash": "836f44773360c4f8a46264ca64a98c10"
+    "mtime": 1795275630.0601346,
+    "seen": 1796050068.6836386,
+    "ast_hash": "45c3ab4454666e597d6c8ec5d6ee5b84",
+    "semantic_hash": ""
   },
   "frontend/src/components/AnalystMargenGananciaPage.jsx": {
-    "mtime": 1790430993.110795,
-    "seen": 1790436175.1350515,
-    "ast_hash": "84c4311c59359593cc60f588fbda2f0d",
-    "semantic_hash": "84c4311c59359593cc60f588fbda2f0d"
+    "mtime": 1791833717.0767467,
+    "seen": 1796050068.683646,
+    "ast_hash": "5a02a7887fffb50d2429378e73d5ae9c",
+    "semantic_hash": ""
   },
   "frontend/src/components/AnalystMesasPage.jsx": {
-    "mtime": 1790430993.1117978,
-    "seen": 1790436175.1350524,
-    "ast_hash": "03b1823120a0b3bd246d475059ea1031",
-    "semantic_hash": "03b1823120a0b3bd246d475059ea1031"
+    "mtime": 1792244946.6428475,
+    "seen": 1796050068.6836524,
+    "ast_hash": "a577a8a7e5eefdb74d20049604d5a38c",
+    "semantic_hash": ""
   },
   "frontend/src/components/AnalystMovimientoProductosPage.jsx": {
-    "mtime": 1790430993.1117978,
-    "seen": 1790436175.1350536,
-    "ast_hash": "33b950aac87dc341339a0371759bec43",
-    "semantic_hash": "33b950aac87dc341339a0371759bec43"
+    "mtime": 1791833717.082333,
+    "seen": 1796050068.6836553,
+    "ast_hash": "2a5b4a4ba96ad1ffb68431443cbf65f0",
+    "semantic_hash": ""
   },
   "frontend/src/components/AnalystNewChefRecommendationPage.jsx": {
-    "mtime": 1790430993.1130233,
-    "seen": 1790436175.1350696,
-    "ast_hash": "657f2a71719456799887b7767edef5e2",
-    "semantic_hash": "657f2a71719456799887b7767edef5e2"
+    "mtime": 1791833717.0843341,
+    "seen": 1796050068.6836588,
+    "ast_hash": "d409fb94ffb284fea1cf614a16dd2e08",
+    "semantic_hash": ""
   },
   "frontend/src/components/AnalystNewIngredientPage.jsx": {
-    "mtime": 1790430993.1130233,
-    "seen": 1790436175.135071,
-    "ast_hash": "4664bbd227671287d1ebdc353838fce7",
-    "semantic_hash": "4664bbd227671287d1ebdc353838fce7"
+    "mtime": 1792097066.4872684,
+    "seen": 1796050068.6836622,
+    "ast_hash": "52475dae4ddf6c26c477bc307dc5623d",
+    "semantic_hash": ""
   },
   "frontend/src/components/AnalystNewMesaPage.jsx": {
-    "mtime": 1790430993.1140275,
-    "seen": 1790436175.135072,
-    "ast_hash": "53b71e66a597f5031c245013f478a88f",
-    "semantic_hash": "53b71e66a597f5031c245013f478a88f"
+    "mtime": 1791833717.0879383,
+    "seen": 1796050068.6836655,
+    "ast_hash": "8ae969a043372e8ce7a4864dda1a5086",
+    "semantic_hash": ""
   },
   "frontend/src/components/AnalystNewPreparationPage.jsx": {
-    "mtime": 1790430993.1140275,
-    "seen": 1790436175.135073,
-    "ast_hash": "99889e5968cc0aa73ffc006b42cfe8a3",
-    "semantic_hash": "99889e5968cc0aa73ffc006b42cfe8a3"
+    "mtime": 1795643503.1587286,
+    "seen": 1796050068.683669,
+    "ast_hash": "b06cb8621b5951b538def7faba060e5a",
+    "semantic_hash": ""
   },
   "frontend/src/components/AnalystNewProductPage.jsx": {
-    "mtime": 1790430993.115025,
-    "seen": 1790436175.1350744,
-    "ast_hash": "d997b9e327dd4a880442cfe6e92babe7",
-    "semantic_hash": "d997b9e327dd4a880442cfe6e92babe7"
+    "mtime": 1796137070.9030845,
+    "seen": 1796137200.2055566,
+    "ast_hash": "9816f170cf420eb557eae920f42ae8b0",
+    "semantic_hash": ""
   },
   "frontend/src/components/AnalystNewPromotionPage.jsx": {
-    "mtime": 1790430993.116025,
-    "seen": 1790436175.1350753,
-    "ast_hash": "dd2b0cfd3a4cd23206378dec37e950a0",
-    "semantic_hash": "dd2b0cfd3a4cd23206378dec37e950a0"
+    "mtime": 1791833717.0965686,
+    "seen": 1796050068.6836867,
+    "ast_hash": "69e33de2bbd86f6e55fb476f232f08de",
+    "semantic_hash": ""
   },
   "frontend/src/components/AnalystNewRecipePage.jsx": {
-    "mtime": 1790430993.1165316,
-    "seen": 1790436175.1350763,
-    "ast_hash": "0d4199c22ab72a96cd1b601ea01ac034",
-    "semantic_hash": "0d4199c22ab72a96cd1b601ea01ac034"
+    "mtime": 1795643503.1695457,
+    "seen": 1796050068.683698,
+    "ast_hash": "c028afad5326fd1532643a30a8e57a31",
+    "semantic_hash": ""
   },
   "frontend/src/components/AnalystNewUserPage.jsx": {
-    "mtime": 1790430993.1165316,
-    "seen": 1790436175.1350775,
-    "ast_hash": "12fd98aafa5fb21855ca44d33f2eb7b4",
-    "semantic_hash": "12fd98aafa5fb21855ca44d33f2eb7b4"
+    "mtime": 1791833717.100605,
+    "seen": 1796050068.683702,
+    "ast_hash": "4387fad68480fa09da808844bd7237c8",
+    "semantic_hash": ""
   },
   "frontend/src/components/AnalystPaymentMethodsPage.jsx": {
-    "mtime": 1790430993.117541,
-    "seen": 1790436175.1350787,
-    "ast_hash": "354d4e7ebf5d367313b420785e2c5ea8",
-    "semantic_hash": "354d4e7ebf5d367313b420785e2c5ea8"
+    "mtime": 1791895456.981752,
+    "seen": 1796050068.683705,
+    "ast_hash": "0aca8839fb91493c9b6b8beff98c66ab",
+    "semantic_hash": ""
   },
   "frontend/src/components/AnalystPreparationsPage.jsx": {
-    "mtime": 1790430993.1185482,
-    "seen": 1790436175.1350796,
-    "ast_hash": "460d4ed3c97ba8e40e63209d4786999d",
-    "semantic_hash": "460d4ed3c97ba8e40e63209d4786999d"
+    "mtime": 1792244946.6438482,
+    "seen": 1796050068.683765,
+    "ast_hash": "eb0bdc71ebc138eec086bd2719b4e705",
+    "semantic_hash": ""
   },
   "frontend/src/components/AnalystPreparationsReportPage.jsx": {
-    "mtime": 1790430993.1185482,
-    "seen": 1790436175.1350808,
-    "ast_hash": "c2aaa1e299f8c6720e8c5eb580d873be",
-    "semantic_hash": "c2aaa1e299f8c6720e8c5eb580d873be"
+    "mtime": 1795632551.7011607,
+    "seen": 1796050068.6837814,
+    "ast_hash": "21626f6ca9a5c7c1086a18d255b63ed9",
+    "semantic_hash": ""
   },
   "frontend/src/components/AnalystProductsPage.jsx": {
-    "mtime": 1790430993.11955,
-    "seen": 1790436175.135082,
-    "ast_hash": "3686445b5bb13bd3036b75e3468d4de8",
-    "semantic_hash": "3686445b5bb13bd3036b75e3468d4de8"
+    "mtime": 1796049776.9145708,
+    "seen": 1796050068.6837995,
+    "ast_hash": "db876a23f57776e285f598798cdf3b7e",
+    "semantic_hash": ""
   },
   "frontend/src/components/AnalystPromotionsPage.jsx": {
-    "mtime": 1790430993.1205504,
-    "seen": 1790436175.135083,
-    "ast_hash": "aeb0f10770f9fc32082a202b3b5d067c",
-    "semantic_hash": "aeb0f10770f9fc32082a202b3b5d067c"
+    "mtime": 1792244946.6465633,
+    "seen": 1796050068.683807,
+    "ast_hash": "0ae9656d92705d63971bbbb60e6e29a1",
+    "semantic_hash": ""
   },
   "frontend/src/components/AnalystRecipesPage.jsx": {
-    "mtime": 1790430993.121548,
-    "seen": 1790436175.135084,
-    "ast_hash": "4f79113b7db441186169fdc8cdeb00dc",
-    "semantic_hash": "4f79113b7db441186169fdc8cdeb00dc"
+    "mtime": 1792244946.6486585,
+    "seen": 1796050068.6838138,
+    "ast_hash": "17770a50dff6327080567c84b915ca4b",
+    "semantic_hash": ""
   },
   "frontend/src/components/AnalystUsersPage.jsx": {
-    "mtime": 1790430993.121548,
-    "seen": 1790436175.135085,
-    "ast_hash": "e5a2cb502bbd1a1d7a80380cadcf47f6",
-    "semantic_hash": "e5a2cb502bbd1a1d7a80380cadcf47f6"
+    "mtime": 1792244946.6501658,
+    "seen": 1796050068.6838355,
+    "ast_hash": "267dc02a52b1490b7c66607754b6ace7",
+    "semantic_hash": ""
   },
   "frontend/src/components/AuthForm.jsx": {
-    "mtime": 1790430993.1225474,
-    "seen": 1790436175.135086,
-    "ast_hash": "f8fede419982f8db48cc1ea7986bdc2d",
-    "semantic_hash": "f8fede419982f8db48cc1ea7986bdc2d"
+    "mtime": 1791833717.1209967,
+    "seen": 1796050068.683856,
+    "ast_hash": "c7ec6deb418fbbf6ee178c94ae93083d",
+    "semantic_hash": ""
   },
   "frontend/src/components/BrandHeader.jsx": {
-    "mtime": 1790430993.1225474,
-    "seen": 1790436175.135087,
-    "ast_hash": "357d84bc9dcddd8ed9d02d40f456b4e6",
-    "semantic_hash": "357d84bc9dcddd8ed9d02d40f456b4e6"
+    "mtime": 1791833717.1251986,
+    "seen": 1796050068.6838698,
+    "ast_hash": "bf6a24c2460da38a143d52c1afda88e4",
+    "semantic_hash": ""
   },
   "frontend/src/components/BsAmount.jsx": {
-    "mtime": 1790430993.1235495,
-    "seen": 1790436175.1350884,
-    "ast_hash": "c48f6637a109694163caaded8aaf7744",
-    "semantic_hash": "c48f6637a109694163caaded8aaf7744"
+    "mtime": 1791833717.1281235,
+    "seen": 1796050068.6838765,
+    "ast_hash": "6b720a416f4b857a6a563a59f9dc4216",
+    "semantic_hash": ""
   },
   "frontend/src/components/CheckoutPage.jsx": {
-    "mtime": 1790430993.1245499,
-    "seen": 1790436175.1350894,
-    "ast_hash": "ee2ae3c3dc2b9e810d85f19cd5fcec4b",
-    "semantic_hash": "ee2ae3c3dc2b9e810d85f19cd5fcec4b"
+    "mtime": 1794065394.830542,
+    "seen": 1796050068.6839123,
+    "ast_hash": "3ff7a2472173933320cc810d376e833e",
+    "semantic_hash": ""
   },
   "frontend/src/components/ChefRecommendationsPage.jsx": {
-    "mtime": 1790430993.1260614,
-    "seen": 1790436175.1350904,
-    "ast_hash": "8e2ecf980a261faa69e6013698efcad8",
-    "semantic_hash": "8e2ecf980a261faa69e6013698efcad8"
+    "mtime": 1791833717.1343255,
+    "seen": 1796050068.6839182,
+    "ast_hash": "d56185c67f89181b6b1f93e04928653c",
+    "semantic_hash": ""
   },
   "frontend/src/components/ComprobantePagoPage.jsx": {
-    "mtime": 1790430993.1271715,
-    "seen": 1790436175.1350918,
-    "ast_hash": "3278e12e1c3fcafc7d9b4c7ad212c4d6",
-    "semantic_hash": "3278e12e1c3fcafc7d9b4c7ad212c4d6"
+    "mtime": 1793631030.263145,
+    "seen": 1796050068.6839495,
+    "ast_hash": "61349d5a38859c6504afdafeed1aacb9",
+    "semantic_hash": ""
   },
   "frontend/src/components/ConfirmModal.jsx": {
-    "mtime": 1790430993.1271715,
-    "seen": 1790436175.1350925,
-    "ast_hash": "5252f9a6474f1060e003a842d2dbf8ab",
-    "semantic_hash": "5252f9a6474f1060e003a842d2dbf8ab"
+    "mtime": 1793106920.928872,
+    "seen": 1796050068.6839616,
+    "ast_hash": "c578943451893b770f10c76c607db827",
+    "semantic_hash": ""
   },
   "frontend/src/components/ContabilidadPanelPage.jsx": {
-    "mtime": 1790430993.1285322,
-    "seen": 1790436175.1350937,
-    "ast_hash": "4c966df3197313bfb090f41b692aaa16",
-    "semantic_hash": "4c966df3197313bfb090f41b692aaa16"
+    "mtime": 1793994404.8767524,
+    "seen": 1796050068.6839738,
+    "ast_hash": "1284be492ebfc2eefd229972a811db6c",
+    "semantic_hash": ""
   },
   "frontend/src/components/CuentasPorCobrarPage.jsx": {
-    "mtime": 1790430993.1308558,
-    "seen": 1790436175.135095,
-    "ast_hash": "1d719ee8dfe5e5f65d5416c434dc57e9",
-    "semantic_hash": "1d719ee8dfe5e5f65d5416c434dc57e9"
+    "mtime": 1793106920.92987,
+    "seen": 1796050068.6839805,
+    "ast_hash": "21a1ff1cd69c529123b5c20b9472004b",
+    "semantic_hash": ""
   },
   "frontend/src/components/CuentasPorPagarPage.jsx": {
-    "mtime": 1790430993.1308558,
-    "seen": 1790436175.135101,
-    "ast_hash": "9475754075147d678c2da2c2114dca60",
-    "semantic_hash": "9475754075147d678c2da2c2114dca60"
+    "mtime": 1793631030.272709,
+    "seen": 1796050068.6839871,
+    "ast_hash": "6c7182fff7bd8c0d29028d7025f238bf",
+    "semantic_hash": ""
   },
   "frontend/src/components/DeliveryPage.jsx": {
-    "mtime": 1790430993.131855,
-    "seen": 1790436175.1351025,
-    "ast_hash": "d75f8cac2cc48aa482705d890e52dd59",
-    "semantic_hash": "d75f8cac2cc48aa482705d890e52dd59"
+    "mtime": 1792261729.5053189,
+    "seen": 1796050068.683994,
+    "ast_hash": "f397cd1f93ca84f1c0a45af2cd59ac2f",
+    "semantic_hash": ""
   },
   "frontend/src/components/EditOrderPage.jsx": {
-    "mtime": 1790430993.1328578,
-    "seen": 1790436175.1351035,
-    "ast_hash": "b024bf69d1aa42d8401b273c1662c06a",
-    "semantic_hash": "b024bf69d1aa42d8401b273c1662c06a"
+    "mtime": 1796049776.4995253,
+    "seen": 1796050068.684,
+    "ast_hash": "8465d505cea0dacf463ed5fcc2fe92bc",
+    "semantic_hash": ""
   },
   "frontend/src/components/EstadoResultadosPage.jsx": {
-    "mtime": 1790430993.1338556,
-    "seen": 1790436175.1351044,
-    "ast_hash": "d9c6ca58d64d2d5968ddd619e2ac2215",
-    "semantic_hash": "d9c6ca58d64d2d5968ddd619e2ac2215"
+    "mtime": 1793030306.2574608,
+    "seen": 1796050068.6840062,
+    "ast_hash": "672ad91c2f3b864b538f28893504e1f7",
+    "semantic_hash": ""
   },
   "frontend/src/components/FacturasHistorialPage.jsx": {
-    "mtime": 1790430993.134855,
-    "seen": 1790436175.1351056,
-    "ast_hash": "d0057f4dc9425895ebf880baf08453f5",
-    "semantic_hash": "d0057f4dc9425895ebf880baf08453f5"
+    "mtime": 1791833717.1594055,
+    "seen": 1796050068.6840122,
+    "ast_hash": "0dfd45830d2eb6bad2f3339a2c0b718c",
+    "semantic_hash": ""
   },
   "frontend/src/components/HistorialFacturasPage.jsx": {
-    "mtime": 1790430993.134855,
-    "seen": 1790436175.1351066,
-    "ast_hash": "0b1e63175c49e2ebabb332cb69d5f901",
-    "semantic_hash": "0b1e63175c49e2ebabb332cb69d5f901"
+    "mtime": 1791833717.1663597,
+    "seen": 1796050068.6840246,
+    "ast_hash": "90f6a85e7d42b866bd2b45c5047dd33c",
+    "semantic_hash": ""
   },
   "frontend/src/components/MesasAtendidasPage.jsx": {
-    "mtime": 1790430993.134855,
-    "seen": 1790436175.1351075,
-    "ast_hash": "33773e1d2477053179aa6e866159b516",
-    "semantic_hash": "33773e1d2477053179aa6e866159b516"
+    "mtime": 1792261729.5098336,
+    "seen": 1796050068.6840746,
+    "ast_hash": "d78bf759c18f003a2b9e2d5fe30848b1",
+    "semantic_hash": ""
   },
   "frontend/src/components/NewOrderPage.jsx": {
-    "mtime": 1790430993.136362,
-    "seen": 1790436175.1351087,
-    "ast_hash": "e859bcf606a189b478961d4c5b6c5db8",
-    "semantic_hash": "e859bcf606a189b478961d4c5b6c5db8"
+    "mtime": 1796049775.7004995,
+    "seen": 1796050068.6840873,
+    "ast_hash": "dc9e2bfba647cd19dc4d0e6d64697b50",
+    "semantic_hash": ""
   },
   "frontend/src/components/NotasEntregaHistorialPage.jsx": {
-    "mtime": 1790430993.1383834,
-    "seen": 1790436175.13511,
-    "ast_hash": "fe8d8abb1ec6bc671928ca0bb73de9ce",
-    "semantic_hash": "fe8d8abb1ec6bc671928ca0bb73de9ce"
+    "mtime": 1793106920.932992,
+    "seen": 1796050068.6840942,
+    "ast_hash": "d35275bb5312f3b2b580a78827207e15",
+    "semantic_hash": ""
   },
   "frontend/src/components/Pagination.jsx": {
-    "mtime": 1790430993.1383834,
-    "seen": 1790436175.1351109,
-    "ast_hash": "192d7fe46b1cd286138f6e9525df04b8",
-    "semantic_hash": "192d7fe46b1cd286138f6e9525df04b8"
+    "mtime": 1791833717.1849802,
+    "seen": 1796050068.6841013,
+    "ast_hash": "7b48109f00b9c771a3d5455fb222dd36",
+    "semantic_hash": ""
   },
   "frontend/src/components/PedidoConfirmacionPage.jsx": {
-    "mtime": 1790430993.139385,
-    "seen": 1790436175.135112,
-    "ast_hash": "f1434674e5f849f09672812dc5a86fb4",
-    "semantic_hash": "f1434674e5f849f09672812dc5a86fb4"
+    "mtime": 1792261729.511837,
+    "seen": 1796050068.6841075,
+    "ast_hash": "9c8c7b3d10381ec10bdd5f28d1c61af5",
+    "semantic_hash": ""
   },
   "frontend/src/components/PromotionsPage.jsx": {
-    "mtime": 1790430993.141382,
-    "seen": 1790436175.1351132,
-    "ast_hash": "0e3c14ae4f76a52808151e2b1bf04a35",
-    "semantic_hash": "0e3c14ae4f76a52808151e2b1bf04a35"
+    "mtime": 1791833717.1891737,
+    "seen": 1796050068.6841137,
+    "ast_hash": "b5263e9dded3511d67dc5b6e309f1693",
+    "semantic_hash": ""
   },
   "frontend/src/components/ReporteConciliacionBancariaPage.jsx": {
-    "mtime": 1790430993.1428423,
-    "seen": 1790436175.1351142,
-    "ast_hash": "fb8a7aaa9461c8ce928c32dca48bbeb0",
-    "semantic_hash": "fb8a7aaa9461c8ce928c32dca48bbeb0"
+    "mtime": 1791833717.1922657,
+    "seen": 1796050068.684126,
+    "ast_hash": "c24d43ff34523031bf361d9d06407670",
+    "semantic_hash": ""
   },
   "frontend/src/components/ReporteCuadreCajaPage.jsx": {
-    "mtime": 1790430993.1438355,
-    "seen": 1790436175.1351151,
-    "ast_hash": "e84b919f49fb865b0922a578f42ce29f",
-    "semantic_hash": "e84b919f49fb865b0922a578f42ce29f"
+    "mtime": 1793997527.8726723,
+    "seen": 1796050068.6841788,
+    "ast_hash": "cc0ee392bf3a246dfac6ae9ad78a13b9",
+    "semantic_hash": ""
   },
   "frontend/src/components/ReporteCuadreCajaRangoPage.jsx": {
-    "mtime": 1790430993.1438355,
-    "seen": 1790436175.1351163,
-    "ast_hash": "0fea37e8e48cbe4d1ea3e59a84955d44",
-    "semantic_hash": "0fea37e8e48cbe4d1ea3e59a84955d44"
+    "mtime": 1793106920.934991,
+    "seen": 1796050068.684194,
+    "ast_hash": "83f89ccf99201402ca525dec6e88c050",
+    "semantic_hash": ""
   },
   "frontend/src/components/ReporteCuentasCobradasPage.jsx": {
-    "mtime": 1790430993.1449535,
-    "seen": 1790436175.1351173,
-    "ast_hash": "b5b7fd93bc532ffceaa13dc704591a55",
-    "semantic_hash": "b5b7fd93bc532ffceaa13dc704591a55"
+    "mtime": 1791833717.1997738,
+    "seen": 1796050068.6842039,
+    "ast_hash": "fca240e9c5d5deb90867ac408ef5b100",
+    "semantic_hash": ""
   },
   "frontend/src/components/ReporteCuentasPorCobrarPage.jsx": {
-    "mtime": 1790430993.1459532,
-    "seen": 1790436175.1351182,
-    "ast_hash": "35c6ccefa7f63801f5a9124e8af7f8ff",
-    "semantic_hash": "35c6ccefa7f63801f5a9124e8af7f8ff"
+    "mtime": 1793106920.9359891,
+    "seen": 1796050068.6842124,
+    "ast_hash": "c689f658f5afa1de0c0869f2cb13df1f",
+    "semantic_hash": ""
   },
   "frontend/src/components/ReporteDevolucionesPage.jsx": {
-    "mtime": 1790430993.1476603,
-    "seen": 1790436175.1351194,
-    "ast_hash": "b648e36ba5b2d76f81099df5e2762418",
-    "semantic_hash": "b648e36ba5b2d76f81099df5e2762418"
+    "mtime": 1791833717.2033107,
+    "seen": 1796050068.6842191,
+    "ast_hash": "ef7bac5c1f0538e1386d06e622d07aa1",
+    "semantic_hash": ""
   },
   "frontend/src/components/ReporteDisponibilidadCuentasPage.jsx": {
-    "mtime": 1790430993.1476603,
-    "seen": 1790436175.1351204,
-    "ast_hash": "e06b660bfda231f297a3f2e0dbc8fdde",
-    "semantic_hash": "e06b660bfda231f297a3f2e0dbc8fdde"
+    "mtime": 1793106920.9369895,
+    "seen": 1796050068.6842258,
+    "ast_hash": "d98c8ae2f84bedcedc0a26c61ec83555",
+    "semantic_hash": ""
   },
   "frontend/src/components/ReportePropinasPage.jsx": {
-    "mtime": 1790430993.1486712,
-    "seen": 1790436175.1351216,
-    "ast_hash": "08c66ffd3ad165480546713c9f733214",
-    "semantic_hash": "08c66ffd3ad165480546713c9f733214"
+    "mtime": 1791833717.2173462,
+    "seen": 1796050068.684255,
+    "ast_hash": "5cae13d4c594a92a02344f7ad4d3013c",
+    "semantic_hash": ""
   },
   "frontend/src/components/ReporteVentasDiaPage.jsx": {
-    "mtime": 1790430993.1496692,
-    "seen": 1790436175.1351228,
-    "ast_hash": "60f2f3ade3a4cb1dccf1737e5dbe2f24",
-    "semantic_hash": "60f2f3ade3a4cb1dccf1737e5dbe2f24"
+    "mtime": 1791833717.219347,
+    "seen": 1796050068.6843016,
+    "ast_hash": "69c4b7d070efe060af6324fc2a7a37b5",
+    "semantic_hash": ""
   },
   "frontend/src/components/ScreenShell.jsx": {
-    "mtime": 1790430993.150672,
-    "seen": 1790436175.1351237,
-    "ast_hash": "9ec560d28a6e78e3b46f86a2415f02ff",
-    "semantic_hash": "9ec560d28a6e78e3b46f86a2415f02ff"
+    "mtime": 1791833717.221874,
+    "seen": 1796050068.6843235,
+    "ast_hash": "fc269222f50f344fa3dbeb1b57a4a60f",
+    "semantic_hash": ""
   },
   "frontend/src/components/SplashScreen.jsx": {
-    "mtime": 1790430993.150672,
-    "seen": 1790436175.135125,
-    "ast_hash": "b32a6f9d3a34fd7a6d1ce6b454116205",
-    "semantic_hash": "b32a6f9d3a34fd7a6d1ce6b454116205"
+    "mtime": 1791833717.2239285,
+    "seen": 1796050068.684332,
+    "ast_hash": "864db70c057e818c4e98284e32efcf3d",
+    "semantic_hash": ""
   },
   "frontend/src/components/Toast.jsx": {
-    "mtime": 1790430993.1516726,
-    "seen": 1790436175.135126,
-    "ast_hash": "692a6f256e43b7d65ed74065477f7187",
-    "semantic_hash": "692a6f256e43b7d65ed74065477f7187"
+    "mtime": 1791833717.2279444,
+    "seen": 1796050068.6843545,
+    "ast_hash": "bab36b41a611217eda800fe2f8801867",
+    "semantic_hash": ""
   },
   "frontend/src/components/UnsavedChangesModal.jsx": {
-    "mtime": 1790430993.1526704,
-    "seen": 1790436175.135127,
-    "ast_hash": "f11f3a42c190e0f5848f2021ccfded27",
-    "semantic_hash": "f11f3a42c190e0f5848f2021ccfded27"
+    "mtime": 1791833717.2331085,
+    "seen": 1796050068.6843681,
+    "ast_hash": "b70886f0fbd538c205d3ccd8eaa51c86",
+    "semantic_hash": ""
   },
   "frontend/src/components/WelcomeScreen.jsx": {
-    "mtime": 1790430993.153674,
-    "seen": 1790436175.1351283,
-    "ast_hash": "e3f4adca258ff1541c962658fbbd3a8c",
-    "semantic_hash": "e3f4adca258ff1541c962658fbbd3a8c"
+    "mtime": 1796130627.3832972,
+    "seen": 1796130759.5968506,
+    "ast_hash": "aadf450aed6d78d0aa33eb55364968f9",
+    "semantic_hash": ""
   },
   "frontend/src/components/__tests__/ComprobantePagoPage.test.jsx": {
     "mtime": 1790430993.1548085,
@@ -1236,16 +1236,16 @@
     "semantic_hash": "ad1da49b4a9349547c67977479c42a5a"
   },
   "frontend/src/hooks/useViewHistory.js": {
-    "mtime": 1790430993.1621635,
-    "seen": 1790436175.1351395,
-    "ast_hash": "a53e56a2d8729bcd141bb18b936ab567",
-    "semantic_hash": "a53e56a2d8729bcd141bb18b936ab567"
+    "mtime": 1793191350.6125207,
+    "seen": 1796050068.6844869,
+    "ast_hash": "d2c9bc07b34d2d8892990fe553012af8",
+    "semantic_hash": ""
   },
   "frontend/src/main.jsx": {
-    "mtime": 1790430993.164286,
-    "seen": 1790436175.1351407,
-    "ast_hash": "79b1e7fd0c37d3212c36253b172d03a2",
-    "semantic_hash": "79b1e7fd0c37d3212c36253b172d03a2"
+    "mtime": 1791833717.2420259,
+    "seen": 1796050068.6844904,
+    "ast_hash": "912c35f0df8418d31fc71c0757faf604",
+    "semantic_hash": ""
   },
   "frontend/src/test/setup.js": {
     "mtime": 1790430993.164286,
@@ -1266,10 +1266,10 @@
     "semantic_hash": "13f8a4c681ed14140b78fca7195a8bab"
   },
   "frontend/src/utils/kitchenTicket.js": {
-    "mtime": 1790430993.1673079,
-    "seen": 1790436175.135145,
-    "ast_hash": "d881a3613632626311dbcd4168877e05",
-    "semantic_hash": "d881a3613632626311dbcd4168877e05"
+    "mtime": 1790604129.168279,
+    "seen": 1796050068.6845345,
+    "ast_hash": "4c2f0e9821e3589387a4d11be3b421e3",
+    "semantic_hash": ""
   },
   "frontend/src/utils/unitConversion.js": {
     "mtime": 1790430993.1687918,
@@ -1278,28 +1278,28 @@
     "semantic_hash": "3960dffd99b36d405e688307c48a0f11"
   },
   "frontend/vite.config.js": {
-    "mtime": 1790430993.1687918,
-    "seen": 1790436175.135147,
-    "ast_hash": "379f70393719aa15becd7936d3aa5802",
-    "semantic_hash": "379f70393719aa15becd7936d3aa5802"
+    "mtime": 1790604162.322982,
+    "seen": 1796050068.684549,
+    "ast_hash": "b7a94f8e115c99385f185217da0f5a82",
+    "semantic_hash": ""
   },
   "verificar_sistema.sh": {
-    "mtime": 1790433290.2340434,
-    "seen": 1790436175.1351483,
-    "ast_hash": "220d0c9f85339f29902ad8b352ae309a",
-    "semantic_hash": "220d0c9f85339f29902ad8b352ae309a"
+    "mtime": 1790447736.3182836,
+    "seen": 1796050068.6845691,
+    "ast_hash": "f307c4a7f7b8248f0c8fb5ce4bb6b16a",
+    "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1790433290.2320468,
-    "seen": 1790436175.1351492,
-    "ast_hash": "d5f484e7f12cb289d0222d820984599a",
-    "semantic_hash": "d5f484e7f12cb289d0222d820984599a"
+    "mtime": 1795267350.7223494,
+    "seen": 1796050068.6846273,
+    "ast_hash": "5538743f37afc877c11da3216932b714",
+    "semantic_hash": ""
   },
   "backend/requirements.txt": {
-    "mtime": 1790430992.9941542,
-    "seen": 1790436175.1351504,
-    "ast_hash": "97c455fe04d06f5e3c1cfd433d7baf1d",
-    "semantic_hash": "97c455fe04d06f5e3c1cfd433d7baf1d"
+    "mtime": 1791635395.739823,
+    "seen": 1796050068.6846333,
+    "ast_hash": "226c31c6b697e4681b72097ce7f27fb5",
+    "semantic_hash": ""
   },
   "frontend/README.md": {
     "mtime": 1790430993.0660045,
@@ -1308,16 +1308,16 @@
     "semantic_hash": "15ba3d88fd0578a054bbff2a54e9a09a"
   },
   "frontend/index.html": {
-    "mtime": 1790430993.0660045,
-    "seen": 1790436175.1351523,
-    "ast_hash": "6470c7d16ce0b9df0876e0a2da9ee8ad",
-    "semantic_hash": "6470c7d16ce0b9df0876e0a2da9ee8ad"
+    "mtime": 1791833717.0158186,
+    "seen": 1796050068.6846478,
+    "ast_hash": "ab85ca2e5bb3b512a7247c57036ef7a4",
+    "semantic_hash": ""
   },
   "requirements.txt": {
-    "mtime": 1790430993.1718676,
-    "seen": 1790436175.1351538,
-    "ast_hash": "97c455fe04d06f5e3c1cfd433d7baf1d",
-    "semantic_hash": "97c455fe04d06f5e3c1cfd433d7baf1d"
+    "mtime": 1791832706.4251359,
+    "seen": 1796050068.6846538,
+    "ast_hash": "f1137649e7e71eba0f7a3bf5fa90958b",
+    "semantic_hash": ""
   },
   "frontend/public/assets/favicon-64.png": {
     "mtime": 1790430993.0715284,
@@ -1354,5 +1354,1073 @@
     "seen": 1790436175.1351602,
     "ast_hash": "056bb2670af3231a29b314bb19063de6",
     "semantic_hash": "056bb2670af3231a29b314bb19063de6"
+  },
+  ".claude/launch.json": {
+    "mtime": 1795440531.795869,
+    "seen": 1796050068.682203,
+    "ast_hash": "1bfa7534d8b2cc132c5da669c62bc179",
+    "semantic_hash": ""
+  },
+  ".codex/hooks.json": {
+    "mtime": 1796049239.7672837,
+    "seen": 1796050068.6822197,
+    "ast_hash": "5ebef3dd159986e465ab65e4014107ec",
+    "semantic_hash": ""
+  },
+  "backend/sevens/activos_views.py": {
+    "mtime": 1795633955.9427192,
+    "seen": 1796050068.6822796,
+    "ast_hash": "8e2bf0bd09abccd911943491a5d7671c",
+    "semantic_hash": ""
+  },
+  "backend/sevens/ajustes_inventario_views.py": {
+    "mtime": 1793624601.3667667,
+    "seen": 1796050068.6822834,
+    "ast_hash": "902847529353f73722af14ddd49bf8bc",
+    "semantic_hash": ""
+  },
+  "backend/sevens/alertas_costos_views.py": {
+    "mtime": 1795632478.1290362,
+    "seen": 1796050068.682285,
+    "ast_hash": "2a3c8c20974bfd7a4319a7066dbfa827",
+    "semantic_hash": ""
+  },
+  "backend/sevens/alertas_stock.py": {
+    "mtime": 1795633955.947856,
+    "seen": 1796050068.6822867,
+    "ast_hash": "7506e8925726c9859149cf7bb3f741b3",
+    "semantic_hash": ""
+  },
+  "backend/sevens/banco_excel.py": {
+    "mtime": 1795619372.6275754,
+    "seen": 1796050068.6822946,
+    "ast_hash": "b418c61ea6e17ed6992a51a5d5beda95",
+    "semantic_hash": ""
+  },
+  "backend/sevens/banco_pdf_bnc.py": {
+    "mtime": 1795619385.1246877,
+    "seen": 1796050068.6822965,
+    "ast_hash": "cec271a200ad8f7112e7eae9efb9ddff",
+    "semantic_hash": ""
+  },
+  "backend/sevens/cashea_views.py": {
+    "mtime": 1793631030.157816,
+    "seen": 1796050068.6822987,
+    "ast_hash": "56ca44d6d79b186784773ddcfcf5fdbe",
+    "semantic_hash": ""
+  },
+  "backend/sevens/categorias_inventario_views.py": {
+    "mtime": 1792096836.0128937,
+    "seen": 1796050068.6823003,
+    "ast_hash": "177c667c00d8e9dab809c6c3883075da",
+    "semantic_hash": ""
+  },
+  "backend/sevens/categorias_productos_views.py": {
+    "mtime": 1793650703.3697414,
+    "seen": 1796050068.682302,
+    "ast_hash": "3d05b5bfe62b8e0a47b8a190853919da",
+    "semantic_hash": ""
+  },
+  "backend/sevens/cierre_turno.py": {
+    "mtime": 1793994404.8512707,
+    "seen": 1796050068.6823034,
+    "ast_hash": "49ee2c53898ff24f3d9c379c9de205ab",
+    "semantic_hash": ""
+  },
+  "backend/sevens/cierre_turno_views.py": {
+    "mtime": 1793994404.8522472,
+    "seen": 1796050068.6823049,
+    "ast_hash": "a737651468dce478487c92d45306cedb",
+    "semantic_hash": ""
+  },
+  "backend/sevens/comanda_grafica.py": {
+    "mtime": 1794854937.126609,
+    "seen": 1796050068.6823063,
+    "ast_hash": "01219f51e8e8250e68454fb3fd5c146b",
+    "semantic_hash": ""
+  },
+  "backend/sevens/comida_empleados_views.py": {
+    "mtime": 1795633955.9748833,
+    "seen": 1796050068.682308,
+    "ast_hash": "458d811bb884ffaccd244b9a71ed378b",
+    "semantic_hash": ""
+  },
+  "backend/sevens/compras_anulacion.py": {
+    "mtime": 1793631030.1628103,
+    "seen": 1796050068.6823096,
+    "ast_hash": "6a9825b7879931c94380cf55f84c60aa",
+    "semantic_hash": ""
+  },
+  "backend/sevens/conciliacion_bancaria.py": {
+    "mtime": 1793631030.1719177,
+    "seen": 1796050068.6823127,
+    "ast_hash": "23d8909a010c80cd408f80a414dcf695",
+    "semantic_hash": ""
+  },
+  "backend/sevens/conciliacion_bancaria_views.py": {
+    "mtime": 1795619373.2579806,
+    "seen": 1796050068.6823144,
+    "ast_hash": "4a36d006b5276ea1bbc7743bfa2efffa",
+    "semantic_hash": ""
+  },
+  "backend/sevens/correcciones_fecha_views.py": {
+    "mtime": 1793631030.1759174,
+    "seen": 1796050068.6823177,
+    "ast_hash": "361522bd487d525889c768e0022cfd82",
+    "semantic_hash": ""
+  },
+  "backend/sevens/costos_historial.py": {
+    "mtime": 1793446488.37111,
+    "seen": 1796050068.6823206,
+    "ast_hash": "6378a5e48e75267977fd13e089cc0ff0",
+    "semantic_hash": ""
+  },
+  "backend/sevens/cuenta_cliente.py": {
+    "mtime": 1794065185.53881,
+    "seen": 1796050068.6823225,
+    "ast_hash": "a79de1f79b491564a511e36eb114bf1d",
+    "semantic_hash": ""
+  },
+  "backend/sevens/delivery.py": {
+    "mtime": 1791811053.6475203,
+    "seen": 1796050068.6823242,
+    "ast_hash": "52b52a46c7cfa39731809e21570bf055",
+    "semantic_hash": ""
+  },
+  "backend/sevens/delivery_views.py": {
+    "mtime": 1791811053.648659,
+    "seen": 1796050068.6823256,
+    "ast_hash": "f05f835c0835022b077bcd33f0307827",
+    "semantic_hash": ""
+  },
+  "backend/sevens/fechas_registro.py": {
+    "mtime": 1793631030.1799185,
+    "seen": 1796050068.6823308,
+    "ast_hash": "119d7245b0f2706966a235603e2bb4a2",
+    "semantic_hash": ""
+  },
+  "backend/sevens/gastos_inhabilitacion.py": {
+    "mtime": 1793631030.18392,
+    "seen": 1796050068.6823325,
+    "ast_hash": "07a93f7cd89065285b075255fc658487",
+    "semantic_hash": ""
+  },
+  "backend/sevens/inventario_movimientos_views.py": {
+    "mtime": 1795633955.9778788,
+    "seen": 1796050068.6823413,
+    "ast_hash": "f461c16bed971f6b60f5cff9b19f5608",
+    "semantic_hash": ""
+  },
+  "backend/sevens/lotes_pos.py": {
+    "mtime": 1791635395.7520957,
+    "seen": 1796050068.682343,
+    "ast_hash": "3626418948b6d21dded10140f198b239",
+    "semantic_hash": ""
+  },
+  "backend/sevens/management/commands/alertas_stock_minimo.py": {
+    "mtime": 1795097426.5144925,
+    "seen": 1796050068.6823487,
+    "ast_hash": "3c8adc569b7c9f6da862c45773d1ec55",
+    "semantic_hash": ""
+  },
+  "backend/sevens/merma_ingredientes_views.py": {
+    "mtime": 1795633955.9804103,
+    "seen": 1796050068.6823711,
+    "ast_hash": "24f993daf2d0cf472561021099e3c02a",
+    "semantic_hash": ""
+  },
+  "backend/sevens/migrations/0064_vggrupoopcionracionportamano.py": {
+    "mtime": 1790534580.57414,
+    "seen": 1796050068.6829636,
+    "ast_hash": "0a1b26d3930d6a1ddb753396c3ba105a",
+    "semantic_hash": ""
+  },
+  "backend/sevens/migrations/0065_vgajusteinventario_vgdetalleajusteinventario_and_more.py": {
+    "mtime": 1790536620.8900926,
+    "seen": 1796050068.682969,
+    "ast_hash": "fb2dcb2d6c62a7b438069c1b0cc5033c",
+    "semantic_hash": ""
+  },
+  "backend/sevens/migrations/0066_vgtransferenciacuenta.py": {
+    "mtime": 1790607298.531478,
+    "seen": 1796050068.682972,
+    "ast_hash": "6b8ee2e3b0f761f0c0d25725688ace7a",
+    "semantic_hash": ""
+  },
+  "backend/sevens/migrations/0067_alter_vgingresoextra_tipo.py": {
+    "mtime": 1790798292.4599884,
+    "seen": 1796050068.682976,
+    "ast_hash": "5ca3fe54e9be60d44d976d82d5acda18",
+    "semantic_hash": ""
+  },
+  "backend/sevens/migrations/0068_cliente_apellido_pago_cobro.py": {
+    "mtime": 1790975667.8101242,
+    "seen": 1796050068.682979,
+    "ast_hash": "135e8e1936758c6373f7cbc1759e39c3",
+    "semantic_hash": ""
+  },
+  "backend/sevens/migrations/0069_punto_venta_lotes_nota_credito_compra.py": {
+    "mtime": 1791635395.7530954,
+    "seen": 1796050068.682982,
+    "ast_hash": "8f4c9f9811077d2f37a096b639b4846d",
+    "semantic_hash": ""
+  },
+  "backend/sevens/migrations/0070_abono_compra_tasa_manual.py": {
+    "mtime": 1791635395.7530954,
+    "seen": 1796050068.6829844,
+    "ast_hash": "27af8464e9c75162bec31d5be8d67e7e",
+    "semantic_hash": ""
+  },
+  "backend/sevens/migrations/0071_detalle_pedido_margen_produccion_venta.py": {
+    "mtime": 1791635395.754094,
+    "seen": 1796050068.682987,
+    "ast_hash": "8eba11b2c2c985e4e40a9b39952b0d78",
+    "semantic_hash": ""
+  },
+  "backend/sevens/migrations/0072_prefactura_tasa_fijada_en.py": {
+    "mtime": 1791635395.754094,
+    "seen": 1796050068.6829908,
+    "ast_hash": "a6ee3819db5ffa12f0f5fdfc111e7f3d",
+    "semantic_hash": ""
+  },
+  "backend/sevens/migrations/0073_delivery_zonas_y_cargo_en_pedido.py": {
+    "mtime": 1791811053.6516762,
+    "seen": 1796050068.6829937,
+    "ast_hash": "c384afe0fede3fb556c15397b3dfb807",
+    "semantic_hash": ""
+  },
+  "backend/sevens/migrations/0074_cashea_liquidaciones.py": {
+    "mtime": 1791895456.9658365,
+    "seen": 1796050068.6829977,
+    "ast_hash": "9f65c01104c7cec2f935c6c806478881",
+    "semantic_hash": ""
+  },
+  "backend/sevens/migrations/0075_categorias_ingrediente.py": {
+    "mtime": 1792096800.5768416,
+    "seen": 1796050068.683001,
+    "ast_hash": "c5e6dc851a2762c5fabe6e1fbea7d04d",
+    "semantic_hash": ""
+  },
+  "backend/sevens/migrations/0076_activos_utensilios.py": {
+    "mtime": 1792168394.4778042,
+    "seen": 1796050068.6830034,
+    "ast_hash": "a4db04c643bb52a53ce1d04d4fc8379d",
+    "semantic_hash": ""
+  },
+  "backend/sevens/migrations/0077_comida_empleados.py": {
+    "mtime": 1792244946.6272645,
+    "seen": 1796050068.6830065,
+    "ast_hash": "a05815a06a0188a939eb59aa765273ba",
+    "semantic_hash": ""
+  },
+  "backend/sevens/migrations/0078_conciliacion_movimientos_y_cierres.py": {
+    "mtime": 1792445634.5461895,
+    "seen": 1796050068.6830099,
+    "ast_hash": "a926497214c185c63532135f477031b6",
+    "semantic_hash": ""
+  },
+  "backend/sevens/migrations/0079_gasto_inhabilitado_y_auditoria.py": {
+    "mtime": 1793027005.9430175,
+    "seen": 1796050068.6830134,
+    "ast_hash": "bccecc247c4ec4c6001dae30b605f3c8",
+    "semantic_hash": ""
+  },
+  "backend/sevens/migrations/0080_servicios_adicionales.py": {
+    "mtime": 1793030306.2424283,
+    "seen": 1796050068.683017,
+    "ast_hash": "318f6b5dee161fdd91c638ac53b2c011",
+    "semantic_hash": ""
+  },
+  "backend/sevens/migrations/0081_pago_nota_correccion.py": {
+    "mtime": 1793106920.9144504,
+    "seen": 1796050068.6830213,
+    "ast_hash": "f71ecd409a0bf9cdab5db10c7b382863",
+    "semantic_hash": ""
+  },
+  "backend/sevens/migrations/0082_anulacion_compra.py": {
+    "mtime": 1793113941.853868,
+    "seen": 1796050068.683024,
+    "ast_hash": "956eedc510532ba31fc12166694242ae",
+    "semantic_hash": ""
+  },
+  "backend/sevens/migrations/0083_abono_gasto_tasa_manual.py": {
+    "mtime": 1793192462.3249252,
+    "seen": 1796050068.6830268,
+    "ast_hash": "5ca72409dff13c9e6f2cbba7a97a15c1",
+    "semantic_hash": ""
+  },
+  "backend/sevens/migrations/0084_historial_costos_ingrediente.py": {
+    "mtime": 1793446488.3721073,
+    "seen": 1796050068.6830297,
+    "ast_hash": "27b85d4d1d70e036c1110b188ea8c9c8",
+    "semantic_hash": ""
+  },
+  "backend/sevens/migrations/0085_ajuste_inventario_titulo.py": {
+    "mtime": 1793624601.3687646,
+    "seen": 1796050068.6830323,
+    "ast_hash": "dd414bba149d27d081800c7109d6914b",
+    "semantic_hash": ""
+  },
+  "backend/sevens/migrations/0086_fecha_real_abonos_y_correcciones.py": {
+    "mtime": 1793631030.1884897,
+    "seen": 1796050068.6830359,
+    "ast_hash": "fa37a7fd6c6637eb763949ec041d7e6c",
+    "semantic_hash": ""
+  },
+  "backend/sevens/migrations/0087_categoria_producto_activa.py": {
+    "mtime": 1793650703.3709948,
+    "seen": 1796050068.6830394,
+    "ast_hash": "1d361d63131ca4736d8654147949951b",
+    "semantic_hash": ""
+  },
+  "backend/sevens/migrations/0088_cierre_turno_cajera.py": {
+    "mtime": 1793994404.857252,
+    "seen": 1796050068.6830425,
+    "ast_hash": "4ac804719f316239ec55d4b67857b93e",
+    "semantic_hash": ""
+  },
+  "backend/sevens/migrations/0089_alerta_stock_minimo.py": {
+    "mtime": 1795009636.938287,
+    "seen": 1796050068.6830466,
+    "ast_hash": "be232a47ba20bee032096e88f00368f4",
+    "semantic_hash": ""
+  },
+  "backend/sevens/migrations/0090_ingrediente_descuenta_merma.py": {
+    "mtime": 1795207396.7857192,
+    "seen": 1796050068.6830516,
+    "ast_hash": "6f92f555f874daea69978b0a72d8e2de",
+    "semantic_hash": ""
+  },
+  "backend/sevens/migrations/0091_subrecetas_bloqueadas.py": {
+    "mtime": 1795632368.3373406,
+    "seen": 1796050068.683057,
+    "ast_hash": "feb2c9871b40031ef88c1020933ad251",
+    "semantic_hash": ""
+  },
+  "backend/sevens/pdf_reportes/__init__.py": {
+    "mtime": 1793994404.8645864,
+    "seen": 1796050068.6831079,
+    "ast_hash": "03061b3aaa15ba74e285d79b5bce1312",
+    "semantic_hash": ""
+  },
+  "backend/sevens/pdf_reportes/acta_cierre_turno.py": {
+    "mtime": 1793994404.8645864,
+    "seen": 1796050068.6831114,
+    "ast_hash": "7aa87e8ce7dba7ddebf859c3b21745ba",
+    "semantic_hash": ""
+  },
+  "backend/sevens/pdf_reportes/base.py": {
+    "mtime": 1791902978.7176988,
+    "seen": 1796050068.6831152,
+    "ast_hash": "e8284afe4bebef709b171e3efd54bd20",
+    "semantic_hash": ""
+  },
+  "backend/sevens/pdf_reportes/cashea_por_cobrar.py": {
+    "mtime": 1791922510.9851067,
+    "seen": 1796050068.683119,
+    "ast_hash": "d4dab54de1e6e81bdde22806d1a66652",
+    "semantic_hash": ""
+  },
+  "backend/sevens/pdf_reportes/comprobante_entrega.py": {
+    "mtime": 1792168482.3586595,
+    "seen": 1796050068.6831217,
+    "ast_hash": "d48af96edc9e94f3e2fe23cceb01aa80",
+    "semantic_hash": ""
+  },
+  "backend/sevens/pdf_reportes/conciliacion_bancaria.py": {
+    "mtime": 1792445634.5526433,
+    "seen": 1796050068.6831262,
+    "ast_hash": "af8ff119975dd1754cfeac2d8e7941dc",
+    "semantic_hash": ""
+  },
+  "backend/sevens/pdf_reportes/cuentas_por_cobrar.py": {
+    "mtime": 1791811053.6571794,
+    "seen": 1796050068.6831298,
+    "ast_hash": "671516882e0a11b228275be309c02be4",
+    "semantic_hash": ""
+  },
+  "backend/sevens/pdf_reportes/cuentas_por_pagar.py": {
+    "mtime": 1791644650.6195257,
+    "seen": 1796050068.6831348,
+    "ast_hash": "8095594fe7d60b979a42e494de4a94aa",
+    "semantic_hash": ""
+  },
+  "backend/sevens/pdf_reportes/facturado.py": {
+    "mtime": 1791644650.620531,
+    "seen": 1796050068.6831603,
+    "ast_hash": "1e28d88b4de454f5823f2b8018f35ee2",
+    "semantic_hash": ""
+  },
+  "backend/sevens/pdf_reportes/gastos.py": {
+    "mtime": 1791635395.7601242,
+    "seen": 1796050068.6831641,
+    "ast_hash": "699707ded0eff47ab6a368a45ca43e78",
+    "semantic_hash": ""
+  },
+  "backend/sevens/pdf_reportes/inventario.py": {
+    "mtime": 1792096890.9656076,
+    "seen": 1796050068.6831665,
+    "ast_hash": "4d69eb0a68d97515dac33b2c043238bb",
+    "semantic_hash": ""
+  },
+  "backend/sevens/pdf_reportes/inventario_general.py": {
+    "mtime": 1792168481.291313,
+    "seen": 1796050068.6831982,
+    "ast_hash": "1985c8f2a9f675d257b6fb987a04c07f",
+    "semantic_hash": ""
+  },
+  "backend/sevens/pdf_reportes/inventario_movimientos.py": {
+    "mtime": 1792176962.8473792,
+    "seen": 1796050068.683213,
+    "ast_hash": "1f795f689d1b55562e9eb444dff61070",
+    "semantic_hash": ""
+  },
+  "backend/sevens/pdf_reportes/margen_por_plato.py": {
+    "mtime": 1795267350.779669,
+    "seen": 1796050068.683218,
+    "ast_hash": "db04d9492cc225ef0f6eaab89f5a9cda",
+    "semantic_hash": ""
+  },
+  "backend/sevens/reportes_pdf_views.py": {
+    "mtime": 1795633955.9855936,
+    "seen": 1796050068.683228,
+    "ast_hash": "4a3e72ce62450929ace3b491f1338ae0",
+    "semantic_hash": ""
+  },
+  "backend/sevens/servicios_adicionales.py": {
+    "mtime": 1793030306.2465703,
+    "seen": 1796050068.6832352,
+    "ast_hash": "4de1cc3a5263e717fa9c7aa07d353f3c",
+    "semantic_hash": ""
+  },
+  "backend/sevens/servicios_adicionales_views.py": {
+    "mtime": 1793030306.2465703,
+    "seen": 1796050068.6832411,
+    "ast_hash": "dd4be272ca89a7b0bc5aac1eb2f62a1f",
+    "semantic_hash": ""
+  },
+  "backend/sevens/stock_minimo_views.py": {
+    "mtime": 1795275639.3082273,
+    "seen": 1796050068.683245,
+    "ast_hash": "4ebb15235bf48852d63fd226c70b495a",
+    "semantic_hash": ""
+  },
+  "backend/sevens/subrecetas_bloqueadas.py": {
+    "mtime": 1795632389.3865929,
+    "seen": 1796050068.6832502,
+    "ast_hash": "8f943159d09e31ca14731ddf8cd41024",
+    "semantic_hash": ""
+  },
+  "backend/sevens/subrecetas_bloqueadas_views.py": {
+    "mtime": 1795632389.925423,
+    "seen": 1796050068.6834207,
+    "ast_hash": "9bfbc38477fad54b28c0604a346941d2",
+    "semantic_hash": ""
+  },
+  "backend/sevens/tasa_cuenta.py": {
+    "mtime": 1794065206.1157901,
+    "seen": 1796050068.683442,
+    "ast_hash": "53a3adbf92252ff153bc977adeae38dd",
+    "semantic_hash": ""
+  },
+  "backend/sevens/telegram_alertas.py": {
+    "mtime": 1795009636.8164742,
+    "seen": 1796050068.683447,
+    "ast_hash": "eaa1e01f92d8911ef74b5dcc603e4427",
+    "semantic_hash": ""
+  },
+  "backend/sevens/test_bloqueo_venta.py": {
+    "mtime": 1796049816.3972175,
+    "seen": 1796050068.6834507,
+    "ast_hash": "38392ee7625f868725f8a2f08fb7e65c",
+    "semantic_hash": ""
+  },
+  "backend/sevens/test_cierre_turno.py": {
+    "mtime": 1793994404.865584,
+    "seen": 1796050068.6834543,
+    "ast_hash": "34de74d4e25efd8595280909fb4f949c",
+    "semantic_hash": ""
+  },
+  "backend/sevens/test_cierre_turno_api.py": {
+    "mtime": 1793994404.8665814,
+    "seen": 1796050068.6834574,
+    "ast_hash": "7de5db14e26633713d4abd212a9c59a5",
+    "semantic_hash": ""
+  },
+  "backend/sevens/test_cierre_turno_fase3.py": {
+    "mtime": 1793994404.8680668,
+    "seen": 1796050068.6834612,
+    "ast_hash": "81bf74d58960c8493aab35f47990a80e",
+    "semantic_hash": ""
+  },
+  "backend/sevens/test_cierre_turno_fase4.py": {
+    "mtime": 1793994404.86911,
+    "seen": 1796050068.6834645,
+    "ast_hash": "1c61e05625b304bf9f20a8108ee6e334",
+    "semantic_hash": ""
+  },
+  "backend/sevens/test_comanda_grafica.py": {
+    "mtime": 1794854937.2640872,
+    "seen": 1796050068.6834671,
+    "ast_hash": "5713e9a847a13b7f1852d89fd2259aa9",
+    "semantic_hash": ""
+  },
+  "backend/sevens/test_comanda_ocultas.py": {
+    "mtime": 1795441093.3273814,
+    "seen": 1796050068.6834702,
+    "ast_hash": "6959018d7fb347827a6b91eb7ee771af",
+    "semantic_hash": ""
+  },
+  "backend/sevens/test_comanda_porciones.py": {
+    "mtime": 1796137070.9647598,
+    "seen": 1796137200.2054365,
+    "ast_hash": "0669e14a0b8e8af5c281fcdb4022b922",
+    "semantic_hash": ""
+  },
+  "backend/sevens/test_conciliacion_bnc.py": {
+    "mtime": 1795619431.4924233,
+    "seen": 1796050068.6834762,
+    "ast_hash": "a24223179af5b562d18fa2b64b2e6e15",
+    "semantic_hash": ""
+  },
+  "backend/sevens/test_cuenta_monto.py": {
+    "mtime": 1796049903.4822617,
+    "seen": 1796050068.6834798,
+    "ast_hash": "90128033ac4dc33d574f226de39df35e",
+    "semantic_hash": ""
+  },
+  "backend/sevens/test_ingredientes_sin_ocultos.py": {
+    "mtime": 1795633955.4907124,
+    "seen": 1796050068.6834834,
+    "ast_hash": "21416fc9b230765669d272d9a1b634c8",
+    "semantic_hash": ""
+  },
+  "backend/sevens/test_subrecetas_bloqueadas.py": {
+    "mtime": 1795643521.768833,
+    "seen": 1796050068.6834865,
+    "ast_hash": "ea1984a8b169f8ded1b4fe492f9c3b2f",
+    "semantic_hash": ""
+  },
+  "backend/sevens/ticket_grafico.py": {
+    "mtime": 1794234137.404845,
+    "seen": 1796050068.683494,
+    "ast_hash": "d059253375ae3da1b797f23619661f41",
+    "semantic_hash": ""
+  },
+  "backend/sevens/whatsapp_alertas.py": {
+    "mtime": 1795097392.1105292,
+    "seen": 1796050068.6835084,
+    "ast_hash": "efa9a5f4f26e660bf91e7be776e403c1",
+    "semantic_hash": ""
+  },
+  "desplegar.sh": {
+    "mtime": 1792101016.9957638,
+    "seen": 1796050068.6835175,
+    "ast_hash": "cdca8a4f34486729ef59b438b6dd64ac",
+    "semantic_hash": ""
+  },
+  "entorno.sh": {
+    "mtime": 1790447736.3102474,
+    "seen": 1796050068.6835215,
+    "ast_hash": "15b70f711986d9738f6aacfa28faec30",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/AccionesActaTurno.jsx": {
+    "mtime": 1793994404.8711896,
+    "seen": 1796050068.6835327,
+    "ast_hash": "d314ecb4a6c10ecde207053c651b39fb",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/ActionMenuSelect.jsx": {
+    "mtime": 1791833717.020122,
+    "seen": 1796050068.6835358,
+    "ast_hash": "665f111df8707492e9cdb3f135eb9704",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/AdvertenciasFechaModal.jsx": {
+    "mtime": 1793631030.2368238,
+    "seen": 1796050068.6835423,
+    "ast_hash": "367501c4feaccd56667bf8e300c91ae9",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/AnalystActivoCategoriesPage.jsx": {
+    "mtime": 1792175225.2986448,
+    "seen": 1796050068.6835515,
+    "ast_hash": "df91c58784adc12b573c5144cd4bfd13",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/AnalystActivosPage.jsx": {
+    "mtime": 1792177143.1397467,
+    "seen": 1796050068.6835544,
+    "ast_hash": "4ca6b2cc00ce186b0c1b38e723026b3d",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/AnalystAjusteInventarioHojaPage.jsx": {
+    "mtime": 1793624601.3847656,
+    "seen": 1796050068.6835573,
+    "ast_hash": "d68e7dd590e2071c9798462cb7462184",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/AnalystAjusteInventarioPage.jsx": {
+    "mtime": 1793624601.3867652,
+    "seen": 1796050068.6835608,
+    "ast_hash": "ab8efce41cc3ec226e823a7e8128b932",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/AnalystAlertasCostosPage.jsx": {
+    "mtime": 1793446488.3821185,
+    "seen": 1796050068.6835637,
+    "ast_hash": "161038f0ad65e9e6c6f671dd1d97771b",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/AnalystCorreccionesFechaPage.jsx": {
+    "mtime": 1793631030.2521377,
+    "seen": 1796050068.6835835,
+    "ast_hash": "0fb42211af2cbc377508a77c98f13d91",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/AnalystInventarioGeneralPage.jsx": {
+    "mtime": 1792168724.242288,
+    "seen": 1796050068.6836288,
+    "ast_hash": "6d8913e8dc6338614f7f6df0d3dd9854",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/AnalystInventarioMovimientosPage.jsx": {
+    "mtime": 1792177113.5108175,
+    "seen": 1796050068.6836321,
+    "ast_hash": "5b958512c2a26460fdf6ee6993c0fa86",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/AnalystInventoryCategoriesPage.jsx": {
+    "mtime": 1792175165.1770074,
+    "seen": 1796050068.6836352,
+    "ast_hash": "872c22a526fdd4e5016e5707f67ade1a",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/AnalystMargenGananciaDetalladoPage.jsx": {
+    "mtime": 1795267350.7846658,
+    "seen": 1796050068.683642,
+    "ast_hash": "ffa852438d06f24445cd541c53ee9f5b",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/AnalystMermaConfigPage.jsx": {
+    "mtime": 1795207396.7753613,
+    "seen": 1796050068.683649,
+    "ast_hash": "0e7559e4b1c55e2234dc6e4f6c7b1089",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/AnalystProductCategoriesPage.jsx": {
+    "mtime": 1793650703.3933313,
+    "seen": 1796050068.6837907,
+    "ast_hash": "dc224afb377ebf107d85f68e252bbcd1",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/AnalystServiciosAdicionalesPage.jsx": {
+    "mtime": 1793030306.254425,
+    "seen": 1796050068.6838207,
+    "ast_hash": "80d967d532aff773af4b97e4f5a60d87",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/AnalystStockMinimoPage.jsx": {
+    "mtime": 1795275747.6595228,
+    "seen": 1796050068.6838286,
+    "ast_hash": "69ba06b268f9a7dd52b6bbff6dcea39b",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/AnalystZonasDeliveryPage.jsx": {
+    "mtime": 1791833717.1194835,
+    "seen": 1796050068.683842,
+    "ast_hash": "4bbd5c81f49e57365e7033891e2c88bc",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/AnularCompraModal.jsx": {
+    "mtime": 1793113941.8703694,
+    "seen": 1796050068.6838489,
+    "ast_hash": "e293812b96be3a290fdb3d51f8ae64d9",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/BotonDescargarPdf.jsx": {
+    "mtime": 1791833717.123007,
+    "seen": 1796050068.6838627,
+    "ast_hash": "e9c3de673e48a7fccbb03d3211f5a27e",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/CasheaPage.jsx": {
+    "mtime": 1793106920.924829,
+    "seen": 1796050068.6838825,
+    "ast_hash": "2aef6d798cf0e9b3ef167de6ca3361b4",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/CierreCajaPage.jsx": {
+    "mtime": 1793994404.8723907,
+    "seen": 1796050068.6839242,
+    "ast_hash": "26beb0ed58a641293f95300aee626742",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/CierreTurnoPage.jsx": {
+    "mtime": 1793994404.8733835,
+    "seen": 1796050068.6839309,
+    "ast_hash": "4182363d651bd804bcb6a415e7cb1f69",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/CierresTurnoPage.jsx": {
+    "mtime": 1793994404.8746662,
+    "seen": 1796050068.6839368,
+    "ast_hash": "8bf32d1e80a00a89dc0d9d1b6ff14851",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/ComidaEmpleadosPage.jsx": {
+    "mtime": 1795632585.3272617,
+    "seen": 1796050068.6839428,
+    "ast_hash": "45d1b512afa1b4828f36df283b72deed",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/ConciliacionMovimientosPage.jsx": {
+    "mtime": 1795619373.501252,
+    "seen": 1796050068.6839552,
+    "ast_hash": "a2258d3dd61d9a80524818393936e585",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/ConfirmarFechaModal.jsx": {
+    "mtime": 1793631030.2666793,
+    "seen": 1796050068.6839676,
+    "ast_hash": "61c9e62c37f67d835786872684cdc0a5",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/FiltroFechas.jsx": {
+    "mtime": 1791833717.1643445,
+    "seen": 1796050068.6840181,
+    "ast_hash": "dc2ffaa2b467f4b693b1a5bf9487c36b",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/HistorialIngresosNoFacturadosPage.jsx": {
+    "mtime": 1791833717.1693597,
+    "seen": 1796050068.6840305,
+    "ast_hash": "a7cac914953098093ad1d06e787151db",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/HistorialTransferenciasPage.jsx": {
+    "mtime": 1791833717.1708734,
+    "seen": 1796050068.6840365,
+    "ast_hash": "4b48201f7d373c534df3d50e9a80e922",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/ImpresionFallidaModal.jsx": {
+    "mtime": 1792261729.5076804,
+    "seen": 1796050068.6840432,
+    "ast_hash": "79866e1cd33840f86c9390fa4cf85591",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/IngresoNoFacturadoModal.jsx": {
+    "mtime": 1791833717.1739092,
+    "seen": 1796050068.6840496,
+    "ast_hash": "f83fa6a032e56aa2ab966b8117f75cac",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/InhabilitarGastoModal.jsx": {
+    "mtime": 1793027005.966508,
+    "seen": 1796050068.684056,
+    "ast_hash": "772eabe2ce9d4b8198310c5da99a4f82",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/LotesPOSPage.jsx": {
+    "mtime": 1793106920.92987,
+    "seen": 1796050068.6840625,
+    "ast_hash": "2edbbc7903178e4d303c47fa1096eadc",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/MenuAcciones.jsx": {
+    "mtime": 1792175132.8229506,
+    "seen": 1796050068.6840684,
+    "ast_hash": "25ca3cb0c3092d94e315e9c6a3bdb5b6",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/MoneyInput.jsx": {
+    "mtime": 1793106920.9309883,
+    "seen": 1796050068.6840804,
+    "ast_hash": "c9cbe10e09ba3efbc990112485ef7c61",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/RacionesPorTamanoModal.jsx": {
+    "mtime": 1796137035.0967474,
+    "seen": 1796137200.2056627,
+    "ast_hash": "786f55f9edefad2eb8448c9cf39c8230",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/ReporteFlujoBancoPage.jsx": {
+    "mtime": 1791833717.2088022,
+    "seen": 1796050068.6842327,
+    "ast_hash": "404925f341c28ec08d470eef2725ec68",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/ReporteGastosPage.jsx": {
+    "mtime": 1793631030.2756944,
+    "seen": 1796050068.6842403,
+    "ast_hash": "c1b0c2048da48475fda9ab17f883a124",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/ReporteNotasCreditoCompra.jsx": {
+    "mtime": 1791833717.215365,
+    "seen": 1796050068.6842473,
+    "ast_hash": "397a897d7a16bde62d40c1e8e59febed",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/SubrecetaBloqueadaModal.jsx": {
+    "mtime": 1795632549.642686,
+    "seen": 1796050068.6843405,
+    "ast_hash": "43dd86e4e9b8f3f074977a34dbca3101",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/ThemeToggle.jsx": {
+    "mtime": 1791833717.224944,
+    "seen": 1796050068.6843476,
+    "ast_hash": "c2d34b9ac740e6c28ebf8750f04826fa",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/TransferenciaCuentasModal.jsx": {
+    "mtime": 1791833717.2309468,
+    "seen": 1796050068.6843603,
+    "ast_hash": "9328dff16410a1ec7f16a0412f38ab21",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/__tests__/AnalystComprasBorradorSugeridos.test.jsx": {
+    "mtime": 1795275639.2367563,
+    "seen": 1796050068.6843808,
+    "ast_hash": "cce7c394f5f2ea286984b61995158088",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/__tests__/AnalystIngredientsReportPage.test.jsx": {
+    "mtime": 1794942109.323526,
+    "seen": 1796050068.684388,
+    "ast_hash": "257bdd38620a000dd94aefd5837005d5",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/__tests__/AnalystMargenGananciaDetalladoPage.test.jsx": {
+    "mtime": 1795267350.7856653,
+    "seen": 1796050068.6843941,
+    "ast_hash": "8560370c27143e984b870faddee68bc3",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/__tests__/AnalystMermaConfigPage.test.jsx": {
+    "mtime": 1795207396.7794833,
+    "seen": 1796050068.6843996,
+    "ast_hash": "92a756aca04d58c18ca89d11cf3f6606",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/__tests__/AnalystStockMinimoPage.test.jsx": {
+    "mtime": 1795275747.6605172,
+    "seen": 1796050068.6844056,
+    "ast_hash": "1134989521d74d4a2a46842b51363440",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/__tests__/CheckoutPage.test.jsx": {
+    "mtime": 1794065499.1146286,
+    "seen": 1796050068.68441,
+    "ast_hash": "216e81a194b08bbe44017c74ea978ff4",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/__tests__/CierreCajaPage.test.jsx": {
+    "mtime": 1793994404.8787456,
+    "seen": 1796050068.6844132,
+    "ast_hash": "fdd6b07bdd39cbff3df6fb4c00123742",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/__tests__/CierreTurnoPage.test.jsx": {
+    "mtime": 1793994404.8801658,
+    "seen": 1796050068.6844165,
+    "ast_hash": "cbabae95bdd148cdedd3db2d9960cf2d",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/__tests__/CierresTurnoPage.test.jsx": {
+    "mtime": 1793994404.881167,
+    "seen": 1796050068.6844196,
+    "ast_hash": "c281fe00bd89e96ecb8dc139fe25f5a3",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/__tests__/CostoSubrecetaBloqueada.test.jsx": {
+    "mtime": 1795643532.588575,
+    "seen": 1796050068.6844308,
+    "ast_hash": "8cc1fbf5eaef93a9a1b576734d0ba72e",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/__tests__/MoneyInput.test.jsx": {
+    "mtime": 1793106920.9384997,
+    "seen": 1796050068.6844344,
+    "ast_hash": "4d91afa285d935a459717a28d5774bad",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/__tests__/ReporteCuadreCajaPage.test.jsx": {
+    "mtime": 1793997537.9289033,
+    "seen": 1796050068.6844378,
+    "ast_hash": "d1bebb70a300407da53c2961f97dd940",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/__tests__/SubrecetaBloqueada.test.jsx": {
+    "mtime": 1795643532.168859,
+    "seen": 1796050068.6844413,
+    "ast_hash": "14fa98d6687b8415e0731b04ace59203",
+    "semantic_hash": ""
+  },
+  "frontend/src/context/ThemeContext.jsx": {
+    "mtime": 1791833717.238118,
+    "seen": 1796050068.6844444,
+    "ast_hash": "39d3c7e9946515c5448135dacee42f6d",
+    "semantic_hash": ""
+  },
+  "frontend/src/hooks/useConfirmacionesFecha.jsx": {
+    "mtime": 1793631030.281696,
+    "seen": 1796050068.6844654,
+    "ast_hash": "f1333fbab6e1d854ebd53b495c92b152",
+    "semantic_hash": ""
+  },
+  "frontend/src/utils/__tests__/comprasSugeridas.test.js": {
+    "mtime": 1795275639.1576734,
+    "seen": 1796050068.684498,
+    "ast_hash": "c39f8b7f3dab57eded84adb9aa634db9",
+    "semantic_hash": ""
+  },
+  "frontend/src/utils/__tests__/precioCompra.test.js": {
+    "mtime": 1795191734.2511907,
+    "seen": 1796050068.6845016,
+    "ast_hash": "8bdee38a2ebcb283e57d930296493ea0",
+    "semantic_hash": ""
+  },
+  "frontend/src/utils/ajusteInventario.js": {
+    "mtime": 1793624601.3957946,
+    "seen": 1796050068.684505,
+    "ast_hash": "393ab22e094ce70cce7e9d8168913d42",
+    "semantic_hash": ""
+  },
+  "frontend/src/utils/cierreTurno.js": {
+    "mtime": 1793994404.8821664,
+    "seen": 1796050068.6845086,
+    "ast_hash": "db4de7609574ea28f4c7fb925e18392f",
+    "semantic_hash": ""
+  },
+  "frontend/src/utils/comprasSugeridas.js": {
+    "mtime": 1795275639.107495,
+    "seen": 1796050068.684512,
+    "ast_hash": "9633f6a6458efc697fcd38478e2e65f1",
+    "semantic_hash": ""
+  },
+  "frontend/src/utils/descargarPdf.js": {
+    "mtime": 1791635395.809734,
+    "seen": 1796050068.68452,
+    "ast_hash": "124395b6e27ac43eb3b63e54a3f747ed",
+    "semantic_hash": ""
+  },
+  "frontend/src/utils/fechas.js": {
+    "mtime": 1793631030.2948334,
+    "seen": 1796050068.6845274,
+    "ast_hash": "e9adc59ae7d9c13d8c01e4eb4cbdf5d8",
+    "semantic_hash": ""
+  },
+  "frontend/src/utils/filtroInventario.js": {
+    "mtime": 1794942109.240664,
+    "seen": 1796050068.6845307,
+    "ast_hash": "104e20a4653d0b87267a28d7289cfd40",
+    "semantic_hash": ""
+  },
+  "frontend/src/utils/lotesPos.js": {
+    "mtime": 1791635395.809734,
+    "seen": 1796050068.6845376,
+    "ast_hash": "e5ee0c33d6cc6317b933ec8e270800ae",
+    "semantic_hash": ""
+  },
+  "frontend/src/utils/precioCompra.js": {
+    "mtime": 1795191734.1943352,
+    "seen": 1796050068.684541,
+    "ast_hash": "11a6f7066317187a4fea46b57e159cda",
+    "semantic_hash": ""
+  },
+  "instalar_pruebas.sh": {
+    "mtime": 1790447736.3140168,
+    "seen": 1796050068.6845527,
+    "ast_hash": "d573effd33b98955d6c8ba76bf388ac9",
+    "semantic_hash": ""
+  },
+  "reiniciar_pruebas.sh": {
+    "mtime": 1790447736.3162847,
+    "seen": 1796050068.6845567,
+    "ast_hash": "17a323321df89bfdcb24b4f1a47ce04a",
+    "semantic_hash": ""
+  },
+  "respaldar_db.sh": {
+    "mtime": 1795267350.7353723,
+    "seen": 1796050068.6845624,
+    "ast_hash": "d909695a0881647f6433a3ef9e6f28ea",
+    "semantic_hash": ""
+  },
+  ".codex/skills/graphify/SKILL.md": {
+    "mtime": 1796049239.7455263,
+    "seen": 1796050068.684575,
+    "ast_hash": "212b55d95333d84e14262f8ec83faa2b",
+    "semantic_hash": ""
+  },
+  ".codex/skills/graphify/references/add-watch.md": {
+    "mtime": 1788106284.909133,
+    "seen": 1796050068.6845813,
+    "ast_hash": "d59d027fe449f06aa03905a01184e779",
+    "semantic_hash": ""
+  },
+  ".codex/skills/graphify/references/exports.md": {
+    "mtime": 1788106284.9105763,
+    "seen": 1796050068.6845865,
+    "ast_hash": "9da2a2152e60a22f07f05fed5158f287",
+    "semantic_hash": ""
+  },
+  ".codex/skills/graphify/references/extraction-spec.md": {
+    "mtime": 1788106284.9125757,
+    "seen": 1796050068.684591,
+    "ast_hash": "bf895ec4d4e40f5f66f7d31c2a9bd4a7",
+    "semantic_hash": ""
+  },
+  ".codex/skills/graphify/references/github-and-merge.md": {
+    "mtime": 1788106284.914917,
+    "seen": 1796050068.6845953,
+    "ast_hash": "cde13df085e4c492aeb7ba298a996d0d",
+    "semantic_hash": ""
+  },
+  ".codex/skills/graphify/references/hooks.md": {
+    "mtime": 1788106284.9171896,
+    "seen": 1796050068.6846008,
+    "ast_hash": "3f545db6ce646650bb9de588f5512a27",
+    "semantic_hash": ""
+  },
+  ".codex/skills/graphify/references/query.md": {
+    "mtime": 1788106284.9182818,
+    "seen": 1796050068.6846068,
+    "ast_hash": "3c46f8ad006874260614ed8657d02307",
+    "semantic_hash": ""
+  },
+  ".codex/skills/graphify/references/transcribe.md": {
+    "mtime": 1788106284.920495,
+    "seen": 1796050068.6846123,
+    "ast_hash": "67b6a5fa6c0974e18f60db9f8932fbd8",
+    "semantic_hash": ""
+  },
+  ".codex/skills/graphify/references/update.md": {
+    "mtime": 1788106284.922846,
+    "seen": 1796050068.6846173,
+    "ast_hash": "9378bd03d56baaf78bd738ab3848f142",
+    "semantic_hash": ""
+  },
+  "AGENTS.md": {
+    "mtime": 1796049239.7631383,
+    "seen": 1796050068.6846225,
+    "ast_hash": "21ceb6533048be51308e69e7b74a35cf",
+    "semantic_hash": ""
+  },
+  "backend/sevens/assets/sevens-logo-ticket.png": {
+    "mtime": 1791895456.9588225,
+    "seen": 1796050068.68466,
+    "ast_hash": "a35951104c79640160828636ed6b084b",
+    "semantic_hash": ""
+  },
+  "backend/sevens/migrations/0092_unidad_porcion_guarnicion.py": {
+    "mtime": 1796137039.9958029,
+    "seen": 1796137200.205345,
+    "ast_hash": "7f18596dae4c492907072f0a0c3094d7",
+    "semantic_hash": ""
   }
 }

@@ -22,7 +22,9 @@ function isHiddenMenuCategory(categoriaNombre) {
 // Un producto no se ofrece en el menú si su categoría es solo de acompañantes o si la administración la desactivó
 // (categoria_activa === false). Sigue en `products` para poder mostrar pedidos que ya lo traen.
 function isHiddenMenuProduct(product) {
-  return isHiddenMenuCategory(product.categoria_nombre) || product.categoria_activa === false;
+  return isHiddenMenuCategory(product.categoria_nombre)
+    || product.categoria_activa === false
+    || product.bloqueado_para_venta === true;
 }
 
 const TIPO_PEDIDO_LABEL = { llevar: 'Para llevar', delivery: 'Delivery' };

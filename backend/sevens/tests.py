@@ -1057,6 +1057,7 @@ class KitchenOrdersApiTests(TestCase):
             nombre='Pabellon criollo',
             categoria=self.category,
             precio_venta='11.50',
+            costo_estimado='4.00',
             disponible=True,
         )
 
@@ -5590,7 +5591,7 @@ class DeliveryCargoTests(TestCase):
             username='dl_mesero', password='claveMesero123', cedula='97000003', email='dl_mesero@sevens.test', id_role=mesero_role,
         )
         categoria = VGCategoriaProducto.objects.create(nombre='Platos DL', no_requiere_cocina=True)
-        self.plato = VGProducto.objects.create(nombre='Plato DL', categoria=categoria, precio_venta='10.00', disponible=True)
+        self.plato = VGProducto.objects.create(nombre='Plato DL', categoria=categoria, precio_venta='10.00', costo_estimado='4.00', disponible=True)
         self.efectivo = VGMetodoPago.objects.create(nombre='Efectivo DL', moneda='USD', es_efectivo=True)
         _set_tasa_actual('100.0000')
         # La migracion deja Cerca/Media/Lejos inactivas y en 0: el admin les pone precio y las activa.
@@ -8599,7 +8600,7 @@ class ServiciosAdicionalesTests(TestCase):
         self.cajera = crear('sv_cajera', 'Cajera', '98000003')
         self.mesero = crear('sv_mesero', 'Mesero', '98000004')
         categoria = VGCategoriaProducto.objects.create(nombre='Platos SV', no_requiere_cocina=True)
-        self.plato = VGProducto.objects.create(nombre='Plato SV', categoria=categoria, precio_venta='10.00', disponible=True)
+        self.plato = VGProducto.objects.create(nombre='Plato SV', categoria=categoria, precio_venta='10.00', costo_estimado='4.00', disponible=True)
         self.efectivo = VGMetodoPago.objects.create(nombre='Efectivo SV', moneda='USD', es_efectivo=True)
         _set_tasa_actual('100.0000')
         self.torta = VGServicioAdicional.objects.create(nombre='Torta de cumpleaños', precio=Decimal('15.00'))

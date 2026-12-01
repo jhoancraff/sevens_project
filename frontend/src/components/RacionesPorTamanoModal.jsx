@@ -1,4 +1,4 @@
-function RacionesPorTamanoModal({ open, productos, filas, onAddFila, onRemoveFila, onUpdateFila, onClose }) {
+function RacionesPorTamanoModal({ open, ventaPorPeso, productos, filas, onAddFila, onRemoveFila, onUpdateFila, onClose }) {
   if (!open) {
     return null;
   }
@@ -6,7 +6,7 @@ function RacionesPorTamanoModal({ open, productos, filas, onAddFila, onRemoveFil
   return (
     <div style={backdropStyle} onClick={onClose}>
       <div style={cardStyle} onClick={(event) => event.stopPropagation()}>
-        <div style={titleStyle}>Tabla de raciones por tamaño</div>
+        <div style={titleStyle}>{ventaPorPeso ? 'Tabla de raciones por peso' : 'Porciones fijas por plato'}</div>
 
         {productos.length === 0 ? (
           <p style={emptyStyle}>Esta categoría todavía no tiene productos.</p>
@@ -14,16 +14,18 @@ function RacionesPorTamanoModal({ open, productos, filas, onAddFila, onRemoveFil
           <div style={rowsWrapStyle}>
             {filas.map((fila) => (
               <div key={fila.uid} style={rowStyle}>
-                <input
+                {ventaPorPeso && <input
                   type="number"
                   min="1"
                   step="1"
-                  placeholder="Gramos"
+                  placeholder="Peso del plato (g)"
+                  aria-label="Peso del plato en gramos"
                   value={fila.tramo_peso}
                   onChange={(event) => onUpdateFila(fila.uid, 'tramo_peso', event.target.value)}
                   style={inputStyle}
-                />
+                />}
                 <select
+                  aria-label="Guarnición"
                   value={fila.producto_id}
                   onChange={(event) => onUpdateFila(fila.uid, 'producto_id', event.target.value)}
                   style={inputStyle}
@@ -38,10 +40,21 @@ function RacionesPorTamanoModal({ open, productos, filas, onAddFila, onRemoveFil
                   min="0.01"
                   step="0.01"
                   placeholder="Cantidad"
+                  aria-label="Cantidad de guarnición"
                   value={fila.cantidad}
                   onChange={(event) => onUpdateFila(fila.uid, 'cantidad', event.target.value)}
                   style={inputStyle}
                 />
+                <select
+                  aria-label="Unidad de la porción"
+                  value={fila.unidad_porcion || ''}
+                  onChange={(event) => onUpdateFila(fila.uid, 'unidad_porcion', event.target.value)}
+                  style={inputStyle}
+                >
+                  <option value="">{ventaPorPeso ? 'Unidad de venta' : 'Elige la unidad'}</option>
+                  <option value="g">Gramos (g)</option>
+                  <option value="u">Unidades</option>
+                </select>
                 <button type="button" onClick={() => onRemoveFila(fila.uid)} style={removeButtonStyle}>
                   Quitar
                 </button>
@@ -105,13 +118,14 @@ const rowsWrapStyle = {
 
 const rowStyle = {
   display: 'grid',
-  gridTemplateColumns: 'minmax(80px, 0.7fr) minmax(140px, 1.6fr) minmax(90px, 0.8fr) auto',
+  gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 120px), 1fr))',
   gap: 8,
   alignItems: 'center',
 };
 
 const inputStyle = {
   width: '100%',
+  boxSizing: 'border-box',
   padding: '10px 12px',
   borderRadius: 12,
   border: '1px solid rgba(var(--vg-ink), 0.16)',

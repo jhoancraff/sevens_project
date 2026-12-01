@@ -18,6 +18,11 @@ class ProductoSerializer(serializers.ModelSerializer):
     imagen_url = serializers.SerializerMethodField()
     composicion = serializers.SerializerMethodField()
     grupos_opciones = serializers.SerializerMethodField()
+    bloqueado_para_venta = serializers.SerializerMethodField()
+
+    def get_bloqueado_para_venta(self, obj):
+        validar = self.context.get('validar_venta')
+        return bool(validar(obj)) if validar else False
 
     def get_imagen_url(self, obj):
         if not obj.imagen_url:
@@ -60,5 +65,5 @@ class ProductoSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'nombre', 'descripcion', 'precio_venta', 'venta_por_peso', 'tiempo_preparacion_min',
             'categoria_id', 'categoria_nombre', 'categoria_activa', 'categoria_arma_plato_automatico', 'categoria_prioridad_comanda',
-            'imagen_url', 'composicion', 'grupos_opciones',
+            'imagen_url', 'composicion', 'grupos_opciones', 'bloqueado_para_venta',
         ]

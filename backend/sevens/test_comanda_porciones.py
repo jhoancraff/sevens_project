@@ -70,6 +70,33 @@ class PorcionesBase(TestCase):
 
 
 class PorcionSegunLaTablaTests(PorcionesBase):
+    def test_el_pollo_por_unidad_usa_porciones_fijas_con_su_propia_unidad(self):
+        from sevens.api_views import _resolver_multiplicador_acompanante
+
+        self.papas.venta_por_peso = False
+        self.papas.save(update_fields=['venta_por_peso'])
+        pollo = VGProducto.objects.create(nombre='Pollo completo', categoria=self.carnes, precio_venta=22)
+        grupo = VGGrupoOpcionProducto.objects.create(
+            producto=pollo, nombre='Guarnición', categoria_opciones=self.guarniciones,
+        )
+        for producto, cantidad, unidad in [(self.papas, 180, 'g'), (self.patacon, 6, 'u')]:
+            VGGrupoOpcionRacionPorTamano.objects.create(
+                grupo=grupo, producto=producto, tramo_peso_gramos=1,
+                cantidad=cantidad, unidad_porcion=unidad,
+            )
+        pedido, detalle = self.plato(None, [self.papas, self.patacon], cantidad=2, grupo=grupo)
+        detalle.producto = pollo
+        detalle.save(update_fields=['producto'])
+
+        self.assertEqual(self.lineas_de_guarniciones(pedido), [
+            ('2x Pollo completo', [('360 g', 'Papas fritas'), ('12x', 'Patacón')]),
+        ])
+        multiplicadores = {
+            opcion.producto_id: _resolver_multiplicador_acompanante(opcion, detalle, Decimal(2))
+            for opcion in detalle.opciones.all()
+        }
+        self.assertEqual(multiplicadores, {self.papas.id: Decimal('0.36'), self.patacon.id: Decimal(12)})
+
     def test_cada_tramo_exacto_escribe_la_celda_de_la_tabla(self):
         for peso, (papas, ensalada, patacones) in self.TABLA.items():
             pedido, _ = self.plato(peso, [self.papas, self.ensalada, self.patacon])

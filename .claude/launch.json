@@ -2,6 +2,12 @@
   "version": "0.0.1",
   "configurations": [
     {
+      "name": "sevens-backend",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "cd backend && venv\\Scripts\\python.exe manage.py runserver 127.0.0.1:8000"],
+      "port": 8000
+    },
+    {
       "name": "sevens-frontend",
       "runtimeExecutable": "cmd",
       "runtimeArgs": ["/c", "cd frontend && npm run dev"],

@@ -21,7 +21,9 @@ function isHiddenMenuCategory(categoriaNombre) {
 
 // Tampoco se ofrece un producto cuya categoría la administración desactivó (categoria_activa === false).
 function isHiddenMenuProduct(product) {
-  return isHiddenMenuCategory(product.categoria_nombre) || product.categoria_activa === false;
+  return isHiddenMenuCategory(product.categoria_nombre)
+    || product.categoria_activa === false
+    || product.bloqueado_para_venta === true;
 }
 
 function EditOrderPage({ isMobile, mesas, products, adicionales = [], loadingData, orderId, onBack, onSubmitSuccess }) {

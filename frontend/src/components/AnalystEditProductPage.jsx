@@ -179,6 +179,7 @@ function AnalystEditProductPage({ isMobile, isAdmin, productId, onBack, onProduc
           raciones: (Array.isArray(grupo.raciones_por_tamano) ? grupo.raciones_por_tamano : []).map((fila) => ({
             uid: nextOpcionesUid('racion'),
             tramo_peso: fila.tramo_peso != null ? String(fila.tramo_peso) : '',
+            unidad_porcion: fila.unidad_porcion || '',
             producto_id: fila.producto_id != null ? String(fila.producto_id) : '',
             cantidad: fila.cantidad != null ? String(fila.cantidad) : '',
           })),
@@ -454,6 +455,7 @@ function AnalystEditProductPage({ isMobile, isAdmin, productId, onBack, onProduc
             tramo_peso: fila.tramo_peso,
             producto_id: fila.producto_id,
             cantidad: fila.cantidad,
+            unidad_porcion: fila.unidad_porcion || '',
           })),
         } : {
           nombre: grupo.nombre,
@@ -828,7 +830,7 @@ function AnalystEditProductPage({ isMobile, isAdmin, productId, onBack, onProduc
                             onClick={() => setRacionesModalGrupoUid(grupo.uid)}
                             style={secondaryButtonStyle}
                           >
-                            Tabla de raciones por tamaño ({grupo.raciones.length})
+                            {form.venta_por_peso ? 'Tabla de raciones por peso' : 'Porciones fijas'} ({grupo.raciones.length})
                           </button>
                         </div>
                       </>
@@ -974,6 +976,7 @@ function AnalystEditProductPage({ isMobile, isAdmin, productId, onBack, onProduc
       <UnsavedChangesModal open={isConfirmOpen} onConfirm={confirmLeave} onCancel={cancelLeave} />
 
       <RacionesPorTamanoModal
+        ventaPorPeso={form.venta_por_peso}
         open={racionesModalGrupoUid !== null}
         productos={products.filter((producto) => (
           racionesModalGrupo ? String(producto.categoria_id) === String(racionesModalGrupo.categoriaOpcionesId) : false

@@ -280,9 +280,14 @@ function AnalystProductsPage({ isMobile, isAdmin, onBack, onCreateNewProduct, on
                   </div>
                   <div key={`price-${product.id}`} style={tableCellStyle}>
                     {formatCurrency(product.precio_venta)}
+                    {product.disponible && product.motivo_bloqueo_venta ? (
+                      <div style={sinCostoPillStyle}>No se puede comandar: {product.motivo_bloqueo_venta}</div>
+                    ) : null}
                   </div>
                   <div key={`cost-${product.id}`} style={tableCellStyle}>
-                    {!product.tiene_receta ? (
+                    {!product.tiene_receta && Number(product.costo_estimado) > 0 ? (
+                      <span>{formatCurrency(product.costo_estimado)} · estimado</span>
+                    ) : !product.tiene_receta ? (
                       <span style={sinCostoPillStyle} title="Este producto no tiene receta, subreceta ni ingredientes anclados">Sin costo</span>
                     ) : (
                       <>
