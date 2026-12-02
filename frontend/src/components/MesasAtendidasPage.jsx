@@ -32,7 +32,6 @@ function MesasAtendidasPage({ isMobile, onBack, onAddRoundToTable, onNuevoPedido
   const [moveSubmitting, setMoveSubmitting] = useState(false);
   const [flashMessage, setFlashMessage] = useState('');
   const [prepBusyMap, setPrepBusyMap] = useState({});
-  const [reprintBusyMap, setReprintBusyMap] = useState({});
   const [actionError, setActionError] = useState('');
   // Comanda que no salió en alguna impresora (el pedido igual quedó registrado y en Caja).
   const [avisoImpresion, setAvisoImpresion] = useState(null);
@@ -106,6 +105,7 @@ function MesasAtendidasPage({ isMobile, onBack, onAddRoundToTable, onNuevoPedido
     if (autoAbrir.flashMessage) {
       setFlashMessage(autoAbrir.flashMessage);
     }
+    if (autoAbrir.avisoImpresion) setAvisoImpresion(autoAbrir.avisoImpresion);
     // Se avisa al padre que ya se uso esta señal (ver WelcomeScreen.mesaAutoAbrir) —
     // sin esto, la proxima vez que se monte esta pagina (ej. tocando "Mesas
     // atendidas" en el menu, sin haber creado/editado ningun pedido) volveria a
@@ -209,37 +209,13 @@ function MesasAtendidasPage({ isMobile, onBack, onAddRoundToTable, onNuevoPedido
         return;
       }
       if (data.impresion && !data.impresion.ok) {
-        setAvisoImpresion({ pedidoId, fallidas: data.impresion.fallidas || [] });
+        setAvisoImpresion({ pedidoId, fallidas: data.impresion.fallidas || [], detalleIds: data.detalle_ids });
       }
       await fetchMesas();
     } catch (requestError) {
       setActionError('Error de red al iniciar la preparación.');
     } finally {
       setPrepBusyMap((current) => ({ ...current, [pedidoId]: false }));
-    }
-  };
-
-  // Reimprime un solo renglón (no el pedido completo) — para cuando ese
-  // ticket puntual se dañó o se perdió en cocina.
-  const handleReimprimirItem = async (pedidoId, detalleId) => {
-    const key = `${pedidoId}-${detalleId}`;
-    if (reprintBusyMap[key]) return;
-    setReprintBusyMap((current) => ({ ...current, [key]: true }));
-    setActionError('');
-    try {
-      const response = await fetch(`/api/pedidos/${pedidoId}/items/${detalleId}/reimprimir/`, {
-        method: 'POST',
-        headers: { 'X-CSRFToken': getCookie('csrftoken') || '' },
-        credentials: 'include',
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.ok) {
-        setActionError(data.message || 'No se pudo reimprimir.');
-      }
-    } catch (requestError) {
-      setActionError('Error de red al reimprimir.');
-    } finally {
-      setReprintBusyMap((current) => ({ ...current, [key]: false }));
     }
   };
 
@@ -348,20 +324,14 @@ function MesasAtendidasPage({ isMobile, onBack, onAddRoundToTable, onNuevoPedido
 
   const mesaTotal = selectedMesa ? Number(selectedMesa.total || 0) : 0;
 
-  const handleAddRound = () => {
-    if (!selectedMesa || !onAddRoundToTable) {
-      return;
-    }
-    // Prefill con el cliente del pedido activo más reciente de la mesa (el
-    // último que sigue sin pagar/cancelar), igual que en el panel de cocina.
-    const activePedido = [...selectedMesa.pedidos]
-      .reverse()
-      .find((pedido) => pedido.estado !== 'pagado' && pedido.estado !== 'cancelado');
+  const handleAddRound = (pedido) => {
     onAddRoundToTable({
+      pedidoDestinoId: pedido.id,
+      pedidoPendiente: pedido.estado === 'pendiente',
       mesaId: selectedMesa.mesa_id,
-      cliente: activePedido?.cliente || '',
-      clienteCedula: activePedido?.cliente_cedula || '',
-      clienteTelefono: activePedido?.cliente_telefono || '',
+      cliente: pedido.cliente,
+      clienteCedula: pedido.cliente_cedula,
+      clienteTelefono: pedido.cliente_telefono,
     });
   };
 
@@ -400,107 +370,108 @@ function MesasAtendidasPage({ isMobile, onBack, onAddRoundToTable, onNuevoPedido
 
           <div style={{ display: 'grid', gap: 10 }}>
             {selectedMesa.pedidos.map((pedido) => {
-              const impreso = pedido.estado !== 'pendiente';
               const items = pedido.detalles || [];
-              const puedeAjustarItems = canGestionarItems
-                && pedido.estado !== 'pagado'
-                && pedido.estado !== 'cancelado'
-                && items.length > 1;
-
+              const impreso = pedido.impreso;
+              const puedeAjustarItems = canGestionarItems && items.length > 1;
               return (
                 <div key={pedido.id} style={pedidoCardStyle(selectedPedidoIds.has(pedido.id))}>
                   <div style={pedidoCardHeaderRowStyle}>
                     <input
                       type="checkbox"
+                      aria-label={`Seleccionar pedido #${pedido.id}`}
                       checked={selectedPedidoIds.has(pedido.id)}
                       onChange={() => togglePedidoSelection(pedido.id)}
                       style={pedidoCheckboxStyle}
                     />
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
-                        <div style={{ color: 'var(--vg-text-strong)', fontWeight: 700 }}>Pedido #{pedido.id}</div>
-                        <div style={{ color: 'var(--vg-text-strong)', fontWeight: 700 }}>
-                          ${Number(pedido.total || 0).toFixed(2)}
-                          <BsAmount amountUsd={pedido.total} tasa={tasaCambio} />
-                        </div>
-                      </div>
-                      <div style={{ color: 'var(--vg-f-d2c3c3)', fontSize: 12, marginTop: 4 }}>
-                        {pedido.cliente || 'Sin cliente'} · {estadoLabel(pedido.estado)}
-                        {todasLasMesas && pedido.mesero ? ` · ${pedido.mesero}` : ''}
-                      </div>
+                    <div style={{ flex: 1 }}>
+                      <strong>{pedido.cliente || 'Sin cliente'}</strong>
+                      <div style={{ fontSize: 12 }}>Pedido #{pedido.id}</div>
                     </div>
+                    <strong>
+                      ${Number(pedido.total || 0).toFixed(2)}
+                    </strong>
                   </div>
+                  {onAddRoundToTable ? (
+                    <button type="button" onClick={() => handleAddRound(pedido)} style={addRoundButtonStyle(isMobile)}>
+                      Agregar ronda
+                    </button>
+                  ) : null}
 
-                  <div style={{ display: 'grid', gap: 6, marginTop: 10 }}>
-                    {items.map((item) => (
-                      <div key={item.id} style={itemRowStyle(impreso)}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                          <span style={{ color: 'var(--vg-text-strong)', fontWeight: 600 }}>
-                            {item.peso_gramos ? `${item.peso_gramos} g` : `${item.cantidad}x`} {item.producto_nombre}
-                          </span>
-                          <span style={{ color: 'var(--vg-text-strong)', fontWeight: 600 }}>
-                            ${Number(item.subtotal || 0).toFixed(2)}
-                          </span>
+                      <div style={{ marginTop: 12 }}>
+                        <div style={{ color: 'var(--vg-f-d2c3c3)', fontSize: 12 }}>
+                          {estadoLabel(pedido.estado)}
+                          {todasLasMesas && pedido.mesero ? ` · ${pedido.mesero}` : ''}
                         </div>
-                        {item.notas ? <div style={itemNoteStyle}>{item.notas}</div> : null}
-                        {(item.adicionales || []).map((addon) => (
-                          <div key={`addon-${addon.id}`} style={itemAddonStyle}>
-                            + {addon.cantidad}x {addon.nombre} · ${Number(addon.subtotal || 0).toFixed(2)}
-                          </div>
-                        ))}
-                        {(item.opciones || []).map((opcion) => (
-                          <div key={`opcion-${opcion.id}`} style={itemNoteStyle}>
-                            {opcion.grupo_nombre}: {opcion.nombre}
-                          </div>
-                        ))}
-                        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginTop: 2 }}>
-                          <span style={impresoTagStyle(impreso)}>
-                            {impreso ? 'Enviado a cocina' : 'Sin enviar'}
-                          </span>
-                          {impreso ? (
+                        <div style={{ display: 'grid', gap: 6, marginTop: 10 }}>
+                          {items.map((item) => (
+                            <div key={item.id} style={itemRowStyle(impreso && item.estado !== 'pendiente')}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                                <span style={{ color: 'var(--vg-text-strong)', fontWeight: 600 }}>
+                                  {item.peso_gramos ? `${item.peso_gramos} g` : `${item.cantidad}x`} {item.producto_nombre}
+                                </span>
+                                <span style={{ color: 'var(--vg-text-strong)', fontWeight: 600 }}>
+                                  ${Number(item.subtotal || 0).toFixed(2)}
+                                </span>
+                              </div>
+                              {item.notas ? <div style={itemNoteStyle}>{item.notas}</div> : null}
+                              {(item.adicionales || []).map((addon) => (
+                                <div key={`addon-${addon.id}`} style={itemAddonStyle}>
+                                  + {addon.cantidad}x {addon.nombre} · ${Number(addon.subtotal || 0).toFixed(2)}
+                                </div>
+                              ))}
+                              {(item.opciones || []).map((opcion) => (
+                                <div key={`opcion-${opcion.id}`} style={itemNoteStyle}>
+                                  {opcion.grupo_nombre}: {opcion.nombre}
+                                </div>
+                              ))}
+                              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginTop: 2 }}>
+                                <span style={impresoTagStyle(impreso)}>
+                                  {item.estado ? estadoLabel(item.estado) : estadoLabel(pedido.estado)}
+                                </span>
+                                {puedeAjustarItems ? (
+                                  <>
+                                    <button type="button" onClick={() => abrirAjuste('eliminar', pedido.id, item)} style={removeItemButtonStyle}>
+                                      Quitar item
+                                    </button>
+                                    <button type="button" onClick={() => abrirAjuste('mover', pedido.id, item)} style={moveItemButtonStyle}>
+                                      Mover a otra mesa
+                                    </button>
+                                  </>
+                                ) : null}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+
+                        {impreso && items.some((item) => item.estado !== 'pendiente') ? (
+                          <button
+                            type="button"
+                            onClick={() => setAvisoImpresion({ pedidoId: pedido.id, fallidas: [] })}
+                            style={reprintItemButtonStyle}
+                          >
+                            Reimprimir productos
+                          </button>
+                        ) : null}
+                        {pedido.notas ? <p style={orderNoteStyle}>Nota: {pedido.notas}</p> : null}
+
+                        {pedido.estado === 'pendiente' && !pedidoPendienteUnico ? (
+                          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
                             <button
                               type="button"
-                              onClick={() => handleReimprimirItem(pedido.id, item.id)}
-                              style={reprintItemButtonStyle}
-                              disabled={Boolean(reprintBusyMap[`${pedido.id}-${item.id}`])}
+                              onClick={() => handleIniciarPreparacion(pedido.id)}
+                              style={{ ...iniciarPrepButtonStyle(false), width: 'auto' }}
+                              disabled={Boolean(prepBusyMap[pedido.id])}
                             >
-                              {reprintBusyMap[`${pedido.id}-${item.id}`] ? 'Reimprimiendo...' : 'Reimprimir'}
+                              {prepBusyMap[pedido.id] ? 'Enviando...' : 'Iniciar preparación'}
                             </button>
-                          ) : null}
-                          {puedeAjustarItems ? (
-                            <>
-                              <button type="button" onClick={() => abrirAjuste('eliminar', pedido.id, item)} style={removeItemButtonStyle}>
-                                Quitar item
+                            {onEditOrder && !pedido.impreso ? (
+                              <button type="button" onClick={() => onEditOrder(pedido.id)} style={{ ...editOrderButtonStyle(false), width: 'auto' }}>
+                                Editar
                               </button>
-                              <button type="button" onClick={() => abrirAjuste('mover', pedido.id, item)} style={moveItemButtonStyle}>
-                                Mover a otra mesa
-                              </button>
-                            </>
-                          ) : null}
-                        </div>
+                            ) : null}
+                          </div>
+                        ) : null}
                       </div>
-                    ))}
-                  </div>
-
-                  {pedido.notas ? <p style={orderNoteStyle}>Nota: {pedido.notas}</p> : null}
-
-                  {pedido.estado === 'pendiente' && !pedidoPendienteUnico ? (
-                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
-                      <button
-                        type="button"
-                        onClick={() => handleIniciarPreparacion(pedido.id)}
-                        style={{ ...iniciarPrepButtonStyle(false), width: 'auto' }}
-                        disabled={Boolean(prepBusyMap[pedido.id])}
-                      >
-                        {prepBusyMap[pedido.id] ? 'Enviando...' : 'Iniciar preparación'}
-                      </button>
-                      {onEditOrder ? (
-                        <button type="button" onClick={() => onEditOrder(pedido.id)} style={{ ...editOrderButtonStyle(false), width: 'auto' }}>
-                          Editar
-                        </button>
-                      ) : null}
-                    </div>
-                  ) : null}
                 </div>
               );
             })}
@@ -508,7 +479,7 @@ function MesasAtendidasPage({ isMobile, onBack, onAddRoundToTable, onNuevoPedido
 
           {selectedPedidoIds.size > 0 ? (
             <div style={selectedSumBarStyle}>
-              <span>Seleccionado ({selectedPedidoIds.size} {selectedPedidoIds.size === 1 ? 'cuenta' : 'cuentas'})</span>
+              <span>Seleccionado ({selectedPedidoIds.size} {selectedPedidoIds.size === 1 ? 'pedido' : 'pedidos'})</span>
               <strong>
                 ${selectedSum.toFixed(2)}
                 <BsAmount amountUsd={selectedSum} tasa={tasaCambio} />
@@ -567,6 +538,12 @@ function MesasAtendidasPage({ isMobile, onBack, onAddRoundToTable, onNuevoPedido
               </div>
             ) : (
               <div style={footerActionsRowStyle}>
+                {onNuevoPedido ? (
+                  <button type="button" onClick={() => onNuevoPedido({ mesaId: selectedMesa.mesa_id })}
+                    style={newOrderButtonStyle(isMobile)}>
+                    Nuevo pedido
+                  </button>
+                ) : null}
                 {pedidoPendienteUnico ? (
                   <button
                     type="button"
@@ -577,14 +554,9 @@ function MesasAtendidasPage({ isMobile, onBack, onAddRoundToTable, onNuevoPedido
                     {prepBusyMap[pedidoPendienteUnico.id] ? 'Enviando...' : 'Iniciar preparación'}
                   </button>
                 ) : null}
-                {pedidoPendienteUnico && onEditOrder ? (
+                {pedidoPendienteUnico && !pedidoPendienteUnico.impreso && onEditOrder ? (
                   <button type="button" onClick={() => onEditOrder(pedidoPendienteUnico.id)} style={editOrderButtonStyle(isMobile)}>
                     Editar pedido
-                  </button>
-                ) : null}
-                {onAddRoundToTable ? (
-                  <button type="button" onClick={handleAddRound} style={addRoundButtonStyle(isMobile)}>
-                    Agregar ronda
                   </button>
                 ) : null}
                 <button type="button" onClick={() => setIsMovingTable(true)} style={changeTableButtonStyle(isMobile)}>
@@ -610,7 +582,12 @@ function MesasAtendidasPage({ isMobile, onBack, onAddRoundToTable, onNuevoPedido
             onConfirmarMover={handleConfirmarMover}
           />
         ) : null}
-        <ImpresionFallidaModal aviso={avisoImpresion} onCerrar={() => setAvisoImpresion(null)} />
+        <ImpresionFallidaModal
+          aviso={avisoImpresion}
+          elementos={(selectedMesa.pedidos.find((pedido) => pedido.id === avisoImpresion?.pedidoId)?.detalles || [])
+            .filter((item) => item.estado !== 'pendiente' && (!avisoImpresion?.detalleIds || avisoImpresion.detalleIds.includes(item.id)))}
+          onCerrar={() => setAvisoImpresion(null)}
+        />
       </section>
     );
   }

@@ -2,17 +2,19 @@ import ipaddress
 import json
 import mimetypes
 import logging
+from copy import copy
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from types import SimpleNamespace
 from pathlib import Path
+from uuid import UUID
 from django.conf import settings
 from django.core.files.storage import default_storage
 from django.utils.text import get_valid_filename
 from django.contrib.auth import authenticate, login, logout
 from django.http import FileResponse, Http404
 from django.db import transaction
-from django.db.models import Count, Q
+from django.db.models import Count, Max, Q
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.utils.decorators import method_decorator
@@ -30,6 +32,7 @@ from .models import (
     VGDetallePedido,
     VGDetallePedidoAdicional,
     VGDetallePedidoOpcion,
+    VGEnvioPedido,
     VGFactura,
     VGGrupoOpcionProducto,
     VGGrupoOpcionRacionPorTamano,
@@ -42,6 +45,7 @@ from .models import (
     VGNotaEntrega,
     VGOpcionProducto,
     VGPedido,
+    VGPedidoServicio,
     VGPago,
     VGPreparacion,
     VGPromocion,
@@ -283,7 +287,7 @@ def _resolve_recipe_components_for_save(parsed_components):
     return resolved, None
 
 
-def _notify_cocina_event(event_name, pedido, actor_user, previous_estado=None):
+def _notify_cocina_event(event_name, pedido, actor_user, previous_estado=None, *, imprimir=True, detalles=None):
     # Avisa a cocina por los dos canales que le quedan: la comanda fisica y
     # (si esta habilitado) WhatsApp. La app ya no manda nada por WebSocket.
     #
@@ -297,9 +301,12 @@ def _notify_cocina_event(event_name, pedido, actor_user, previous_estado=None):
     # o None si este evento no imprime: asi la vista puede decirle al mesero que la
     # comanda fisica NO salio aunque el pedido ya quedo registrado y visible en Caja.
     impresion = None
-    if event_name == 'PEDIDO_ACTUALIZADO' and pedido.estado == 'en_preparacion' and previous_estado != 'listo':
+    if imprimir and event_name == 'PEDIDO_ACTUALIZADO' and pedido.estado == 'en_preparacion' and previous_estado != 'listo':
         try:
-            impresion = resumir_resultados_impresion(imprimir_comandas_pedido(pedido))
+            if detalles is None:
+                impresion = resumir_resultados_impresion(imprimir_comandas_pedido(pedido))
+            else:
+                impresion = resumir_resultados_impresion(imprimir_comandas_pedido(pedido, detalles=detalles))
         except Exception:
             logger.exception('Fallo al imprimir comandas para pedido %s', pedido.id)
             impresion = {
@@ -1867,6 +1874,7 @@ def _serialize_order_items(pedido):
             'venta_por_peso': detalle.producto.venta_por_peso,
             'subtotal': str(detalle.subtotal),
             'notas': detalle.notas,
+            'estado': detalle.estado,
             'adicionales': _serialize_detalle_adicionales(detalle),
             'opciones': _serialize_detalle_opciones(detalle),
         }
@@ -1976,8 +1984,6 @@ def pedido_create_view(request):
         return _auth_response({'ok': False, 'message': 'El nombre del cliente es obligatorio.'}, status=400)
     cliente_cedula = str(data.get('cliente_cedula', '') or '').strip()
     cliente_telefono = str(data.get('cliente_telefono', '') or '').strip()
-    cliente = _resolve_or_create_cliente(cliente_nombre, cliente_cedula, cliente_telefono)
-
     # Ancla esta ronda al pedido original del mismo delivery/para-llevar (ver
     # DeliveryPage "Agregar ronda"), en vez de agrupar por cliente (nombre/cédula
     # pueden repetirse entre clientes distintos). Si el pedido enviado como ancla
@@ -1991,6 +1997,9 @@ def pedido_create_view(request):
         except (TypeError, ValueError, VGPedido.DoesNotExist):
             return _auth_response({'ok': False, 'message': 'El pedido original de esta ronda ya no existe.'}, status=400)
         grupo_pedido = pedido_ancla.grupo_pedido or pedido_ancla
+
+    if grupo_pedido is not None and (parsed['tipo_pedido'] == 'local' or grupo_pedido.tipo_pedido == 'local'):
+        return _auth_response({'ok': False, 'message': 'Para agregar productos de salón, abre el pedido existente.'}, status=400)
 
     # Pedido de reemplazo de un canje (ver VGNotaCredito.TIPOS_RESOLUCION en
     # devoluciones_views.py): la cajera lo arma acá como un pedido normal en
@@ -2028,6 +2037,7 @@ def pedido_create_view(request):
         return _auth_response({'ok': False, 'message': str(error)}, status=400)
 
     with transaction.atomic():
+        cliente = _resolve_or_create_cliente(cliente_nombre, cliente_cedula, cliente_telefono)
         built_lines, subtotal = _build_order_lines(parsed['parsed_lines'], parsed['products_map'], parsed['preparaciones_map'])
         # Si TODOS los productos del pedido son de categorías "no_requiere_cocina" (ej.
         # empacados para llevar), el pedido nace 'entregado': nunca pasa por el panel de
@@ -2058,33 +2068,7 @@ def pedido_create_view(request):
             actualizado_por=request.user,
         )
 
-        for line in built_lines:
-            detalle = VGDetallePedido.objects.create(
-                pedido=pedido,
-                producto=line['producto'],
-                cantidad=line['cantidad'],
-                precio_unitario=line['precio_unitario'],
-                peso_gramos=line['peso_gramos'],
-                grupo_armado=line['grupo_armado'],
-                estado=estado_inicial,
-                notas=line['notas'],
-            )
-            for addon in line['adicionales']:
-                VGDetallePedidoAdicional.objects.create(
-                    detalle_pedido=detalle,
-                    preparacion=addon['preparacion'],
-                    cantidad=addon['cantidad'],
-                    precio_unitario=addon['precio_unitario'],
-                )
-            for opcion in line['opciones']:
-                VGDetallePedidoOpcion.objects.create(
-                    detalle_pedido=detalle,
-                    grupo_nombre=opcion['grupo_nombre'],
-                    grupo=opcion['grupo'],
-                    preparacion=opcion['preparacion'],
-                    producto=opcion['producto'],
-                    precio_unitario=opcion['precio_unitario'],
-                )
+        _guardar_detalles_pedido(pedido, built_lines, estado_inicial)
 
         aplicar_servicios(pedido, servicios)
         total = subtotal + parsed['impuesto'] + parsed['propina'] - parsed['descuento'] + cargo['cargo_delivery'] + pedido.cargo_servicios
@@ -2103,19 +2087,146 @@ def pedido_create_view(request):
         {
             'ok': True,
             'message': 'Pedido registrado correctamente.',
-            'pedido': {
-                'id': pedido.id,
-                'estado': pedido.estado,
-                'tipo_pedido': pedido.tipo_pedido,
-                'subtotal': str(pedido.subtotal),
-                'cargo_delivery': str(pedido.cargo_delivery),
-                'cargo_servicios': str(pedido.cargo_servicios),
-                'total': str(pedido.total),
-                'items': len(parsed['parsed_lines']),
-            },
+            'pedido': _respuesta_pedido_creado(pedido, len(parsed['parsed_lines'])),
         },
         status=201,
     )
+
+
+def _guardar_detalles_pedido(pedido, built_lines, estado_inicial, *, envio=None, grupos=None):
+    grupos = grupos or {}
+    detalles = []
+    for line in built_lines:
+        detalle = VGDetallePedido.objects.create(
+            pedido=pedido,
+            envio=envio,
+            producto=line['producto'],
+            cantidad=line['cantidad'],
+            precio_unitario=line['precio_unitario'],
+            peso_gramos=line['peso_gramos'],
+            grupo_armado=grupos.get(line['grupo_armado'], line['grupo_armado']),
+            estado=estado_inicial,
+            notas=line['notas'],
+        )
+        detalles.append(detalle)
+        for addon in line['adicionales']:
+            VGDetallePedidoAdicional.objects.create(
+                detalle_pedido=detalle,
+                preparacion=addon['preparacion'],
+                cantidad=addon['cantidad'],
+                precio_unitario=addon['precio_unitario'],
+            )
+        for opcion in line['opciones']:
+            VGDetallePedidoOpcion.objects.create(
+                detalle_pedido=detalle,
+                grupo_nombre=opcion['grupo_nombre'],
+                grupo=opcion['grupo'],
+                preparacion=opcion['preparacion'],
+                producto=opcion['producto'],
+                precio_unitario=opcion['precio_unitario'],
+            )
+    return detalles
+
+
+def _respuesta_pedido_creado(pedido, cantidad_items):
+    return {
+        'id': pedido.id,
+        'estado': pedido.estado,
+        'tipo_pedido': pedido.tipo_pedido,
+        'subtotal': str(pedido.subtotal),
+        'cargo_delivery': str(pedido.cargo_delivery),
+        'cargo_servicios': str(pedido.cargo_servicios),
+        'total': str(pedido.total),
+        'items': cantidad_items,
+    }
+
+
+@csrf_exempt
+def pedido_agregar_productos_view(request, pedido_id):
+    if request.method != 'POST':
+        return _auth_response({'ok': False, 'message': 'Método no permitido.'}, status=405)
+    if not request.user.is_authenticated:
+        return _auth_response({'ok': False, 'message': 'Debes iniciar sesión.'}, status=401)
+    try:
+        data = json.loads(request.body)
+        solicitud = UUID(str(data['solicitud_ronda']))
+    except (ValueError, KeyError, TypeError):
+        return _auth_response({'ok': False, 'message': 'El envío no tiene un identificador válido.'}, status=400)
+
+    with transaction.atomic():
+        pedido = VGPedido.objects.select_for_update().filter(pk=pedido_id, tipo_pedido='local').first()
+        if pedido is None:
+            return _auth_response({'ok': False, 'message': 'El pedido de salón no existe.'}, status=404)
+        if pedido.usuario_id != request.user.id and not (_is_cajera_user(request.user) or _is_admin_user(request.user)):
+            return _auth_response({'ok': False, 'message': 'No tienes permiso para agregar a este pedido.'}, status=403)
+        if pedido.envios_adicionales.filter(solicitud=solicitud).exists():
+            return _auth_response({'ok': True, 'ya_registrada': True, 'pedido': _respuesta_pedido_creado(pedido, 0)})
+        if (
+            pedido.estado not in MESA_ABIERTA_ORDER_STATES or pedido.mesa_id is None
+            or str(pedido.mesa_id) != str(data.get('mesa_id')) or pedido.nota_credito_origen_id
+        ):
+            return _auth_response({'ok': False, 'message': 'El pedido se cerró o cambió de mesa. Vuelve a Mesas atendidas.'}, status=409)
+
+        parsed, error = _parse_order_payload({**data, 'tipo_pedido': 'local'})
+        if error:
+            return _auth_response({'ok': False, 'message': error}, status=400)
+        try:
+            servicios = resolver_servicios(data.get('servicios'))
+        except ServiciosInvalidos as error:
+            return _auth_response({'ok': False, 'message': str(error)}, status=400)
+
+        lineas, _ = _build_order_lines(parsed['parsed_lines'], parsed['products_map'], parsed['preparaciones_map'])
+        grupos = _grupos_para_agregar_al_pedido(pedido, [linea['grupo_armado'] for linea in lineas])
+        if grupos and max(grupos.values()) > 32767:
+            return _auth_response({'ok': False, 'message': 'Este pedido alcanzó el límite de platos armados.'}, status=400)
+        envio = VGEnvioPedido.objects.create(
+            pedido=pedido, solicitud=solicitud, notas=str(data.get('notas', '') or '').strip(),
+            creado_por=request.user, actualizado_por=request.user,
+        )
+        requiere_cocina = any(not linea['producto'].categoria.no_requiere_cocina for linea in lineas)
+        imprimir = pedido.estado != 'pendiente' and requiere_cocina
+        estado_lineas = 'en_preparacion' if imprimir else 'pendiente' if requiere_cocina else 'entregado'
+        detalles = _guardar_detalles_pedido(pedido, lineas, estado_lineas, envio=envio, grupos=grupos)
+        for servicio in servicios:
+            VGPedidoServicio.objects.create(
+                pedido=pedido, servicio=servicio['servicio'], nombre=servicio['nombre'],
+                cantidad=servicio['cantidad'], precio_unitario=servicio['precio_unitario'],
+            )
+        if servicios:
+            pedido.cargo_servicios += sum((servicio['subtotal'] for servicio in servicios), Decimal('0'))
+            pedido.save(update_fields=['cargo_servicios'])
+        if imprimir:
+            pedido.estado = 'en_preparacion'
+            pedido.fecha_inicio_preparacion = timezone.now()
+            pedido.save(update_fields=['estado', 'fecha_inicio_preparacion'])
+        _recalcular_totales_pedido(pedido, request.user)
+
+    impresion = None
+    if imprimir:
+        comanda = copy(pedido)
+        comanda.notas = envio.notas
+        comanda.es_ronda_comanda = True
+        impresion = _notify_cocina_event('PEDIDO_ACTUALIZADO', comanda, request.user, detalles=detalles)
+    return _auth_response({
+        'ok': True, 'pedido': _respuesta_pedido_creado(pedido, len(detalles)),
+        'impresion': impresion, 'detalle_ids': [detalle.pk for detalle in detalles],
+    })
+
+
+def _grupos_para_agregar_al_pedido(pedido, grupos):
+    grupos_nuevos = dict.fromkeys(grupo for grupo in grupos if grupo is not None)
+    if not grupos_nuevos:
+        return {}
+    ultimo = pedido.detalles.aggregate(ultimo=Max('grupo_armado'))['ultimo'] or 0
+    return {grupo: numero for numero, grupo in enumerate(grupos_nuevos, start=ultimo + 1)}
+
+
+def _notas_de_comanda(pedido, detalles):
+    notas = (
+        detalle.envio.notas if detalle.envio_id else pedido.notas
+        for detalle in detalles
+    )
+    return '\n'.join(dict.fromkeys(nota for nota in notas if nota))
 
 
 def pedido_detail_view(request, pedido_id):
@@ -2160,8 +2271,6 @@ def pedido_update_view(request, pedido_id):
         return _auth_response({'ok': False, 'message': 'El nombre del cliente es obligatorio.'}, status=400)
     cliente_cedula = str(data.get('cliente_cedula', '') or '').strip()
     cliente_telefono = str(data.get('cliente_telefono', '') or '').strip()
-    cliente = _resolve_or_create_cliente(cliente_nombre, cliente_cedula, cliente_telefono)
-
     notas = str(data.get('notas', '') or '').strip()
 
     with transaction.atomic():
@@ -2175,6 +2284,10 @@ def pedido_update_view(request, pedido_id):
                 {'ok': False, 'message': 'Solo se pueden editar pedidos en estado pendiente. Este pedido ya avanzó a cocina.'},
                 status=409,
             )
+
+        if pedido.fecha_inicio_preparacion is not None:
+            return _auth_response({'ok': False, 'message': 'El pedido tiene productos enviados. Solo puedes agregar productos o corregirlos desde caja.'}, status=409)
+        cliente = _resolve_or_create_cliente(cliente_nombre, cliente_cedula, cliente_telefono)
 
         # Misma regla que pedido_create_view (ver _otro_mesero_en_mesa): cajera/
         # admin/contador nunca quedan bloqueados, y sus pedidos de ayuda no
@@ -2277,7 +2390,7 @@ def _recalcular_totales_pedido(pedido, usuario):
     pedido_detalle_mover_view, que ambos dejan un pedido con menos (o mas)
     detalles de los que tenia.
     """
-    subtotal = sum(
+    subtotales = (
         (
             d.subtotal
             + sum((a.subtotal for a in d.adicionales.all()), Decimal('0'))
@@ -2285,6 +2398,7 @@ def _recalcular_totales_pedido(pedido, usuario):
         )
         for d in pedido.detalles.all()
     )
+    subtotal = sum(subtotales, Decimal('0'))
     total = subtotal + pedido.impuesto + pedido.propina - pedido.descuento + pedido.cargo_delivery + pedido.cargo_servicios
     pedido.subtotal = subtotal.quantize(Decimal('0.01'))
     pedido.total = total.quantize(Decimal('0.01'))
@@ -2404,7 +2518,7 @@ def pedido_detalle_eliminar_view(request, pedido_id, detalle_id):
         )
         .get(pk=pedido.id)
     )
-    _notify_cocina_event('PEDIDO_ACTUALIZADO', pedido, request.user)
+    _notify_cocina_event('PEDIDO_ACTUALIZADO', pedido, request.user, imprimir=False)
 
     mensaje = (
         f'Se quitó "{producto_nombre}" del pedido #{pedido.id}.' if es_eliminacion_total
@@ -2456,6 +2570,11 @@ def pedido_detalle_mover_view(request, pedido_id, detalle_id):
     motivo = str(data.get('motivo', '') or '').strip()
     if not motivo:
         return _auth_response({'ok': False, 'message': 'El motivo es obligatorio.'}, status=400)
+    if len(motivo) > 255:
+        return _auth_response({'ok': False, 'message': 'El motivo admite hasta 255 caracteres.'}, status=400)
+
+    if 'pedido_destino_id' in data:
+        return _mover_detalle_a_pedido(pedido_id, detalle_id, data['pedido_destino_id'], motivo, request.user)
 
     try:
         mesa_destino_id = int(data.get('mesa_destino_id'))
@@ -2546,13 +2665,70 @@ def pedido_detalle_mover_view(request, pedido_id, detalle_id):
         _recalcular_totales_pedido(pedido_destino, request.user)
 
     pedido_origen.refresh_from_db()
-    _notify_cocina_event('PEDIDO_ACTUALIZADO', pedido_origen, request.user)
-    _notify_cocina_event('PEDIDO_ACTUALIZADO', pedido_destino, request.user)
+    _notify_cocina_event('PEDIDO_ACTUALIZADO', pedido_origen, request.user, imprimir=False)
+    _notify_cocina_event('PEDIDO_ACTUALIZADO', pedido_destino, request.user, imprimir=False)
 
     return _auth_response({
         'ok': True,
         'message': f'Se movió "{producto_nombre}" a la mesa {mesa_destino.numero}.',
     })
+
+
+def _mover_detalle_a_pedido(pedido_id, detalle_id, pedido_destino_id, motivo, usuario):
+    try:
+        pedido_destino_id = int(pedido_destino_id)
+    except (ValueError, TypeError):
+        return _auth_response({'ok': False, 'message': 'Selecciona un pedido válido.'}, status=400)
+    if pedido_id == pedido_destino_id:
+        return _auth_response({'ok': False, 'message': 'El producto ya pertenece a ese pedido.'}, status=400)
+
+    with transaction.atomic():
+        pedidos = {
+            pedido.id: pedido for pedido in VGPedido.objects.select_for_update()
+            .filter(pk__in=[pedido_id, pedido_destino_id], tipo_pedido='local').order_by('pk')
+        }
+        origen, destino = pedidos.get(pedido_id), pedidos.get(pedido_destino_id)
+        if origen is None or destino is None:
+            return _auth_response({'ok': False, 'message': 'Alguno de los pedidos ya no existe.'}, status=404)
+        if (
+            origen.mesa_id is None or origen.mesa_id != destino.mesa_id
+            or origen.estado not in MESA_ABIERTA_ORDER_STATES or destino.estado not in MESA_ABIERTA_ORDER_STATES
+        ):
+            return _auth_response({'ok': False, 'message': 'Los dos pedidos deben seguir abiertos en la misma mesa.'}, status=409)
+        detalle = origen.detalles.select_related('producto').filter(pk=detalle_id).first()
+        if detalle is None:
+            return _auth_response({'ok': False, 'message': 'El producto ya no pertenece a este pedido.'}, status=404)
+
+        detalle.pedido = destino
+        # Un renglón movido no pertenece a un plato armado preexistente en destino.
+        detalle.grupo_armado = None
+        detalle.save(update_fields=['pedido', 'grupo_armado'])
+        VGAjustePedido.objects.create(
+            pedido=origen, tipo='cambio_cuenta', producto_nombre=detalle.producto.nombre,
+            cantidad_ajustada=detalle.cantidad, mesa_origen=origen.mesa.numero,
+            mesa_destino=origen.mesa.numero, cuenta_origen=origen.id, cuenta_destino=destino.id,
+            motivo=motivo, creado_por=usuario, actualizado_por=usuario,
+        )
+
+        if destino.fecha_inicio_preparacion is None and detalle.estado != 'pendiente':
+            destino.fecha_inicio_preparacion = origen.fecha_inicio_preparacion
+        if detalle.estado == 'pendiente':
+            destino.estado = 'pendiente'
+        elif detalle.estado == 'en_preparacion' and destino.estado not in ('pendiente', 'en_preparacion'):
+            destino.estado = 'en_preparacion'
+            destino.fecha_inicio_preparacion = origen.fecha_inicio_preparacion or timezone.now()
+        elif detalle.estado == 'listo' and destino.estado == 'entregado':
+            destino.estado = 'listo'
+            destino.fecha_listo = origen.fecha_listo or timezone.now()
+        destino.save(update_fields=['estado', 'fecha_inicio_preparacion', 'fecha_listo'])
+
+        _recalcular_totales_pedido(origen, usuario)
+        _recalcular_totales_pedido(destino, usuario)
+        if not origen.detalles.exists():
+            origen.estado = 'cancelado' if origen.total == 0 else 'entregado'
+            origen.save(update_fields=['estado', 'fecha_actualizacion'])
+
+    return _auth_response({'ok': True, 'message': f'Se movió "{detalle.producto.nombre}" al pedido #{destino.id}.'})
 
 
 @csrf_exempt
@@ -2577,10 +2753,16 @@ def pedido_detalle_reimprimir_view(request, pedido_id, detalle_id):
     except VGPedido.DoesNotExist:
         return _auth_response({'ok': False, 'message': 'El pedido no existe.'}, status=404)
 
+    if pedido.tipo_pedido == 'local' and pedido.mesa_id:
+        if pedido.usuario_id != request.user.id and not (_is_admin_user(request.user) or _is_cajera_user(request.user)):
+            return _auth_response({'ok': False, 'message': 'No tienes permiso para reimprimir esta ronda.'}, status=403)
+        if pedido.estado not in MESA_ABIERTA_ORDER_STATES:
+            return _auth_response({'ok': False, 'message': 'La ronda ya no está abierta.'}, status=409)
+
     try:
         detalle = (
             pedido.detalles
-            .select_related('producto__categoria')
+            .select_related('producto__categoria', 'envio')
             .prefetch_related('adicionales__preparacion', 'opciones__preparacion', 'opciones__producto__categoria')
             .get(pk=detalle_id)
         )
@@ -2591,13 +2773,16 @@ def pedido_detalle_reimprimir_view(request, pedido_id, detalle_id):
     # marcador exacto de "esto ya se mandó a imprimir" — un pedido sin cocina
     # (categoria.no_requiere_cocina) puede llegar a 'entregado' sin pasar
     # nunca por aquí, y ahí no hay comanda que reimprimir.
-    if pedido.fecha_inicio_preparacion is None:
+    if pedido.fecha_inicio_preparacion is None or (pedido.tipo_pedido == 'local' and pedido.mesa_id and detalle.estado == 'pendiente'):
         return _auth_response({
             'ok': False,
             'message': 'Este pedido todavía no se ha mandado a cocina — no hay nada que reimprimir.',
         }, status=409)
 
     try:
+        pedido.es_reimpresion_comanda = True
+        if detalle.envio_id:
+            pedido.notas = detalle.envio.notas
         impresion = resumir_resultados_impresion(imprimir_comandas_pedido(pedido, detalles=[detalle]))
     except Exception:
         logger.exception('Fallo al reimprimir item %s del pedido %s', detalle.id, pedido.id)
@@ -6359,7 +6544,9 @@ def _cancelar_pedidos_vacios(actor_user):
         vacios = []
         previous_estados = {}
         for pedido in VGPedido.objects.select_for_update(skip_locked=True).filter(pk__in=candidato_ids):
-            if pedido.detalles.exists():
+            if pedido.detalles.exists() or (
+                pedido.ajustes.filter(tipo='cambio_cuenta').exists() and pedido.total != 0
+            ):
                 continue
             previous_estados[pedido.id] = pedido.estado
             pedido.estado = 'cancelado'
@@ -6546,8 +6733,7 @@ def mesas_atendidas_view(request):
     # de antes (eso era lo que confundía al mesero: veía el total viejo sumado al de
     # la mesa recién ocupada).
     pedidos_qs = VGPedido.objects.filter(
-        mesa__isnull=False, fecha_creacion__date=hoy,
-        estado__in=MESA_ABIERTA_ORDER_STATES,
+        mesa__isnull=False, fecha_creacion__date=hoy, estado__in=MESA_ABIERTA_ORDER_STATES,
     )
     if not ver_todas_las_mesas:
         pedidos_qs = pedidos_qs.filter(usuario=request.user)
@@ -6808,6 +6994,7 @@ def mesa_atendida_mover_view(request):
             VGPedido.objects
             .select_for_update()
             .filter(usuario=request.user, mesa_id=mesa_origen_id, estado__in=MESA_ABIERTA_ORDER_STATES)
+            .order_by('pk')
         )
         if not pedidos:
             return _auth_response(
@@ -6884,6 +7071,12 @@ def kitchen_order_status_update_view(request, pedido_id):
                 }, status=403)
 
         previous_estado = pedido.estado
+        detalles_para_imprimir = None
+        comanda = pedido
+        if previous_estado == 'pendiente' and next_state == 'en_preparacion' and pedido.tipo_pedido == 'local' and pedido.mesa_id:
+            detalles_para_imprimir = list(pedido.detalles.filter(estado='pendiente').select_related('envio').order_by('pk'))
+            comanda = copy(pedido)
+            comanda.notas = _notas_de_comanda(pedido, detalles_para_imprimir)
         pedido.estado = next_state
         pedido.actualizado_por = request.user
         update_fields = ['estado', 'actualizado_por', 'fecha_actualizacion']
@@ -6907,7 +7100,11 @@ def kitchen_order_status_update_view(request, pedido_id):
         elif next_state == 'entregado':
             pedido.detalles.filter(estado='listo').update(estado='entregado')
 
-    impresion = _notify_cocina_event('PEDIDO_ACTUALIZADO', pedido, request.user, previous_estado=previous_estado)
+    comanda.estado = pedido.estado
+    impresion = _notify_cocina_event(
+        'PEDIDO_ACTUALIZADO', comanda, request.user, previous_estado=previous_estado,
+        detalles=detalles_para_imprimir,
+    )
 
     return _auth_response({
         'ok': True,
@@ -6919,6 +7116,7 @@ def kitchen_order_status_update_view(request, pedido_id):
         # None si este cambio de estado no imprime; si imprime, {'ok', 'fallidas'}: el
         # pedido queda registrado (y en Caja) aunque la comanda fisica no haya salido.
         'impresion': impresion,
+        'detalle_ids': [detalle.id for detalle in detalles_para_imprimir] if detalles_para_imprimir is not None else None,
     })
 
 
@@ -6942,11 +7140,30 @@ def pedido_reimprimir_comanda_view(request, pedido_id):
         body = json.loads(request.body.decode('utf-8')) if request.body else {}
     except (json.JSONDecodeError, UnicodeDecodeError):
         body = {}
-    destinos = body.get('destinos') if isinstance(body, dict) else None
+    if not isinstance(body, dict):
+        return _auth_response({'ok': False, 'message': 'La selección no es válida.'}, status=400)
+    destinos = body.get('destinos')
     solo_destinos = {str(d) for d in destinos} if isinstance(destinos, list) and destinos else None
+    detalles = None
+    if 'detalle_ids' in body:
+        ids = body['detalle_ids']
+        if not isinstance(ids, list) or not ids or any(type(pk) is not int or pk < 1 for pk in ids):
+            return _auth_response({'ok': False, 'message': 'Selecciona los productos que necesitas reimprimir.'}, status=400)
+        if pedido.usuario_id != request.user.id and not (_is_admin_user(request.user) or _is_cajera_user(request.user)):
+            return _auth_response({'ok': False, 'message': 'No tienes permiso para reimprimir esta ronda.'}, status=403)
+        if not pedido.fecha_inicio_preparacion or pedido.estado not in MESA_ABIERTA_ORDER_STATES:
+            return _auth_response({'ok': False, 'message': 'La ronda debe estar abierta y enviada a preparación.'}, status=409)
+        detalles = list(pedido.detalles.filter(pk__in=ids).select_related('envio').order_by('pk'))
+        if len(detalles) != len(set(ids)) or any(detalle.estado == 'pendiente' for detalle in detalles):
+            return _auth_response({'ok': False, 'message': 'Algún producto ya no está en el pedido o sigue pendiente de enviar.'}, status=409)
+    elif pedido.tipo_pedido == 'local' and pedido.mesa_id:
+        return _auth_response({'ok': False, 'message': 'Selecciona los productos que necesitas reimprimir.'}, status=400)
 
     try:
-        impresion = resumir_resultados_impresion(imprimir_comandas_pedido(pedido, solo_destinos=solo_destinos))
+        pedido.es_reimpresion_comanda = True
+        if detalles is not None:
+            pedido.notas = _notas_de_comanda(pedido, detalles)
+        impresion = resumir_resultados_impresion(imprimir_comandas_pedido(pedido, detalles=detalles, solo_destinos=solo_destinos))
     except Exception:
         logger.exception('Fallo al reimprimir comandas para pedido %s', pedido.id)
         return _auth_response({'ok': False, 'message': 'No se pudo reimprimir la comanda. Revisa la impresora.'}, status=502)
@@ -6986,8 +7203,11 @@ def pedidos_cobro_view(request):
     if request.method == 'GET':
         _cancelar_pedidos_vacios(request.user)
 
+        estados = Q(estado__in=BILLABLE_ORDER_STATES)
+        if request.GET.get('incluir_pendientes') == '1':
+            estados |= Q(tipo_pedido='local', mesa__isnull=False, estado='pendiente')
         pedidos = (
-            VGPedido.objects.filter(estado__in=BILLABLE_ORDER_STATES, nota_credito_origen__isnull=True)
+            VGPedido.objects.filter(estados, nota_credito_origen__isnull=True)
             .select_related('mesa', 'cliente', 'usuario')
             .prefetch_related('detalles__producto', 'detalles__adicionales__preparacion', 'detalles__opciones__preparacion', 'detalles__opciones__producto', 'detalles__opciones__grupo')
             .order_by('mesa__numero', 'fecha_creacion')
@@ -7101,7 +7321,7 @@ def pedidos_cobro_view(request):
     with transaction.atomic():
         pedidos = list(
             VGPedido.objects.select_for_update()
-            .filter(pk__in=pedido_ids)
+            .filter(pk__in=pedido_ids).order_by('pk')
             .prefetch_related(
                 'detalles__producto__receta__ingrediente',
                 'detalles__producto__receta__preparacion',
@@ -7134,10 +7354,9 @@ def pedidos_cobro_view(request):
         # Si el cliente ya tiene una cuenta de estos pedidos y el pedido cambio desde entonces (se quito un item,
         # se agrego un servicio...), la nota saldria por un monto distinto al que el cliente tiene impreso. Se
         # frena ANTES de tocar inventario o estados; la cajera regenera la cuenta o confirma el monto actual.
-        if not data.get('confirmar_monto_cuenta'):
-            aviso_cuenta = cuenta_desactualizada(pedido_ids, pedidos)
-            if aviso_cuenta is not None:
-                return _auth_response(respuesta_cuenta_desactualizada(aviso_cuenta), status=409)
+        aviso_cuenta = cuenta_desactualizada(pedido_ids, pedidos)
+        if aviso_cuenta is not None and (aviso_cuenta['requiere_regenerar'] or not data.get('confirmar_monto_cuenta')):
+            return _auth_response(respuesta_cuenta_desactualizada(aviso_cuenta), status=409)
 
         # Las validaciones del monto/descuento van ANTES de cerrar pedidos y descontar inventario: un `return` dentro
         # de este atomic() confirma lo ya hecho, asi que rechazar mas abajo dejaba los pedidos pagados y el stock

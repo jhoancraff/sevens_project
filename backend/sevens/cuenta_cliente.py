@@ -9,7 +9,9 @@ aparte (ver tasa_cuenta.py); aqui se protege el monto.
 """
 from decimal import Decimal
 
-from .models import VGPreFactura
+from django.db.models import Q
+
+from .models import VGAjustePedido, VGEnvioPedido, VGPreFactura
 
 CENTAVO = Decimal('0.01')
 
@@ -27,31 +29,42 @@ def total_de_cuenta_de_pedidos(pedidos):
 
 
 def cuenta_desactualizada(pedido_ids, pedidos):
-    """
-    Si el cliente tiene una cuenta vigente de EXACTAMENTE estos pedidos y su total ya no coincide con lo que
-    suman ahora, devuelve los datos para avisar; si coincide (o no hay cuenta, o la cuenta es de otro
-    conjunto de pedidos) devuelve None. Con la cuenta mas reciente basta: es la que el cliente tiene.
-    """
-    ids = set(int(pedido_id) for pedido_id in pedido_ids)
-    if not ids:
-        return None
-    for cuenta in VGPreFactura.objects.filter(estado='vigente', pedidos__id__in=ids).distinct().order_by('-fecha_emision', '-id'):
-        if set(cuenta.pedidos.values_list('id', flat=True)) != ids:
-            continue
-        total_cuenta = Decimal(cuenta.total).quantize(CENTAVO)
-        total_actual = total_de_cuenta_de_pedidos(pedidos)
-        if total_cuenta == total_actual:
-            return None
-        return {
-            'codigo': f'PF-{cuenta.numero:06d}',
-            'total_cuenta': total_cuenta,
-            'total_actual': total_actual,
-            'diferencia': (total_actual - total_cuenta).quantize(CENTAVO),
-        }
+    ids = set(pedido_ids)
+    candidatas = VGPreFactura.objects.filter(
+        estado='vigente', pedidos__id__in=ids,
+    ).distinct().prefetch_related('pedidos').order_by('-fecha_emision', '-id')
+    for cuenta in candidatas:
+        if {pedido.id for pedido in cuenta.pedidos.all()} == ids:
+            return aviso_cuenta(cuenta, ids, pedidos)
     return None
 
 
+def aviso_cuenta(cuenta, pedido_ids, pedidos):
+    requiere_regenerar = VGEnvioPedido.objects.filter(
+        pedido_id__in=pedido_ids, fecha_creacion__gt=cuenta.fecha_emision,
+    ).exists() or VGAjustePedido.objects.filter(
+        Q(cuenta_origen__in=pedido_ids) | Q(cuenta_destino__in=pedido_ids),
+        tipo='cambio_cuenta', fecha_creacion__gt=cuenta.fecha_emision,
+    ).exists()
+    total_cuenta = Decimal(cuenta.total).quantize(CENTAVO)
+    total_actual = total_de_cuenta_de_pedidos(pedidos)
+    if total_cuenta == total_actual and not requiere_regenerar:
+        return None
+    return {
+        'codigo': f'PF-{cuenta.numero:06d}',
+        'total_cuenta': total_cuenta,
+        'total_actual': total_actual,
+        'diferencia': (total_actual - total_cuenta).quantize(CENTAVO),
+        'requiere_regenerar': requiere_regenerar,
+    }
+
+
 def mensaje_cuenta_desactualizada(aviso, documento='la nota de entrega'):
+    if aviso.get('requiere_regenerar'):
+        return (
+            f"La cuenta {aviso['codigo']} cambió desde que se imprimió. "
+            f"Genera una nueva cuenta por ${aviso['total_actual']} antes de emitir {documento}."
+        )
     return (
         f"La cuenta {aviso['codigo']} que se le entregó al cliente es de ${aviso['total_cuenta']}, "
         f"pero ahora el pedido suma ${aviso['total_actual']} (diferencia ${aviso['diferencia']}). "
@@ -64,6 +77,7 @@ def respuesta_cuenta_desactualizada(aviso, documento='la nota de entrega'):
     return {
         'ok': False,
         'cuenta_desactualizada': True,
+        'requiere_regenerar': aviso.get('requiere_regenerar', False),
         'message': mensaje_cuenta_desactualizada(aviso, documento),
         'cuenta': {
             'codigo': aviso['codigo'],

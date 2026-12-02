@@ -475,6 +475,10 @@ def _build_ticket_texto_bytes(pedido, categorias, items):
     # bar), antes que cualquier otro dato.
     out += BOLD_ON + DOUBLE_HEIGHT
     out += _text(f'Pedido #{pedido.id}') + FEED
+    if getattr(pedido, 'es_ronda_comanda', False):
+        out += _text('RONDA ADICIONAL') + FEED
+    if getattr(pedido, 'es_reimpresion_comanda', False):
+        out += _text('REIMPRESION') + FEED
     out += _text(f'Cliente: {pedido.cliente.nombre if pedido.cliente else "Consumidor Final"}') + FEED
     out += _text(mesa_label) + FEED
     out += _text(f'Mesero: {pedido.usuario.username}') + FEED
@@ -562,6 +566,10 @@ def _build_ticket_secundario_texto_bytes(pedido, categoria, detalles):
     # secundaria (típicamente la parrilla) antes solo traía pedido y mesa.
     out += BOLD_ON + DOUBLE_HEIGHT
     out += _text(f'Pedido #{pedido.id}') + FEED
+    if getattr(pedido, 'es_ronda_comanda', False):
+        out += _text('RONDA ADICIONAL') + FEED
+    if getattr(pedido, 'es_reimpresion_comanda', False):
+        out += _text('REIMPRESION') + FEED
     out += _text(f'Cliente: {pedido.cliente.nombre if pedido.cliente else "Consumidor Final"}') + FEED
     out += _text(mesa_label) + FEED
     out += _text(f'Mesero: {pedido.usuario.username}') + FEED
@@ -715,6 +723,8 @@ def _datos_comanda(pedido, estacion, bloques):
         'mesero': pedido.usuario.username,
         'bloques': bloques,
         'nota_pedido': pedido.notas or '',
+        'ronda_adicional': getattr(pedido, 'es_ronda_comanda', False),
+        'reimpresion': getattr(pedido, 'es_reimpresion_comanda', False),
     }
     if pedido.mesa:
         datos['titulo'] = f'MESA {pedido.mesa.numero}'

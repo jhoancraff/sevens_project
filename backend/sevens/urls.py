@@ -44,6 +44,7 @@ from .api_views import (
     mesas_ocupadas_view,
     meseros_disponibles_view,
     pedido_create_view,
+    pedido_agregar_productos_view,
     pedido_detalle_eliminar_view,
     pedido_detalle_mover_view,
     pedido_detalle_reimprimir_view,
@@ -206,6 +207,7 @@ urlpatterns = [
 
     # --- Pedidos ----------------------------------------------------------
     path('pedidos/', pedido_create_view, name='pedido_create'),
+    path('pedidos/<int:pedido_id>/agregar-productos/', pedido_agregar_productos_view, name='pedido_agregar_productos'),
     # Las literales van antes que las parametrizadas por claridad; sin
     # converter <int:> no hay ambiguedad real entre 'cocina' y '<id>'.
     path('pedidos/cocina/', kitchen_orders_view, name='kitchen_orders'),

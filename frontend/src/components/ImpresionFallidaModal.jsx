@@ -16,14 +16,16 @@ function getCookie(name) {
 // reporta `impresion` (ver resumir_resultados_impresion). "Reintentar" reenvía la
 // comanda SOLO a las impresoras que fallaron, para no duplicarla en las que sí
 // imprimieron; si vuelve a fallar, el aviso se queda con lo que siga fallando.
-function ImpresionFallidaModal({ aviso, onCerrar }) {
+function ImpresionFallidaModal({ aviso, onCerrar, elementos }) {
   const [fallidas, setFallidas] = useState(aviso ? aviso.fallidas : []);
   const [reintentando, setReintentando] = useState(false);
   const [error, setError] = useState('');
+  const [seleccionados, setSeleccionados] = useState([]);
 
   useEffect(() => {
     setFallidas(aviso ? aviso.fallidas : []);
     setError('');
+    setSeleccionados([]);
   }, [aviso]);
 
   useMobileBackHandler(Boolean(aviso) && !reintentando, onCerrar);
@@ -42,7 +44,7 @@ function ImpresionFallidaModal({ aviso, onCerrar }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') || '' },
         credentials: 'include',
-        body: JSON.stringify({ destinos }),
+        body: JSON.stringify({ destinos, ...(elementos ? { detalle_ids: seleccionados } : {}) }),
       });
       const data = await response.json().catch(() => ({}));
       if (response.ok && data.ok) {
@@ -52,7 +54,7 @@ function ImpresionFallidaModal({ aviso, onCerrar }) {
       if (data.impresion && Array.isArray(data.impresion.fallidas) && data.impresion.fallidas.length > 0) {
         setFallidas(data.impresion.fallidas);
       }
-      setError('Sigue sin imprimir. Revisa la impresora o avísale a cocina de palabra.');
+      setError(data.message || 'Sigue sin imprimir. Revisa la impresora o avísale a cocina de palabra.');
     } catch (requestError) {
       setError('Error de red al reintentar la impresión.');
     } finally {
@@ -63,12 +65,35 @@ function ImpresionFallidaModal({ aviso, onCerrar }) {
   return (
     <div style={backdropStyle} role="alertdialog" aria-modal="true" aria-labelledby="vg-impresion-fallida-titulo">
       <div style={cardStyle}>
-        <div id="vg-impresion-fallida-titulo" style={titleStyle}>La comanda NO se imprimió</div>
+        <div id="vg-impresion-fallida-titulo" style={titleStyle}>
+          {elementos ? 'Reimprimir productos' : 'La comanda NO se imprimió'}
+        </div>
         <p style={textStyle}>
-          El pedido #{aviso.pedidoId} quedó registrado y ya está en Caja, pero el ticket físico no salió
-          en {fallidas.length > 1 ? 'estas impresoras' : 'esta impresora'}. Avísale a cocina o reintenta.
+          {elementos ? 'Marca los productos cuyo ticket faltó.' : (
+            <>El pedido #{aviso.pedidoId} quedó registrado y ya está en Caja, pero el ticket físico no salió
+              en {fallidas.length > 1 ? 'estas impresoras' : 'esta impresora'}. Avísale a cocina o reintenta.</>
+          )}
         </p>
-        <ul style={listStyle}>
+        {elementos ? (
+          <div style={{ ...listStyle, maxHeight: '35dvh', overflow: 'auto' }}>
+            {elementos.map((item) => (
+              <label key={item.id} style={{ ...itemStyle, display: 'flex', gap: 8, alignItems: 'center' }}>
+                <input
+                  type="checkbox"
+                  checked={seleccionados.includes(item.id)}
+                  disabled={reintentando}
+                  onChange={(event) => {
+                    const marcado = event.target.checked;
+                    setSeleccionados((previos) => marcado ? [...previos, item.id] : previos.filter((id) => id !== item.id));
+                  }}
+                />
+                {item.peso_gramos ? `${item.peso_gramos} g` : `${item.cantidad}x`} {item.producto_nombre}
+                {item.notas ? ` · ${item.notas}` : ''}
+              </label>
+            ))}
+          </div>
+        ) : null}
+        {fallidas.length > 0 ? <ul style={listStyle}>
           {fallidas.map((f) => (
             <li key={`${f.nombre}-${f.destino}`} style={itemStyle}>
               <strong>{f.nombre}</strong>
@@ -76,14 +101,15 @@ function ImpresionFallidaModal({ aviso, onCerrar }) {
               {f.motivo ? <div style={motivoStyle}>{f.motivo}</div> : null}
             </li>
           ))}
-        </ul>
+        </ul> : null}
         {error ? <div style={errorStyle}>{error}</div> : null}
         <div style={footerStyle}>
           <button type="button" onClick={onCerrar} style={cancelButtonStyle} disabled={reintentando}>
             Entendido
           </button>
-          <button type="button" onClick={handleReintentar} style={retryButtonStyle} disabled={reintentando}>
-            {reintentando ? 'Reintentando...' : 'Reintentar impresión'}
+          <button type="button" onClick={handleReintentar} style={retryButtonStyle}
+            disabled={reintentando || Boolean(elementos && seleccionados.length === 0)}>
+            {reintentando ? 'Enviando...' : elementos ? 'Reimprimir selección' : 'Reintentar impresión'}
           </button>
         </div>
       </div>

@@ -166,7 +166,7 @@ function CheckoutPage({ isMobile, onBack, canCancelarPedidos = false, canGestion
 
   const fetchPedidos = useCallback(async () => {
     try {
-      const response = await fetch('/api/pedidos/cobro/', {
+      const response = await fetch('/api/pedidos/cobro/?incluir_pendientes=1', {
         credentials: 'include',
         cache: 'no-store',
       });
@@ -269,7 +269,7 @@ function CheckoutPage({ isMobile, onBack, canCancelarPedidos = false, canGestion
   // responde requiere_usuario para que se elija a qué mesero se le abre esa mesa
   // (ver pedido_detalle_mover_view) — acá eso NO se muestra como ajusteError (rojo),
   // sino que revela el selector de mesero dentro del mismo modal para reintentar.
-  const handleConfirmarMover = async ({ motivo, mesaDestinoId, usuarioId }) => {
+  const handleConfirmarMover = async ({ motivo, mesaDestinoId, usuarioId, pedidoDestinoId }) => {
     if (!ajusteModal) return;
     setAjusteBusy(true);
     setAjusteError('');
@@ -278,7 +278,9 @@ function CheckoutPage({ isMobile, onBack, canCancelarPedidos = false, canGestion
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') || '' },
         credentials: 'include',
-        body: JSON.stringify({ motivo, mesa_destino_id: mesaDestinoId, usuario_id: usuarioId }),
+        body: JSON.stringify(pedidoDestinoId
+          ? { motivo, pedido_destino_id: pedidoDestinoId }
+          : { motivo, mesa_destino_id: mesaDestinoId, usuario_id: usuarioId }),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) {
@@ -291,6 +293,7 @@ function CheckoutPage({ isMobile, onBack, canCancelarPedidos = false, canGestion
         return;
       }
       setAjusteModal(null);
+      if (pedidoDestinoId) showSuccess(data.message);
       await fetchPedidos();
     } catch (requestError) {
       setAjusteError('Error de red al mover el item.');
@@ -298,6 +301,10 @@ function CheckoutPage({ isMobile, onBack, canCancelarPedidos = false, canGestion
       setAjusteBusy(false);
     }
   };
+
+  const pedidosDestinoEnMesa = (mesaId, pedidoId) => pedidos
+    .filter((pedido) => mesaId && pedido.mesa_id === mesaId && pedido.id !== pedidoId)
+    .map((pedido) => ({ id: pedido.id, label: `Pedido #${pedido.id} · ${pedido.cliente || 'Sin cliente'}` }));
 
   // Las mesas agrupan por número de mesa (varias rondas de la misma mesa ya
   // caían solas en el mismo grupo). Delivery/para-llevar no tenían ese ancla:
@@ -311,7 +318,7 @@ function CheckoutPage({ isMobile, onBack, canCancelarPedidos = false, canGestion
   // pedidos en una sola cuenta.
   const groups = useMemo(() => {
     const map = new Map();
-    pedidos.forEach((pedido) => {
+    pedidos.filter((pedido) => pedido.estado !== 'pendiente').forEach((pedido) => {
       const key = pedido.mesa ? `mesa-${pedido.mesa}` : `grupo-${pedido.grupo_id}`;
       if (!map.has(key)) {
         const label = pedido.mesa
@@ -724,7 +731,7 @@ function CheckoutPage({ isMobile, onBack, canCancelarPedidos = false, canGestion
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) {
-        if (data.cuenta_desactualizada) {
+        if (data.cuenta_desactualizada && !data.requiere_regenerar) {
           await fetchPedidos();
           setPendingConfirm({ action: 'cuenta-desactualizada', group, documento: 'nota', mensaje: data.message });
           return true;
@@ -830,7 +837,7 @@ function CheckoutPage({ isMobile, onBack, canCancelarPedidos = false, canGestion
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) {
-        if (data.cuenta_desactualizada) {
+        if (data.cuenta_desactualizada && !data.requiere_regenerar) {
           setPendingConfirm({ action: 'cuenta-desactualizada', group, documento: 'factura', mensaje: data.message });
           return true;
         }
@@ -1166,6 +1173,7 @@ function CheckoutPage({ isMobile, onBack, canCancelarPedidos = false, canGestion
                     const isExpanded = expandedOrderIds.has(pedido.id);
                     const items = Array.isArray(pedido.items) ? pedido.items : [];
                     const itemsWithNotes = items.filter((item) => item.notas);
+                    const puedeMoverAPedido = pedidosDestinoEnMesa(pedido.mesa_id, pedido.id).length > 0;
 
                     return (
                       <div key={pedido.id} style={orderCardStyle}>
@@ -1223,12 +1231,12 @@ function CheckoutPage({ isMobile, onBack, canCancelarPedidos = false, canGestion
                                 <div key={`plato-${grupoId}`} style={platoGroupStyle}>
                                   <div style={platoGroupTitleStyle}>Plato {grupoId}</div>
                                   {grupoItems.map((item) => renderDetailItemRow(item, tasaGrupo, {
-                                    canGestionarItems, onAjustarItem: (modo, it) => abrirAjuste(modo, it, pedido), soloItem: items.length <= 1,
+                                    canGestionarItems, puedeMoverAPedido, onAjustarItem: (modo, it) => abrirAjuste(modo, it, pedido), soloItem: items.length <= 1,
                                   }))}
                                 </div>
                               ))}
                               {groupItemsByPlato(items).sueltos.map((item) => renderDetailItemRow(item, tasaGrupo, {
-                                canGestionarItems, onAjustarItem: (modo, it) => abrirAjuste(modo, it, pedido), soloItem: items.length <= 1,
+                                canGestionarItems, puedeMoverAPedido, onAjustarItem: (modo, it) => abrirAjuste(modo, it, pedido), soloItem: items.length <= 1,
                               }))}
                             </div>
 
@@ -1542,6 +1550,7 @@ function CheckoutPage({ isMobile, onBack, canCancelarPedidos = false, canGestion
           item={ajusteModal.item}
           mesasCatalogo={mesasCatalogo}
           mesaActualId={ajusteModal.mesaActualId}
+          pedidosDestino={pedidosDestinoEnMesa(ajusteModal.mesaActualId, ajusteModal.pedidoId)}
           busy={ajusteBusy}
           error={ajusteError}
           requiereUsuario={requiereUsuarioMover}
@@ -1912,7 +1921,7 @@ const deliveryEditorInputStyle = { borderRadius: 10, border: '1px solid rgba(var
 const deliveryEditorButtonStyle = { border: '1px solid rgba(var(--vg-ink), 0.16)', borderRadius: 999, padding: '7px 14px', background: 'rgba(var(--vg-ink), 0.05)', color: 'var(--vg-f-ff9d9d)', fontWeight: 700, cursor: 'pointer', fontSize: 12.5 };
 const deliveryEditorSaveStyle = { border: 'none', borderRadius: 999, padding: '8px 16px', background: 'linear-gradient(90deg, #1d4ed8 0%, #3b82f6 100%)', color: '#fff', fontWeight: 700, cursor: 'pointer', fontSize: 12.5 };
 
-function renderDetailItemRow(item, tasaCambio, { canGestionarItems = false, onAjustarItem, soloItem = false } = {}) {
+function renderDetailItemRow(item, tasaCambio, { canGestionarItems = false, puedeMoverAPedido = false, onAjustarItem, soloItem = false } = {}) {
   const cantidadLabel = item.peso_gramos ? `${item.peso_gramos} g` : `${item.cantidad}x`;
   const lineTotal = item.subtotal !== undefined ? Number(item.subtotal) : Number(item.precio_unitario) * item.cantidad;
   return (
@@ -1925,14 +1934,23 @@ function renderDetailItemRow(item, tasaCambio, { canGestionarItems = false, onAj
           <BsAmount amountUsd={lineTotal} tasa={tasaCambio} />
         </span>
       </div>
-      {canGestionarItems && !soloItem ? (
+      {canGestionarItems && (!soloItem || puedeMoverAPedido) ? (
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button type="button" onClick={() => onAjustarItem('eliminar', item)} style={ajusteItemButtonStyle('eliminar')}>
-            Quitar item
-          </button>
-          <button type="button" onClick={() => onAjustarItem('mover', item)} style={ajusteItemButtonStyle('mover')}>
-            Mover a otra mesa
-          </button>
+          {puedeMoverAPedido ? (
+            <button type="button" onClick={() => onAjustarItem('pedido', item)} style={ajusteItemButtonStyle('mover')}>
+              Mover a otro pedido
+            </button>
+          ) : null}
+          {!soloItem ? (
+            <>
+              <button type="button" onClick={() => onAjustarItem('eliminar', item)} style={ajusteItemButtonStyle('eliminar')}>
+                Quitar item
+              </button>
+              <button type="button" onClick={() => onAjustarItem('mover', item)} style={ajusteItemButtonStyle('mover')}>
+                Mover a otra mesa
+              </button>
+            </>
+          ) : null}
         </div>
       ) : null}
     </div>

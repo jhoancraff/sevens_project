@@ -137,6 +137,10 @@ def dibujar_comanda(datos, ancho=ANCHO_DE_DISENO):
     espacio(4)
     pedido_y_hora = f"Pedido #{datos['pedido']}   ·   {datos['hora']}"
     texto(pedido_y_hora, f(28), 'centro')
+    if datos.get('ronda_adicional'):
+        texto('Ronda adicional', f(28), 'centro')
+    if datos.get('reimpresion'):
+        barra_negra('REIMPRESIÓN', f(29), relleno=4)
     if datos.get('cliente'):
         texto(f"Cliente: {datos['cliente']}", f(26, False), 'centro', interlineado=2)
     texto(f"Mesero: {datos['mesero']}", f(26, False), 'centro', interlineado=2)

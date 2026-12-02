@@ -46,16 +46,20 @@ function NewOrderPage({
   initialTipoPedido,
   initialClienteCedula,
   initialClienteTelefono,
+  initialPedidoDestinoId,
+  initialPedidoPendiente,
   initialGrupoPedidoId,
   initialNotaCreditoId,
   onSubmitSuccess,
   checkMesasOcupadas = false,
 }) {
   const tasaCambio = useExchangeRate();
-  // Una ronda nueva llega con mesa (ver MesasAtendidasPage) o, para pedidos sin
-  // mesa, con un tipo precargado (ver DeliveryPage/handleAddRoundToDelivery en
-  // WelcomeScreen) — cualquiera de los dos cuenta como "agregando ronda".
-  const isAddingRound = Boolean(initialMesaId) || Boolean(initialTipoPedido);
+  const isSalonRound = Boolean(initialMesaId && initialPedidoDestinoId);
+  const isAddingRound = isSalonRound || Boolean(initialTipoPedido);
+  const submitLabel = isSalonRound
+    ? (initialPedidoPendiente ? 'Agregar productos' : 'Enviar ronda')
+    : 'Registrar pedido';
+  const solicitudRonda = useRef(null);
   const [orderHeader, setOrderHeader] = useState({
     mesaId: initialMesaId ? String(initialMesaId) : '',
     tipoPedido: initialTipoPedido || 'local',
@@ -682,10 +686,9 @@ function NewOrderPage({
     cliente_nombre: orderHeader.cliente,
     cliente_cedula: orderHeader.clienteCedula,
     cliente_telefono: orderHeader.clienteTelefono,
-    // Ancla esta ronda al pedido original del delivery/para-llevar (ver
-    // DeliveryPage "Agregar ronda" → WelcomeScreen.handleAddRoundToDelivery),
-    // para que Caja las cobre juntas sin depender de que el cliente coincida.
+    // La cuenta elegida vincula la ronda en salón, para llevar y delivery.
     grupo_pedido_id: initialGrupoPedidoId || null,
+    solicitud_ronda: isSalonRound ? solicitudRonda.current : null,
     // Este pedido es el reemplazo de un canje (ver VGNotaCredito.TIPOS_RESOLUCION
     // en devoluciones_views.py): pedido_create_view lo liga a la NC, lo fuerza
     // sin mesa y pedidos_cobro_view/pedidos_delivery_view lo excluyen de cobro
@@ -723,7 +726,7 @@ function NewOrderPage({
   const handleSubmit = async (event) => {
     event.preventDefault();
 
-    if (!orderHeader.cliente.trim()) {
+    if (!isSalonRound && !orderHeader.cliente.trim()) {
       showError('Ingresa el nombre del cliente antes de registrar el pedido.');
       return;
     }
@@ -745,8 +748,13 @@ function NewOrderPage({
     setIsSubmitting(true);
 
     try {
+      if (isSalonRound && !solicitudRonda.current) {
+        solicitudRonda.current = Array.from(crypto.getRandomValues(new Uint8Array(16)),
+          (byte) => byte.toString(16).padStart(2, '0')).join('');
+      }
       const payload = buildPayload();
-      const response = await fetch('/api/pedidos/', {
+      const ruta = isSalonRound ? `/api/pedidos/${initialPedidoDestinoId}/agregar-productos/` : '/api/pedidos/';
+      const response = await fetch(ruta, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -758,7 +766,7 @@ function NewOrderPage({
 
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) {
-        if (!navigator.onLine) {
+        if (!navigator.onLine && !isSalonRound) {
           queueCurrentOrder(payload);
           showSuccess(`Sin conexion. Pedido guardado en cola (${queuedCount + 1} pendiente(s)).`);
           setCartItems([]);
@@ -773,7 +781,10 @@ function NewOrderPage({
       }
 
       const mesaLabel = selectedMesa ? `Mesa ${selectedMesa.numero}` : 'Sin mesa';
-      showSuccess(`Pedido #${data.pedido.id} registrado: ${data.pedido.items} item(s), ${mesaLabel}, total $${Number(data.pedido.total).toFixed(2)}.`);
+      if (!isSalonRound) {
+        showSuccess(`Pedido #${data.pedido.id} registrado: ${data.pedido.items} item(s), ${mesaLabel}, total $${Number(data.pedido.total).toFixed(2)}.`);
+      }
+      solicitudRonda.current = null;
 
       setCartItems([]);
       setServiciosElegidos([]);
@@ -782,10 +793,14 @@ function NewOrderPage({
       markClean({ cartItems: [], orderHeader: { ...orderHeader, notas: '' } });
 
       if (onSubmitSuccess) {
-        onSubmitSuccess(data.pedido.id, selectedMesa?.id, orderHeader.tipoPedido);
+        onSubmitSuccess(data.pedido.id, Number(orderHeader.mesaId) || null, orderHeader.tipoPedido,
+          isSalonRound ? {
+            impresion: data.impresion, yaRegistrada: data.ya_registrada, detalleIds: data.detalle_ids,
+            pendiente: data.pedido.estado === 'pendiente',
+          } : undefined);
       }
     } catch (error) {
-      if (!navigator.onLine) {
+      if (!navigator.onLine && !isSalonRound) {
         const payload = buildPayload();
         queueCurrentOrder(payload);
         showSuccess(`Sin conexion. Pedido guardado en cola (${queuedCount + 1} pendiente(s)).`);
@@ -795,7 +810,9 @@ function NewOrderPage({
         setOrderHeader((current) => ({ ...current, notas: '' }));
         markClean({ cartItems: [], orderHeader: { ...orderHeader, notas: '' } });
       } else {
-        showError('Error de conexion al registrar el pedido. Verifica la red e intenta otra vez.');
+        showError(isSalonRound
+          ? 'No se pudo confirmar el envío. Reintenta desde esta pantalla cuando vuelva la conexión.'
+          : 'Error de conexion al registrar el pedido. Verifica la red e intenta otra vez.');
       }
     } finally {
       setIsSubmitting(false);
@@ -928,7 +945,7 @@ function NewOrderPage({
             Toma de pedido
           </div>
           <div style={{ fontSize: isMobile ? 24 : 32, fontWeight: 700, color: 'var(--vg-text-strong)' }}>
-            Nuevo pedido
+            {isSalonRound ? 'Agregar productos al pedido' : 'Nuevo pedido'}
           </div>
           <div style={{ color: 'var(--vg-f-c6c6c6)', marginTop: 8, fontSize: 14 }}>
             Mesero: {waiterName || 'Usuario'}
@@ -956,11 +973,11 @@ function NewOrderPage({
 
       {isAddingRound ? (
         <div style={addRoundBannerStyle}>
-          {initialMesaId ? (
+          {isSalonRound ? (
             <>
-              Agregando una ronda nueva a {selectedMesa ? `Mesa ${selectedMesa.numero}` : 'la mesa seleccionada'}.
-              El cliente se rellenó con <strong>{initialCliente || 'el cliente actual'}</strong> — si es una cuenta
-              separada en la misma mesa, cambia el nombre antes de registrar.
+              <strong>{initialCliente || 'Sin cliente'} · Pedido #{initialPedidoDestinoId}</strong>
+              {' · '}{selectedMesa ? `Mesa ${selectedMesa.numero}` : 'Mesa seleccionada'}
+              {initialPedidoPendiente ? <div>Los productos se envían al iniciar la preparación.</div> : null}
             </>
           ) : (
             <>
@@ -984,7 +1001,7 @@ function NewOrderPage({
               mensaje propio (showError/Toast). El `required` nativo del navegador intercepta
               el submit ANTES de que ese handler llegue a correr, así que el aviso propio nunca
               se ve y solo queda un tooltip nativo fácil de pasar por alto. */}
-          {orderHeader.tipoPedido === 'local' ? (
+          {!isSalonRound && (orderHeader.tipoPedido === 'local' ? (
             <label style={fieldWrapStyle}>
               <span style={labelStyle}>Mesa</span>
               <select
@@ -1012,8 +1029,9 @@ function NewOrderPage({
                 {isMobile ? 'No aplica' : 'No aplica para este tipo de pedido'}
               </div>
             </div>
-          )}
+          ))}
 
+          {!isSalonRound && <>
           <label style={fieldWrapStyle}>
             <span style={labelStyle}>Tipo</span>
             <select
@@ -1066,6 +1084,7 @@ function NewOrderPage({
               style={inputStyle(isCompact)}
             />
           </label>
+          </>}
 
           {cobraDelivery ? (
             <>
@@ -1382,7 +1401,7 @@ function NewOrderPage({
             </div>
 
             <button type="submit" style={primaryButtonStyle(isCompact)} disabled={isSubmitting || cartItems.length === 0}>
-              {isSubmitting ? 'Guardando...' : 'Registrar pedido'}
+              {isSubmitting ? 'Guardando...' : submitLabel}
             </button>
           </aside>
         </div>
@@ -1404,7 +1423,7 @@ function NewOrderPage({
             <BsAmount amountUsd={totalEstimado} tasa={tasaCambio} style={{ color: 'var(--vg-f-e0e0e0)' }} />
           </div>
           <button type="button" onClick={handleSubmit} style={mobileCartButtonStyle} disabled={isSubmitting}>
-            {isSubmitting ? 'Guardando...' : 'Registrar pedido'}
+            {isSubmitting ? 'Guardando...' : submitLabel}
           </button>
         </div>
       ) : null}
@@ -1553,7 +1572,7 @@ function CartSummaryModal({
         </div>
 
         <button type="button" onClick={onSubmit} style={primaryButtonStyle(true)} disabled={isSubmitting || cartCount === 0}>
-          {isSubmitting ? 'Guardando...' : 'Registrar pedido'}
+          {isSubmitting ? 'Guardando...' : submitLabel}
         </button>
       </div>
     </div>

@@ -144,16 +144,16 @@ function WelcomeScreen({ name, role, isAdmin, isOwner, onBack }) {
   const [newOrderPreset, setNewOrderPreset] = useState(null);
   const [mesaAutoAbrir, setMesaAutoAbrir] = useState(null);
 
-  const handleNuevoPedido = () => {
-    setNewOrderPreset(null);
+  const handleNuevoPedido = ({ mesaId } = {}) => {
+    setNewOrderPreset(mesaId ? { mesaId, token: Date.now() } : null);
     goToView('orders');
     if (isSidebarOverlayMode) {
       setIsSidebarOpen(false);
     }
   };
 
-  const handleAddRoundToTable = ({ mesaId, cliente, clienteCedula, clienteTelefono }) => {
-    setNewOrderPreset({ mesaId, cliente, clienteCedula, clienteTelefono, token: Date.now() });
+  const handleAddRoundToTable = ({ mesaId, cliente, clienteCedula, clienteTelefono, pedidoDestinoId, pedidoPendiente }) => {
+    setNewOrderPreset({ mesaId, cliente, clienteCedula, clienteTelefono, pedidoDestinoId, pedidoPendiente, token: Date.now() });
     goToView('orders');
     if (isSidebarOverlayMode) {
       setIsSidebarOpen(false);
@@ -188,7 +188,7 @@ function WelcomeScreen({ name, role, isAdmin, isOwner, onBack }) {
   // directo en la mesa que lo originó, dentro de Mesas Atendidas. El `token`
   // fuerza la reapertura aunque sea la misma mesaId de la vez anterior (mismo
   // patrón que newOrderPreset, arriba).
-  const handleOrderCreated = (pedidoId, mesaId, tipoPedido) => {
+  const handleOrderCreated = (pedidoId, mesaId, tipoPedido, ronda) => {
     // Para llevar/delivery no tienen mesa (ver NewOrderPage): mandarlos a Mesas
     // atendidas los dejaría invisibles, esa vista solo lista pedidos con mesa
     // (ver mesas_atendidas_view). Van en cambio a una pantalla de confirmación
@@ -197,7 +197,19 @@ function WelcomeScreen({ name, role, isAdmin, isOwner, onBack }) {
       goToView(`pedido-confirmacion:${pedidoId}`);
       return;
     }
-    setMesaAutoAbrir({ mesaId, token: Date.now(), flashMessage: `Pedido #${pedidoId} registrado con éxito.` });
+    let mensaje = `Pedido #${pedidoId} registrado con éxito.`;
+    if (ronda?.yaRegistrada) {
+      mensaje = `El envío anterior ya estaba registrado en el pedido #${pedidoId}.`;
+    } else if (ronda?.pendiente) {
+      mensaje = `Productos agregados al pedido #${pedidoId}. Inicia la preparación para enviarlos.`;
+    } else if (ronda) {
+      mensaje = `Ronda registrada en el pedido #${pedidoId}.`;
+    }
+    setMesaAutoAbrir({
+      mesaId, token: Date.now(),
+      flashMessage: mensaje,
+      avisoImpresion: ronda?.impresion?.ok === false ? { pedidoId, fallidas: ronda.impresion.fallidas || [], detalleIds: ronda.detalleIds } : null,
+    });
     goToView('mesas-atendidas');
   };
 
@@ -1108,6 +1120,8 @@ function WelcomeScreen({ name, role, isAdmin, isOwner, onBack }) {
             initialTipoPedido={newOrderPreset?.tipoPedido}
             initialClienteCedula={newOrderPreset?.clienteCedula}
             initialClienteTelefono={newOrderPreset?.clienteTelefono}
+            initialPedidoDestinoId={newOrderPreset?.pedidoDestinoId}
+            initialPedidoPendiente={newOrderPreset?.pedidoPendiente}
             initialGrupoPedidoId={newOrderPreset?.grupoPedidoId}
             initialNotaCreditoId={newOrderPreset?.notaCreditoId}
             onBack={goBackView}

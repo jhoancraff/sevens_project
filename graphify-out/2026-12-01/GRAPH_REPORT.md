@@ -1,16 +1,16 @@
 # Graph Report - sevens_project  (2026-12-01)
 
 ## Corpus Check
-- 393 files · ~451,213 words
+- 397 files · ~454,146 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 6987 nodes · 14038 edges · 385 communities (209 shown, 164 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 115 edges (avg confidence: 0.88)
+- 7022 nodes · 14134 edges · 388 communities (211 shown, 165 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 104 edges (avg confidence: 0.89)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `010b5d5f`
+- Built from commit: `a641481e`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -24,7 +24,7 @@
 - _auth_response
 - sevens/tests.py
 - ReporteVentasDiaPage.jsx
-- AnalystGastosPage.jsx
+- FiltroFechas.jsx
 - MesasAtendidasPage.jsx
 - ReporteCuentasCobradasPage.jsx
 - CuentasPorPagarPage.jsx
@@ -42,8 +42,8 @@
 - AnalystNewProductPage.jsx
 - AnalystPreparationsPage.jsx
 - ReporteDevolucionesPage.jsx
-- ingredientes_excel.py
-- .pago
+- reportes_pdf_views.py
+- .cerrar
 - AnalystIngredientsImportPage.jsx
 - AnalystComprasBorradorPage.jsx
 - EstadoResultadosPage.jsx
@@ -54,7 +54,7 @@
 - AnalystMargenGananciaPage.jsx
 - AnalystMesasPage.jsx
 - AnalystUsersPage.jsx
-- WelcomeScreen.jsx
+- ContabilidadPanelPage.jsx
 - PedidoConfirmacionPage.jsx
 - ReporteDisponibilidadCuentasPage.jsx
 - AdminPanelPage.jsx
@@ -76,11 +76,11 @@
 - AnalystNewChefRecommendationPage.jsx
 - devoluciones_views.py
 - gastos_views.py
-- UnsavedChangesModal.jsx
+- useUnsavedChangesGuard
 - useExchangeRate
 - sevens/conciliacion_bancaria.py
 - PromotionsPage.jsx
-- AnalystEditIngredientPage.jsx
+- CuentasPorPagarPage
 - AnalystIngredientsReportPage.jsx
 - AnalystPreparationsReportPage.jsx
 - FacturasHistorialPage.jsx
@@ -88,12 +88,12 @@
 - Command
 - AnalystNewIngredientPage.jsx
 - AnalystPaymentMethodsPage.jsx
-- AnalystEditMesaPage.jsx
+- WelcomeScreen.jsx
 - AnalystEditUserPage.jsx
 - AnalystIngredientsCreateReportPage.jsx
 - AnalystNewUserPage.jsx
 - .pedir
-- useUnsavedChangesGuard
+- NewOrderPage
 - register
 - AnalystNewMesaPage.jsx
 - useToast
@@ -109,10 +109,10 @@
 - Toast.jsx
 - _set_tasa_actual
 - KitchenOrdersApiTests
-- ._cobrar
+- .pago
 - ConciliacionMovimientosPage.jsx
 - UnidadesMedidaTests
-- EstadoResultadosHistoricoAcumuladoTests
+- auth_helpers.py
 - AnalystEditProductPage
 - AnalystNewProductPage
 - kitchenTicket.js
@@ -128,7 +128,7 @@
 - design-tokens.js
 - Command
 - LotesPOSPage.jsx
-- TasaCambioAutoAssignTests
+- dibujar_comanda
 - unitConversion.js
 - gunicorn.service (systemd unit)
 - 0002_seed_roles.py
@@ -140,7 +140,7 @@
 - ApiConfig
 - core/views.py
 - main
-- alertas_costos_views.py
+- compras_views.py
 - vite-plugin-pwa
 - Endpoints principales de la API (/api/...)
 - .plato
@@ -226,7 +226,7 @@
 - nginx.conf (proxy inverso unificado puerto 80)
 - verificar_sistema.sh
 - ReporteGastosPage.jsx
-- _fecha_local
+- candidatos_para
 - .post
 - conciliacion_bancaria_views.py
 - AnalystActivosPage.jsx
@@ -244,9 +244,9 @@
 - _bloques_comanda
 - ConciliacionBancariaMotorTests
 - ReporteFlujoBancoTests
-- cerrar_turno
+- cierre_turno.py
 - CuentaDesactualizadaTests
-- patch
+- test_cierre_turno_fase4.py
 - ReporteFlujoBancoPage.jsx
 - servicios_adicionales_views.py
 - InhabilitarGastoTests
@@ -265,59 +265,59 @@
 - .pedido
 - What You Must Do When Invoked
 - ReporteNotasCreditoCompra.jsx
-- AlertaStockWhatsAppTests
+- whatsapp_alertas.py
 - CierreDeCajaRequiereTurnosCerradosTests
 - test_conciliacion_bnc.py
 - AnalystProductCategoriesPage.jsx
 - correcciones_fecha_views.py
 - _titulo_estacion
-- AnalystStockMinimoPage.jsx
-- delivery_views.py
-- formatear_numero
-- gastos.py
+- CuentasSalonTests
+- imprimir_comandas_pedido
+- margen_por_plato.py
+- Seccion
 - AnalystInventarioGeneralPage.jsx
 - AnalystServiciosAdicionalesPage.jsx
 - AnalystZonasDeliveryPage.jsx
 - activos_views.py
 - CasheaMejorasPruebasTests
-- AnalystInventoryCategoriesPage.jsx
+- _fecha_local
 - alertas_stock.py
-- ConfirmModal.jsx
+- ingredientes_excel.py
 - AlertaStockMinimoTests
 - AnularCompraModal.jsx
-- generar_pdf_reporte
-- CheckoutPage
-- Columna
+- ImpresionFallidaModal.jsx
+- EditOrderPage
+- generar_pdf_tabla
 - TransferenciaCuentasTests
 - InhabilitarGastoModal.jsx
 - AlertasCostosIngredientesTests
 - CasheaFlujoTests
 - .fila
-- ImpresionFallidaModal.jsx
-- AnalystComprasBorradorSugeridos.test.jsx
-- pdf_reportes/__init__.py
-- tasa_cuenta.py
+- ActivosUtensiliosTests
+- formatFecha
+- cashea_por_cobrar.py
+- ConciliacionMovimientosPage
 - CierreTurnoApiTests
 - AjusteInventarioTests
-- NotaEntregaCobroFlujoTests
+- ._pedido
 - ServiciosAdicionalesTests
-- formatFecha
-- FiltroFechas.jsx
+- ReporteFacturadoPdfTests
+- SubrecetaBloqueadaModal.jsx
 - RacionesPorTamanoModal.jsx
 - alertas_stock_minimo.py
-- cuentas_por_pagar.py
+- Columna
 - BancoExcelParserTests
 - InventarioMovimientosTests
-- ConciliacionMovimientosPage
-- merma_ingredientes_views.py
-- Seccion
-- cuentas_por_cobrar.py
+- AlertaStockWhatsAppTests
+- ConfirmModal.jsx
+- inventario.py
+- pdf_reportes/__init__.py
 - SecretaBase
 - IngresoNoFacturadoTests
 - TablaRacionesPorTamanoTests
 - VGPreparacionPanel
 - categorias_productos_views.py
-- CierreTurnoError
+- ReporteFlujoBancoPage
 - NoSaleSinCodigoTests
 - LoteActualizaCostoIngredienteTests
 - StockMinimoPantallaTests
@@ -328,30 +328,28 @@
 - StockDeIngredienteNoSeEditaAManoTests
 - graphify reference: extra exports and benchmark
 - AbrirConCodigoTests
-- MoverCobroDeLoteCerradoTests
+- LoginViewTests
 - VGAccesoSubrecetaPanel
 - Command
-- pdf_reportes/conciliacion_bancaria.py
+- TasaCambioAutoAssignTests
 - subrecetas_bloqueadas_views.py
 - BloqueoVentaTests
 - SubirPdfBncTests
 - ConciliacionCierreDiarioViewsTests
-- ReporteInventarioPdfTests
+- CierresTurnoPage.test.jsx
 - MoneyInput.jsx
-- generar_pdf_inventario_movimientos
+- formatear_numero
 - SinIngredientesOcultosTests
-- CobroSinPermisoTests
+- estadoChipStyle
 - graphify reference: query, path, explain
 - desplegar.sh
 - instalar_pruebas.sh
 - VGPreparacionFormulario
-- modificaciones_de_lineas
+- 0093_rondas_cuentas_salon.py
 - _LienzoNumerado
-- CheckoutPage.test.jsx
 - CierreTurnoPage.test.jsx
 - 0073_delivery_zonas_y_cargo_en_pedido.py
 - 0086_fecha_real_abonos_y_correcciones.py
-- send_whatsapp_new_order_alert
 - graphify reference: add a URL and watch a folder
 - graphify reference: commit hook and native CLAUDE.md integration
 - graphify reference: incremental update and cluster-only
@@ -388,17 +386,22 @@
 - 0091_subrecetas_bloqueadas.py
 - extraction-spec.md
 - respaldar_db.sh
+- Pagination.jsx
+- CierreTurnoError
+- OpcionesProductoModal
+- 0092_unidad_porcion_guarnicion.py
+- isHiddenMenuProduct
 
 ## God Nodes (most connected - your core abstractions)
-1. `_auth_response()` - 204 edges
-2. `_is_admin_user()` - 133 edges
+1. `_auth_response()` - 205 edges
+2. `_is_admin_user()` - 135 edges
 3. `useToast()` - 123 edges
 4. `Toast()` - 64 edges
 5. `VGAuditoria` - 57 edges
 6. `_set_tasa_actual()` - 55 edges
-7. `useExchangeRate()` - 50 edges
-8. `useUnsavedChangesGuard()` - 50 edges
-9. `_is_cajera_user()` - 49 edges
+7. `_is_cajera_user()` - 51 edges
+8. `useExchangeRate()` - 50 edges
+9. `useUnsavedChangesGuard()` - 50 edges
 10. `Meta` - 47 edges
 
 ## Surprising Connections (you probably didn't know these)
@@ -421,59 +424,59 @@
 - **Cadena de proxy de peticiones: Nginx -> Gunicorn -> app sevens** — readme_nginx, readme_gunicorn, readme_sevens_app [EXTRACTED 1.00]
 - **Sevens Tech Stack (Django + PostgreSQL + React + Gunicorn + Nginx)** — readme_django, readme_postgresql, readme_react, readme_gunicorn, readme_nginx [EXTRACTED 1.00]
 
-## Communities (385 total, 164 thin omitted)
+## Communities (388 total, 165 thin omitted)
 
 ### Community 0 - "api_views.py"
-Cohesion: 0.02
-Nodes (186): {id_de_fila: {'recetas': [...], 'mas': N}}: los productos vendibles cuyo costo…, _recetas_afectadas(), _active_promotions_by_product(), adicionales_disponibles_view(), admin_catalog_view(), admin_categorias_view(), admin_chef_recommendations_view(), admin_configuracion_costeo_view() (+178 more)
+Cohesion: 0.03
+Nodes (125): _active_promotions_by_product(), adicionales_disponibles_view(), admin_catalog_view(), admin_products_view(), admin_recipes_view(), _aplicar_merma_a_necesidades(), _aplicar_rendimiento_receta(), armar_margen_ganancia_detallado() (+117 more)
 
 ### Community 1 - "NewOrderPage.jsx"
 Cohesion: 0.02
-Nodes (137): addAddonButtonIconStyle, addAddonButtonStyle(), addIconStyle, addonChipStyle, addonPickerOptionPriceStyle, addonPickerOptionStyle, addonPickerPanelStyle, addonPriceStyle (+129 more)
+Nodes (104): addAddonButtonIconStyle, addIconStyle, addonChipStyle, addonPickerOptionPriceStyle, addonPickerOptionStyle, addonPickerPanelStyle, addonPriceStyle, addonSectionStyle (+96 more)
 
 ### Community 2 - "CheckoutPage.jsx"
 Cohesion: 0.03
-Nodes (65): cancelOrderToggleStyle, checkoutButtonStyle, clienteHintStyle, cuentaCambioAvisoStyle, deliveryEditorButtonStyle, deliveryEditorInputStyle, deliveryEditorSaveStyle, deliveryEditorStyle (+57 more)
+Nodes (84): ajusteItemButtonStyle(), backButtonStyle(), cancelOrderToggleStyle, checkoutButtonStyle, CheckoutPage(), clienteHintStyle, containerStyle(), cuentaCambioAvisoStyle (+76 more)
 
 ### Community 3 - "EditOrderPage.jsx"
 Cohesion: 0.03
-Nodes (93): addIconStyle, addonChipStyle, addonPriceStyle, addonSectionStyle, addonSelectStyle, armarPlatoBarStyle, armarPlatoButtonStyle, armarPlatoLabelStyle (+85 more)
+Nodes (70): addIconStyle, addonChipStyle, addonPriceStyle, addonSectionStyle, addonSelectStyle, armarPlatoBarStyle, armarPlatoButtonStyle, armarPlatoLabelStyle (+62 more)
 
 ### Community 4 - "impresion_termica.py"
 Cohesion: 0.06
-Nodes (60): _ancho_comanda(), _build_ticket_secundario_bytes(), _build_ticket_secundario_texto_bytes(), _build_ticket_texto_bytes(), _cantidad_item(), _cantidad_label(), _clave_consolidacion(), _comanda_a_bytes() (+52 more)
+Nodes (56): _lineas_envueltas(), Parte un texto largo en líneas de LINE_WIDTH caracteres (ticket de 32 columnas)., _build_ticket_secundario_texto_bytes(), _build_ticket_texto_bytes(), _cantidad_item(), _cantidad_label(), _clave_consolidacion(), _consolidar_grupos() (+48 more)
 
 ### Community 5 - "contabilidad_views.py"
 Cohesion: 0.03
-Nodes (146): mensaje_pendientes_cierre_de_caja(), pendientes_para_cierre_de_caja(), Lo que impide cerrar la caja de `fecha`: transacciones de ese dia (o…, Texto para el rechazo del cierre de caja: cuantas hay y de quien., admin_ingresos_no_facturados_view(), admin_lotes_pos_view(), admin_metodos_pago_view(), _bloque_pos_cuadre() (+138 more)
+Nodes (124): mensaje_pendientes_cierre_de_caja(), Texto para el rechazo del cierre de caja: cuantas hay y de quien., admin_lotes_pos_view(), admin_metodos_pago_view(), _bloque_pos_cuadre(), _fecha_iso(), _imprimir_cierre_lote(), _mensaje_cierre_de_turno_cerrado() (+116 more)
 
 ### Community 6 - "_auth_response"
-Cohesion: 0.04
-Nodes (151): admin_compras_view(), admin_ingredientes_bulk_create_view(), compra_detail_view(), kitchen_order_status_update_view(), LoginView, LogoutView, mesas_ocupadas_view(), meseros_disponibles_view() (+143 more)
+Cohesion: 0.03
+Nodes (167): admin_categorias_view(), admin_chef_recommendations_view(), admin_configuracion_costeo_view(), admin_ingredientes_bulk_create_view(), admin_ingredientes_import_view(), admin_mesas_view(), admin_promotions_view(), admin_users_view() (+159 more)
 
 ### Community 7 - "sevens/tests.py"
 Cohesion: 0.02
-Nodes (165): AbstractUser, VGDetalleAjusteInventarioSeccion, VGDetalleCompraSeccion, VGDetallePedidoSeccion, VGPagoSeccion, VGRecetaPreparacionSeccion, VGRecetaProductoSeccion, Cierre de turno por cajera: al terminar su turno, quien cobró revisa cada… (+157 more)
+Nodes (157): AbstractUser, VGDetalleAjusteInventarioSeccion, VGDetalleCompraSeccion, VGDetallePedidoSeccion, VGPagoSeccion, VGRecetaPreparacionSeccion, VGRecetaProductoSeccion, Crea (o actualiza) un usuario del restauranteIndicndole su rol. Pensado para… (+149 more)
 
 ### Community 8 - "ReporteVentasDiaPage.jsx"
 Cohesion: 0.05
 Nodes (47): backButtonStyle, cambiarCuentaButtonStyle, cancelarCambioButtonStyle, cellStyle, containerStyle(), dateLabelStyle, editInputStyle, editRowWrapStyle (+39 more)
 
-### Community 9 - "AnalystGastosPage.jsx"
-Cohesion: 0.13
-Nodes (20): AnalystGastosPage(), backButtonStyle, categoriaChipStyle(), collapseButtonStyle, containerStyle(), emptyForm, fieldStyle, formGridStyle() (+12 more)
+### Community 9 - "FiltroFechas.jsx"
+Cohesion: 0.08
+Nodes (37): AnalystAjusteInventarioPage(), backButtonStyle, containerStyle(), dangerButtonStyle, emptyStyle, fieldStyle, hintStyle, hojaRowStyle (+29 more)
 
 ### Community 10 - "MesasAtendidasPage.jsx"
 Cohesion: 0.06
-Nodes (45): addRoundButtonStyle(), backButtonStyle(), cancelMoveButtonStyle(), changeTableButtonStyle(), confirmMoveButtonStyle(), containerStyle(), editOrderButtonStyle(), emptyStateStyle (+37 more)
+Nodes (46): addRoundButtonStyle(), backButtonStyle(), cancelMoveButtonStyle(), changeTableButtonStyle(), confirmMoveButtonStyle(), containerStyle(), editOrderButtonStyle(), emptyStateStyle (+38 more)
 
 ### Community 11 - "ReporteCuentasCobradasPage.jsx"
 Cohesion: 0.06
 Nodes (43): backButtonStyle, cellStyle, cobradasTableStyle, containerStyle(), dateLabelStyle, diferenciaStyle(), emptyStyle, ESTADO_LABEL (+35 more)
 
 ### Community 12 - "CuentasPorPagarPage.jsx"
-Cohesion: 0.03
-Nodes (86): abonoFormStyle, anularFacturaButtonStyle, avisoFechaStyle, backLinkStyle, barraPistaStyle, barraRellenoStyle, busquedaInputStyle, campoEtiquetaStyle (+78 more)
+Cohesion: 0.04
+Nodes (55): abonoFormStyle, anularFacturaButtonStyle, avisoFechaStyle, backLinkStyle, barraPistaStyle, barraRellenoStyle, busquedaInputStyle, campoEtiquetaStyle (+47 more)
 
 ### Community 13 - "ReporteCuentasPorCobrarPage.jsx"
 Cohesion: 0.06
@@ -505,7 +508,7 @@ Nodes (37): backButtonStyle, badgeBase, bancoCardStyle(), bancoHeaderStyle, banc
 
 ### Community 20 - "impresion_lpd.py"
 Cohesion: 0.06
-Nodes (62): Delivery (Media)' o 'Delivery' cuando el monto se puso a mano sin zona., texto_cargo(), _agregar_detalle_pedido(), _agregar_item_recibo(), _agregar_linea_documento(), _bs_texto(), _build_acta_cierre_turno_bytes(), _build_cierre_lote_pos_bytes() (+54 more)
+Nodes (58): _agregar_detalle_pedido(), _agregar_item_recibo(), _agregar_linea_documento(), _bs_texto(), _build_acta_cierre_turno_bytes(), _build_cierre_lote_pos_bytes(), _build_documento_venta_bytes(), _build_nota_cobro_bytes() (+50 more)
 
 ### Community 21 - "DeliveryPage.jsx"
 Cohesion: 0.07
@@ -529,23 +532,23 @@ Nodes (35): AnalystPreparationsPage(), backButtonStyle, badgeStyle, componentCar
 
 ### Community 26 - "ReporteDevolucionesPage.jsx"
 Cohesion: 0.08
-Nodes (32): armarCanjeButtonStyle, backButtonStyle, cellStyle, containerStyle(), detalleLinkStyle, emptyStyle, formatMonto(), headStyle (+24 more)
+Nodes (31): armarCanjeButtonStyle, backButtonStyle, cellStyle, containerStyle(), detalleLinkStyle, emptyStyle, formatMonto(), headStyle (+23 more)
 
-### Community 27 - "ingredientes_excel.py"
-Cohesion: 0.19
-Nodes (13): _cell_value(), _col_letters_to_index(), _first_sheet_path(), InvalidExcelError, parse_decimal_opcional(), parse_ingredientes_workbook(), parse_precio_total(), Exception (+5 more)
+### Community 27 - "reportes_pdf_views.py"
+Cohesion: 0.08
+Nodes (38): filas_inventario_general(), Ingredientes y utensilios en un mismo formato, segun el filtro. Lo usan la…, _parse_rango_o_fecha_reporte(), Los reportes de detalle del cuadre de caja (ventas, cuentas por cobrar, cuentas…, _parse_fecha(), detalle_ventas_rango(), comprobante_entrega_activo_pdf_view(), _cuenta_de_compra() (+30 more)
 
-### Community 28 - ".pago"
-Cohesion: 0.07
-Nodes (11): AcreditacionLotePOSTests, CierreCajaPOSApiTests, ConciliacionCierreDiarioTests, DeshacerPuntoDeVentaTests, flujo_bancario_mensual(), ImpresionCierreLotePOSTests, LotePOSCicloTests, LotesPOSBase (+3 more)
+### Community 28 - ".cerrar"
+Cohesion: 0.08
+Nodes (12): AcreditacionLotePOSTests, ConciliacionCierreDiarioTests, DeshacerPuntoDeVentaTests, flujo_bancario_mensual(), LotesPOSBase, MontoBsDelLoteInmutableTests, MoverCobroDeLoteCerradoTests, Adaptador al formato de Sevens: totales de entrada/salida de los metodos de ese… (+4 more)
 
 ### Community 29 - "AnalystIngredientsImportPage.jsx"
 Cohesion: 0.07
 Nodes (40): ACCION_LABELS, AnalystIngredientsImportPage(), backButtonStyle, cellPrimaryStyle, cellStyle, compararBsRowStyle(), confirmRowStyle(), containerStyle() (+32 more)
 
 ### Community 30 - "AnalystComprasBorradorPage.jsx"
-Cohesion: 0.07
-Nodes (33): AnalystComprasBorradorPage(), backButtonStyle, cellPrimaryStyle, cellStyle, containerStyle(), dangerButtonStyle, emptyItemForm, emptyStyle (+25 more)
+Cohesion: 0.04
+Nodes (61): AnalystComprasBorradorPage(), backButtonStyle, cellPrimaryStyle, cellStyle, containerStyle(), dangerButtonStyle, emptyItemForm, emptyStyle (+53 more)
 
 ### Community 31 - "EstadoResultadosPage.jsx"
 Cohesion: 0.10
@@ -579,25 +582,25 @@ Nodes (30): AnalystMesasPage(), backButtonStyle, badgeStyle, containerStyle(), d
 Cohesion: 0.08
 Nodes (30): AnalystUsersPage(), backButtonStyle, badgeStyle, containerStyle(), dangerButtonStyle, emptyStateStyle, headerRowStyle(), noticeStyle (+22 more)
 
-### Community 39 - "WelcomeScreen.jsx"
-Cohesion: 0.05
-Nodes (33): backButtonStyle, ContabilidadPanelPage(), gridStyle(), groupHeadingStyle, groupRuleStyle, groupStyle, iconProps, panelContainerStyle() (+25 more)
+### Community 39 - "ContabilidadPanelPage.jsx"
+Cohesion: 0.07
+Nodes (18): backButtonStyle, ContabilidadPanelPage(), gridStyle(), groupHeadingStyle, groupRuleStyle, groupStyle, iconProps, panelContainerStyle() (+10 more)
 
 ### Community 40 - "PedidoConfirmacionPage.jsx"
 Cohesion: 0.08
 Nodes (30): actionsRowStyle(), backButtonStyle, containerStyle(), datosGridStyle(), disabledButtonStyle, emptyStyle, estadoBadgeRowStyle, estadoBadgeStyle() (+22 more)
 
 ### Community 41 - "ReporteDisponibilidadCuentasPage.jsx"
-Cohesion: 0.09
-Nodes (29): ActionMenuSelect(), selectStyle(), backButtonStyle, cellStyle, containerStyle(), cuentaCardStyle(), cuentaHeaderStyle, cuentaNombreStyle (+21 more)
+Cohesion: 0.05
+Nodes (45): ActionMenuSelect(), selectStyle(), backButtonStyle, cellStyle, containerStyle(), cuentaCardStyle(), cuentaHeaderStyle, cuentaNombreStyle (+37 more)
 
 ### Community 42 - "AdminPanelPage.jsx"
 Cohesion: 0.06
 Nodes (17): AdminPanelPage(), analystGroups, analystSections, backButtonStyle, CARTAS_RESTRINGIDAS, gridStyle(), groupHeadingStyle, groupRuleStyle (+9 more)
 
 ### Community 43 - "AnalystAjusteInventarioHojaPage.jsx"
-Cohesion: 0.05
-Nodes (55): AnalystAjusteInventarioHojaPage(), backButtonStyle, cellPrimaryStyle, cellStyle, containerStyle(), dangerButtonStyle, emptyItemForm, emptyStyle (+47 more)
+Cohesion: 0.08
+Nodes (30): AnalystAjusteInventarioHojaPage(), backButtonStyle, cellPrimaryStyle, cellStyle, containerStyle(), dangerButtonStyle, emptyItemForm, emptyStyle (+22 more)
 
 ### Community 44 - "AnalystEditPreparationPage.jsx"
 Cohesion: 0.09
@@ -648,48 +651,48 @@ Cohesion: 0.12
 Nodes (21): BsAmount(), backButtonStyle, ComprobantePagoPage(), containerStyle(), emptyStyle, errorStyle, firmaBoxStyle, firmaRowStyle() (+13 more)
 
 ### Community 57 - "Ticket"
-Cohesion: 0.05
-Nodes (29): dibujar_comanda(), _escala(), Comandas de cocina / parrilla / barra dibujadas como imagen (Pillow), con la…, `datos`: estacion texto del rótulo negro de arriba titulo línea grande ("MESA…, DibujoDeLaComandaTests, TestCase, Los tickets de caja salen como imagen (logo + tipografía) con respaldo en texto., TicketGraficoCajaTests (+21 more)
+Cohesion: 0.06
+Nodes (23): Los tickets de caja salen como imagen (logo + tipografía) con respaldo en texto., TicketGraficoCajaTests, ancho_ticket(), escala_ticket(), _fuente(), imagen_a_raster(), _logo(), logo_alto_base() (+15 more)
 
 ### Community 58 - "AnalystNewChefRecommendationPage.jsx"
 Cohesion: 0.10
 Nodes (24): AnalystNewChefRecommendationPage(), backButtonStyle, badgeStyle, containerStyle(), emptyStateStyle, fieldStyle, formGridStyle(), headerRowStyle() (+16 more)
 
 ### Community 59 - "devoluciones_views.py"
-Cohesion: 0.09
-Nodes (29): atomic, _is_gerente_user(), 'Gerente/Supervisor' para efectos de autorizar una devolución (ver…, aplicar_ajuste_parcial(), aplicar_canje_item(), _convertir_monto_ajuste_a_usd(), devolucion_crear_view(), _monto_bs_nota_credito() (+21 more)
+Cohesion: 0.13
+Nodes (25): atomic, _is_gerente_user(), 'Gerente/Supervisor' para efectos de autorizar una devolución (ver…, aplicar_ajuste_parcial(), aplicar_canje_item(), _convertir_monto_ajuste_a_usd(), devolucion_crear_view(), _monto_bs_nota_credito() (+17 more)
 
 ### Community 60 - "gastos_views.py"
-Cohesion: 0.07
-Nodes (51): _anular_liquidacion(), cashea_pendientes_view(), _cuenta_cashea(), _decimal(), _fecha(), liquidaciones_cashea_view(), _nombre_persona(), csrf_exempt (+43 more)
+Cohesion: 0.05
+Nodes (69): _anular_liquidacion(), cashea_pendientes_view(), _cuenta_cashea(), _decimal(), _fecha(), liquidaciones_cashea_view(), _nombre_persona(), csrf_exempt (+61 more)
 
-### Community 61 - "UnsavedChangesModal.jsx"
-Cohesion: 0.10
-Nodes (21): AnalystDatosFiscalesPage(), backButtonStyle, containerStyle(), emptyForm, emptyStyle, fieldStyle, formGridStyle(), inputStyle (+13 more)
+### Community 61 - "useUnsavedChangesGuard"
+Cohesion: 0.04
+Nodes (58): AnalystDatosFiscalesPage(), backButtonStyle, containerStyle(), emptyForm, emptyStyle, fieldStyle, formGridStyle(), inputStyle (+50 more)
 
 ### Community 62 - "useExchangeRate"
 Cohesion: 0.11
 Nodes (21): backButtonStyle, badgeStyle, cardBodyStyle, cardImagePlaceholderStyle, cardImageStyle, cardImageWrapStyle, cardStyle, categoryStyle (+13 more)
 
 ### Community 63 - "sevens/conciliacion_bancaria.py"
-Cohesion: 0.07
-Nodes (51): _a_fecha(), _bs(), Candidato, _cargar_pool(), cerrar_dia(), _clave_cuenta(), _claves_ocupadas(), _comisiones_por_dia() (+43 more)
+Cohesion: 0.08
+Nodes (49): _a_fecha(), _bs(), Candidato, _cargar_pool(), cerrar_dia(), _clave_cuenta(), _claves_ocupadas(), _comisiones_por_dia() (+41 more)
 
 ### Community 64 - "PromotionsPage.jsx"
 Cohesion: 0.10
 Nodes (22): backButtonStyle, badgeStyle, cardBodyStyle, cardImagePlaceholderStyle, cardImageStyle, cardImageWrapStyle, cardStyle, categoryStyle (+14 more)
 
-### Community 65 - "AnalystEditIngredientPage.jsx"
-Cohesion: 0.15
-Nodes (15): AnalystEditIngredientPage(), containerStyle(), emptyForm, emptyStyle, fieldStyle, gridStyle(), helpTextStyle, inputStyle (+7 more)
+### Community 65 - "CuentasPorPagarPage"
+Cohesion: 0.08
+Nodes (27): chipStyle(), cifraDebesStyle(), coincideBusqueda(), coincideTipo(), containerStyle(), CuentasPorPagarPage(), detailPanelStyle(), dosColumnasStyle() (+19 more)
 
 ### Community 66 - "AnalystIngredientsReportPage.jsx"
 Cohesion: 0.09
 Nodes (26): AnalystIngredientsReportPage(), backButtonStyle, cellActionsStyle, cellPrimaryStyle, cellStyle, containerStyle(), emptyStyle, headerRowStyle() (+18 more)
 
 ### Community 67 - "AnalystPreparationsReportPage.jsx"
-Cohesion: 0.06
-Nodes (35): addonBadgeStyle, AnalystPreparationsReportPage(), backButtonStyle, cellActionsStyle, cellPrimaryStyle, cellStyle, containerStyle(), dangerButtonStyle (+27 more)
+Cohesion: 0.09
+Nodes (24): addonBadgeStyle, AnalystPreparationsReportPage(), backButtonStyle, cellActionsStyle, cellPrimaryStyle, cellStyle, containerStyle(), dangerButtonStyle (+16 more)
 
 ### Community 68 - "FacturasHistorialPage.jsx"
 Cohesion: 0.14
@@ -707,29 +710,29 @@ Nodes (20): AnalystNewIngredientPage(), containerStyle(), duplicateLinkStyle, du
 Cohesion: 0.11
 Nodes (20): AnalystPaymentMethodsPage(), backButtonStyle, bancoButtonStyle, cellActionsStyle, cellStyle, containerStyle(), dangerButtonStyle, emptyStyle (+12 more)
 
-### Community 73 - "AnalystEditMesaPage.jsx"
+### Community 73 - "WelcomeScreen.jsx"
 Cohesion: 0.13
-Nodes (18): AnalystEditMesaPage(), backButtonStyle, badgeStyle, containerStyle(), emptyForm, emptyStateStyle, estadoOptions, fieldStyle (+10 more)
+Nodes (21): avisoCierreTurnoBotonStyle, avisoCierreTurnoStyle, CAJERA_ALLOWED_VIEWS, exchangeRateBadgeStyle, featureCardButtonStyle, featureCardStyle, newOrderButtonStyle, pendingBadgeStyle() (+13 more)
 
 ### Community 74 - "AnalystEditUserPage.jsx"
 Cohesion: 0.13
 Nodes (18): AnalystEditUserPage(), backButtonStyle, badgeStyle, containerStyle(), emptyForm, emptyStateStyle, fieldStyle, formGridStyle() (+10 more)
 
 ### Community 75 - "AnalystIngredientsCreateReportPage.jsx"
-Cohesion: 0.10
-Nodes (24): AnalystIngredientsCreateReportPage(), backButtonStyle, cellPrimaryStyle, cellStyle, containerStyle(), emptyStyle, headerRowStyle(), headStyle (+16 more)
+Cohesion: 0.13
+Nodes (18): AnalystIngredientsCreateReportPage(), backButtonStyle, cellPrimaryStyle, cellStyle, containerStyle(), emptyStyle, headerRowStyle(), headStyle (+10 more)
 
 ### Community 76 - "AnalystNewUserPage.jsx"
 Cohesion: 0.13
 Nodes (18): AnalystNewUserPage(), backButtonStyle, badgeStyle, containerStyle(), emptyForm, emptyStateStyle, fieldStyle, formGridStyle() (+10 more)
 
 ### Community 77 - ".pedir"
-Cohesion: 0.06
-Nodes (5): PDF del margen de ganancia por plato (el detallado): mismos numeros que la…, ReporteCuentasPorCobrarPdfTests, ReporteCuentasPorPagarPdfTests, ReporteFacturadoPdfTests, ReporteMargenPorPlatoPdfTests
+Cohesion: 0.08
+Nodes (4): PDF del margen de ganancia por plato (el detallado): mismos numeros que la…, ReporteCuentasPorCobrarPdfTests, ReporteCuentasPorPagarPdfTests, ReporteMargenPorPlatoPdfTests
 
-### Community 78 - "useUnsavedChangesGuard"
-Cohesion: 0.30
-Nodes (10): clearActiveGuard(), forceClearActiveGuard(), hasActiveGuard(), runWithActiveGuard(), setActiveGuard(), consumeSuppressedPopState(), useUnsavedChangesGuard(), loadPersistedStack() (+2 more)
+### Community 78 - "NewOrderPage"
+Cohesion: 0.07
+Nodes (33): addAddonButtonStyle(), backToCartaStyle(), cartaCardStyle(), cartaConteoStyle(), cartaEnPedidoStyle(), cartaGridStyle(), cartaInicialStyle(), cartaNombreStyle() (+25 more)
 
 ### Community 79 - "register"
 Cohesion: 0.17
@@ -780,16 +783,16 @@ Cohesion: 0.22
 Nodes (10): django-cors-headers==4.9.0 (backend/requirements.txt), CORS_ALLOWED_ORIGINS (backend/.env), vite.config.js dev proxy (/api,/admin,/static,/ws -> 127.0.0.1:8000), Django (backend framework), Gunicorn (WSGI server), Nginx (reverse proxy), PostgreSQL (sevensdb), Proyecto Sevens (+2 more)
 
 ### Community 91 - "Toast.jsx"
-Cohesion: 0.09
-Nodes (25): actionButtonStyle, baseCardStyle, closeButtonStyle, errorCardStyle, iconWrapStyle(), successCardStyle, textStyle, Toast() (+17 more)
+Cohesion: 0.08
+Nodes (28): AnalystInventoryCategoriesPage(), backButtonStyle, cellActionsStyle, cellStyle, containerStyle(), emptyStyle, headStyle, inputStyle (+20 more)
 
 ### Community 92 - "_set_tasa_actual"
 Cohesion: 0.17
 Nodes (6): Simula "la tasa BCV actual del sistema" para un test: obtener_tasa_actual()…, Un registro ya creado no debe cambiar de valor en bolívares cuando la tasa BCV…, La nota de entrega (y la factura) heredan la tasa de la pre-factura que se le…, _set_tasa_actual(), TasaCambioInmutabilidadFinancieraTests, TasaCuentaPrefacturaTests
 
-### Community 94 - "._cobrar"
-Cohesion: 0.13
-Nodes (4): CasheaCobroUnificadoTests, PedidoCobroInventoryDeductionTests, Al cobrar un pedido, el inventario debe descontarse según la receta de cada…, La cajera elige el método donde cayó la inicial (en Bs o en $) y teclea la…
+### Community 94 - ".pago"
+Cohesion: 0.16
+Nodes (3): CierreCajaPOSApiTests, ImpresionCierreLotePOSTests, LotePOSCicloTests
 
 ### Community 95 - "ConciliacionMovimientosPage.jsx"
 Cohesion: 0.04
@@ -798,6 +801,10 @@ Nodes (43): accionesStyle, avisoStyle, avisoTextoStyle, backButtonStyle, backdro
 ### Community 96 - "UnidadesMedidaTests"
 Cohesion: 0.20
 Nodes (7): Migration, rescale_forward(), El negocio ya no maneja kg/l: el catálogo de unidades solo admite…, UnidadesMedidaTests, Reescalado de kg/l a g/ml para el catálogo de unidades de inventario (ver…, Reescala en el sitio (guarda cada fila) y devuelve un dict con cuántas filas…, rescale_legacy_units()
+
+### Community 97 - "auth_helpers.py"
+Cohesion: 0.09
+Nodes (28): admin_compras_view(), admin_impresora_caja_view(), _factor_merma_de(), LoginView, Historial completo de lotes de compra (VGCompra): de qué proveedor/factura vino…, Configura la impresora de caja (recibo del cliente al cobrar) — no es por…, Cuanto hay que descontar del inventario por cada unidad de receta de…, _serialize_impresora_caja() (+20 more)
 
 ### Community 98 - "AnalystEditProductPage"
 Cohesion: 0.28
@@ -812,8 +819,8 @@ Cohesion: 0.50
 Nodes (7): buildKitchenTicketHtml(), escapeHtml(), formatTicketTime(), normalizeTicket(), printKitchenTicket(), renderTicketItem(), tipoPedidoLabel()
 
 ### Community 104 - "comida_empleados_views.py"
-Cohesion: 0.09
-Nodes (44): _add_preparation_needs(), Descompone `quantity_needed` unidades de la subreceta `prep_id` en ingredientes…, comida_empleados_anular_view(), comida_empleados_detalle_view(), comida_empleados_opciones_view(), comida_empleados_previsualizar_view(), comida_empleados_view(), _decimal() (+36 more)
+Cohesion: 0.07
+Nodes (55): alerta_costo_revisar_view(), alertas_costos_pendientes(), alertas_costos_view(), csrf_exempt, Alertas de precio de ingredientes y su historial de costos (ver…, {id_de_fila: {'recetas': [...], 'mas': N}}: los productos vendibles cuyo costo…, _recetas_afectadas(), serializar_cambio() (+47 more)
 
 ### Community 105 - ".compra"
 Cohesion: 0.09
@@ -824,8 +831,8 @@ Cohesion: 0.33
 Nodes (5): backfill_tasa_cambio_referencia(), Migration, noop_reverse(), Los registros de egresos/pagos creados antes de este campo existir se quedarian…, No hay nada que deshacer: el AddField reverso ya elimina la columna.
 
 ### Community 109 - "TestCase"
-Cohesion: 0.10
-Nodes (6): AdminUsersApiTests, DeliveryZonasInicialesTests, DisponibilidadDolaresATasaActualTests, LoginViewTests, TestCase, Cuentas en Bs: los dolares son los Bs reales entre la tasa de hoy, no la suma…
+Cohesion: 0.09
+Nodes (9): AdminUsersApiTests, CobroSinPermisoTests, DeliveryZonasInicialesTests, DisponibilidadDolaresATasaActualTests, EstadoResultadosHistoricoAcumuladoTests, TestCase, El total en bolívares de un reporte que abarca varios registros con tasas…, /api/pedidos/cobro/: sin sesion 401, con sesion pero sin permiso (mesero) 403,… (+1 more)
 
 ### Community 110 - "design-tokens.js"
 Cohesion: 0.33
@@ -833,7 +840,11 @@ Nodes (5): colors, font, radii, shadows, transitions
 
 ### Community 112 - "LotesPOSPage.jsx"
 Cohesion: 0.06
-Nodes (43): backButtonStyle, backdropStyle, badgeStyle, cellActionsStyle, cellStyle, containerStyle(), dangerButtonStyle, daysAgoIso() (+35 more)
+Nodes (44): PestanaConfiguracion(), backButtonStyle, backdropStyle, badgeStyle, cellActionsStyle, cellStyle, containerStyle(), dangerButtonStyle (+36 more)
+
+### Community 113 - "dibujar_comanda"
+Cohesion: 0.24
+Nodes (6): dibujar_comanda(), _escala(), Comandas de cocina / parrilla / barra dibujadas como imagen (Pillow), con la…, `datos`: estacion texto del rótulo negro de arriba titulo línea grande ("MESA…, DibujoDeLaComandaTests, TestCase
 
 ### Community 114 - "unitConversion.js"
 Cohesion: 0.40
@@ -851,9 +862,9 @@ Nodes (4): /src/main.jsx entry script, Sevens frontend (React + Vite), sevens Dj
 Cohesion: 0.83
 Nodes (3): mal(), ok(), verificar_sistema.sh script
 
-### Community 125 - "alertas_costos_views.py"
-Cohesion: 0.14
-Nodes (22): alerta_costo_revisar_view(), alertas_costos_pendientes(), alertas_costos_view(), csrf_exempt, Alertas de precio de ingredientes y su historial de costos (ver…, serializar_cambio(), _usuario(), AppConfig (+14 more)
+### Community 125 - "compras_views.py"
+Cohesion: 0.09
+Nodes (42): _costo_efectivo_tras_la_carga(), _costo_unitario_por_compra(), _finalizar_estado_pago_compra(), Precio de compra ÷ cantidad REALMENTE utilizable. Si el ingrediente tiene…, Costo (el EFECTIVO, el que usan reportes y recetas y el que mide la alerta de…, Deja lista la cuenta por pagar de una VGCompra recien creada: el saldo…, _serialize_abono_compra(), _serialize_compra() (+34 more)
 
 ### Community 126 - "vite-plugin-pwa"
 Cohesion: 0.67
@@ -864,12 +875,12 @@ Cohesion: 0.67
 Nodes (3): client_max_body_size 20m, backend/sevens/urls.py (83 rutas), Endpoints principales de la API (/api/...)
 
 ### Community 128 - ".plato"
-Cohesion: 0.10
-Nodes (13): racion_acompanante_para_comanda(), Cuánto lleva de `opcion.producto` (una guarnición de grupo dinámico) el plato…, _calcular_porcion(), Porción de la guarnición para la comanda (ver…, DisenoDeLaComandaTests, PorcionEnLaComandaTests, PorcionesBase, PorcionSegunLaTablaTests (+5 more)
+Cohesion: 0.11
+Nodes (9): DisenoDeLaComandaTests, PorcionEnLaComandaTests, PorcionesBase, PorcionSegunLaTablaTests, PorcionSinTablaTests, override_settings, TestCase, La carne con sus gramos y, debajo con sangría, sus guarniciones. (+1 more)
 
 ### Community 129 - "._post"
-Cohesion: 0.10
-Nodes (6): ActivosUtensiliosTests, CategoriasDeProductosTests, CategoriasInventarioTests, Categorias del inventario: crear/renombrar, clasificar ingredientes y…, Utensilios y equipos: aparte de los ingredientes, con movimientos de cantidad y…, Crear, renombrar, desactivar y eliminar las categorias del menu; desactivar las…
+Cohesion: 0.12
+Nodes (4): CategoriasDeProductosTests, CategoriasInventarioTests, Categorias del inventario: crear/renombrar, clasificar ingredientes y…, Crear, renombrar, desactivar y eliminar las categorias del menu; desactivar las…
 
 ### Community 202 - "AnalystMargenGananciaDetalladoPage.jsx"
 Cohesion: 0.06
@@ -879,9 +890,9 @@ Nodes (37): AnalystMargenGananciaDetalladoPage(), backButtonStyle, cellStyle, co
 Cohesion: 0.07
 Nodes (39): abonoFormStyle(), backButtonStyle, categoriaTotalChipStyle, cellPrimaryStyle, cellStyle, containerStyle(), countBadgeStyle(), emptyStyle (+31 more)
 
-### Community 223 - "_fecha_local"
-Cohesion: 0.09
-Nodes (39): AccionInvalida, _candidatos_de(), candidatos_para(), _conciliar_lado(), confirmar_vinculo(), _dias_entre(), Evaluacion, evaluar() (+31 more)
+### Community 223 - "candidatos_para"
+Cohesion: 0.15
+Nodes (20): _candidatos_de(), candidatos_para(), _conciliar_lado(), _dias_entre(), Evaluacion, evaluar(), _grupo_por_referencia(), _guardar_grupo() (+12 more)
 
 ### Community 224 - ".post"
 Cohesion: 0.11
@@ -904,8 +915,8 @@ Cohesion: 0.12
 Nodes (6): CerrarTurnoTests, CierreTurnoBase, PendientesTests, TestCase, Todas las pendientes del titular con `estado`; `cambios` = {(origen, id):…, TiposDeCierreTests
 
 ### Community 229 - "CierresTurnoPage.jsx"
-Cohesion: 0.08
-Nodes (34): AccionesActaTurno(), botonStyle, backButtonStyle, badgeStyle, cardHeaderButtonStyle, cardStyle, CierresTurnoPage(), containerStyle() (+26 more)
+Cohesion: 0.09
+Nodes (30): AccionesActaTurno(), botonStyle, backButtonStyle, badgeStyle, cardHeaderButtonStyle, cardStyle, CierresTurnoPage(), containerStyle() (+22 more)
 
 ### Community 230 - ".venta"
 Cohesion: 0.13
@@ -920,12 +931,12 @@ Cohesion: 0.17
 Nodes (33): admin_ajuste_inventario_actualizar_view(), admin_ajuste_inventario_agregar_view(), admin_ajuste_inventario_crear_view(), admin_ajuste_inventario_descartar_view(), admin_ajuste_inventario_detalle_view(), admin_ajuste_inventario_editar_view(), admin_ajuste_inventario_guardar_view(), admin_ajuste_inventario_quitar_view() (+25 more)
 
 ### Community 233 - "ImportarIngredientesExcelTests"
-Cohesion: 0.11
-Nodes (9): _importar_ingredientes(), _preview_ingrediente_row(), Clasifica una fila ya parseada del Excel (ver…, Aplica la carga de ingredientes ya revisada/editada por el analista (ver…, normalize_unidad(), parse_cantidad(), Devuelve la unidad normalizada a una choice de VGIngrediente.UNIDADES, o None…, Devuelve (Decimal, None) o (None, mensaje_error). Vacío se trata como 0 (fila a… (+1 more)
+Cohesion: 0.10
+Nodes (11): _importar_ingredientes(), _preview_ingrediente_row(), Arma el trio peso neto / peso real / precio de compra de una fila del Excel. El…, Clasifica una fila ya parseada del Excel (ver…, Aplica la carga de ingredientes ya revisada/editada por el analista (ver…, _trio_desde_precio_total(), normalize_unidad(), parse_cantidad() (+3 more)
 
 ### Community 234 - "MermaIngredientesTests"
 Cohesion: 0.12
-Nodes (4): ComandaNoImpresaTests, MermaIngredientesTests, Descuento de merma: un ingrediente con peso real menor al envase y el…, Si una impresora no responde, el pedido igual queda registrado pero la…
+Nodes (4): MermaIngredientesTests, PedidoCobroInventoryDeductionTests, Descuento de merma: un ingrediente con peso real menor al envase y el…, Al cobrar un pedido, el inventario debe descontarse según la receta de cada…
 
 ### Community 235 - "CasheaPage.jsx"
 Cohesion: 0.07
@@ -940,32 +951,32 @@ Cohesion: 0.08
 Nodes (29): accionesStyle, AnalystMermaConfigPage(), avisoStyle, backButtonStyle, barraStyle(), bloqueStyle, botonPrimarioStyle, botonSecundarioStyle (+21 more)
 
 ### Community 238 - "_bloques_comanda"
-Cohesion: 0.16
-Nodes (10): _bloques_comanda(), _build_ticket_bytes(), _datos_comanda(), Platos armados (con su barra "PLATO N - CATEGORÍA") y, al final, un solo bloque…, Comanda de una impresora: gráfica si se puede; si algo falla (Pillow, fuentes)…, BloquesDeLaComandaTests, ComandaBase, ComandaEnBytesTests (+2 more)
+Cohesion: 0.13
+Nodes (16): _ancho_comanda(), _bloques_comanda(), _build_ticket_bytes(), _build_ticket_secundario_bytes(), _comanda_a_bytes(), _comanda_grafica_activa(), _datos_comanda(), Platos armados (con su barra "PLATO N - CATEGORÍA") y, al final, un solo bloque… (+8 more)
 
 ### Community 240 - "ReporteFlujoBancoTests"
 Cohesion: 0.12
 Nodes (7): El reporte de movimiento de productos NO agrega ventas — cada linea de pedido…, lineas: [(producto, cantidad, peso_gramos|None)] — cobra via el endpoint real…, El reporte de margen de ganancia detallado debe mostrar el ingreso y el costo…, El reporte de flujo de banco diario debe agrupar cada salida por su fecha REAL,…, ReporteFlujoBancoTests, ReporteMargenGananciaDetalleTests, ReporteMovimientoProductosTests
 
-### Community 241 - "cerrar_turno"
-Cohesion: 0.09
-Nodes (25): cerrar_turno(), _consulta_pagos(), detalle_pendientes(), determinar_tipo(), _etiqueta(), extras_pendientes(), inicio_conteo(), _linea_extra() (+17 more)
+### Community 241 - "cierre_turno.py"
+Cohesion: 0.10
+Nodes (34): cerrar_turno(), _consulta_pagos(), datos_del_acta(), detalle_pendientes(), determinar_tipo(), _etiqueta(), extras_pendientes(), inicio_conteo() (+26 more)
 
 ### Community 242 - "CuentaDesactualizadaTests"
 Cohesion: 0.19
 Nodes (6): CuentaDesactualizadaTests, CuentaMontoBase, TestCase, Si el cobro se rechaza (monto mayor al total, descuento sin motivo) no debe…, RedondeoPorLineaTests, ValidacionesDelCobroNoDejanEfectosTests
 
-### Community 243 - "patch"
-Cohesion: 0.12
-Nodes (8): imprimir_acta_cierre_turno(), Imprime (o reimprime) el acta de un cierre de turno en la impresora de caja.…, ActaPdfTests, Fase4Base, ImpresionAlCerrarTests, Un cierre por otra persona con un pago movil, una propina, y un cobro que no…, TicketTermicoTests, patch
+### Community 243 - "test_cierre_turno_fase4.py"
+Cohesion: 0.13
+Nodes (7): imprimir_acta_cierre_turno(), Imprime (o reimprime) el acta de un cierre de turno en la impresora de caja.…, ActaPdfTests, Fase4Base, ImpresionAlCerrarTests, Un cierre por otra persona con un pago movil, una propina, y un cobro que no…, TicketTermicoTests
 
 ### Community 244 - "ReporteFlujoBancoPage.jsx"
-Cohesion: 0.09
-Nodes (28): agruparBancos(), backButtonStyle, cellStyle, containerStyle(), detalleSalidaTableStyle, detalleTableStyle, emptyStyle, fieldStyle (+20 more)
+Cohesion: 0.10
+Nodes (21): backButtonStyle, cellStyle, detalleSalidaTableStyle, detalleTableStyle, emptyStyle, fieldStyle, FilaDia(), formatMonto() (+13 more)
 
 ### Community 245 - "servicios_adicionales_views.py"
-Cohesion: 0.13
-Nodes (26): Recalcula subtotal/total de `pedido` sumando lo que de verdad quedo en sus…, _recalcular_totales_pedido(), aplicar_servicios(), Exception, Servicios adicionales: lo que se le cobra al cliente junto con su pedido y no…, Deja en el pedido exactamente estas líneas (borra las que tenía) y actualiza…, Los servicios que llegaron no se pueden usar; el mensaje es para mostrarle a…, Valida lo que mandó la pantalla (`servicios`: [{servicio_id, cantidad}, ...]) y… (+18 more)
+Cohesion: 0.12
+Nodes (26): Un servicio adicional agregado a un pedido (ver VGServicioAdicional). Un pedido…, VGPedidoServicio, aplicar_servicios(), Exception, Servicios adicionales: lo que se le cobra al cliente junto con su pedido y no…, Deja en el pedido exactamente estas líneas (borra las que tenía) y actualiza…, Los servicios que llegaron no se pueden usar; el mensaje es para mostrarle a…, Valida lo que mandó la pantalla (`servicios`: [{servicio_id, cantidad}, ...]) y… (+18 more)
 
 ### Community 246 - "InhabilitarGastoTests"
 Cohesion: 0.13
@@ -976,15 +987,15 @@ Cohesion: 0.10
 Nodes (27): AnalystAlertasCostosPage(), avisoStyle, backButtonStyle, cambioStyle, contadorStyle, containerStyle(), errorStyle, filaTituloStyle (+19 more)
 
 ### Community 248 - "AnalystCorreccionesFechaPage.jsx"
-Cohesion: 0.09
-Nodes (27): AnalystCorreccionesFechaPage(), backButtonStyle, backdropStyle, cancelButtonStyle, cardStyle, confirmButtonStyle, containerStyle(), editButtonStyle (+19 more)
+Cohesion: 0.06
+Nodes (54): AnalystCorreccionesFechaPage(), backButtonStyle, backdropStyle, cancelButtonStyle, cardStyle, confirmButtonStyle, containerStyle(), editButtonStyle (+46 more)
 
 ### Community 249 - "AnalystInventarioMovimientosPage.jsx"
 Cohesion: 0.09
 Nodes (27): AnalystInventarioMovimientosPage(), backButtonStyle, cellStyle, containerStyle(), emptyStyle, fieldStyle, filtrosStyle(), headerRowStyle() (+19 more)
 
 ### Community 250 - "CierreCajaPage.jsx"
-Cohesion: 0.08
+Cohesion: 0.09
 Nodes (25): backButtonStyle, badgeStyle, CierreCajaPage(), containerStyle(), dangerButtonStyle, emptyStyle, inputStyle, loteCardStyle (+17 more)
 
 ### Community 251 - "HistorialTransferenciasPage.jsx"
@@ -992,8 +1003,8 @@ Cohesion: 0.09
 Nodes (27): backButtonStyle, cellPrimaryStyle, cellStyle, containerStyle(), emptyFiltros, emptyStyle, fieldStyle, filtrosBotonesStyle (+19 more)
 
 ### Community 252 - "compras_anulacion.py"
-Cohesion: 0.12
-Nodes (24): _abonos(), AnulacionBloqueada, AnulacionInvalida, aplicar(), _cantidad_texto(), evaluar(), _lineas_stock(), _publico() (+16 more)
+Cohesion: 0.11
+Nodes (28): _abonos(), AnulacionBloqueada, AnulacionInvalida, aplicar(), _cantidad_texto(), evaluar(), _lineas_stock(), _publico() (+20 more)
 
 ### Community 253 - "AnalystActivoCategoriesPage.jsx"
 Cohesion: 0.09
@@ -1008,12 +1019,12 @@ Cohesion: 0.14
 Nodes (23): _celda(), clasificar(), _encabezado(), ExtractoInvalido, _hojas_xlsx(), leer_hojas_csv(), leer_hojas_xlsx(), _normalizar_descripcion() (+15 more)
 
 ### Community 257 - "gastos_inhabilitacion.py"
-Cohesion: 0.13
-Nodes (22): _abonos(), aplicar(), _bs_texto(), _efecto_cuentas(), evaluar(), _fecha_texto(), InhabilitacionBloqueada, InhabilitacionInvalida (+14 more)
+Cohesion: 0.15
+Nodes (20): _abonos(), aplicar(), _bs_texto(), evaluar(), _fecha_texto(), InhabilitacionBloqueada, InhabilitacionInvalida, _publico() (+12 more)
 
 ### Community 258 - "inventario_movimientos_views.py"
-Cohesion: 0.16
-Nodes (24): admin_inventario_movimientos_view(), detalle_movimientos(), _en_rango(), _filtro_tipo_activo(), _filtro_tipo_ingrediente(), _firmado_ingrediente(), _incluye_ingredientes(), _incluye_utensilios() (+16 more)
+Cohesion: 0.15
+Nodes (26): admin_inventario_movimientos_view(), detalle_movimientos(), _en_rango(), _filtro_tipo_activo(), _filtro_tipo_ingrediente(), _firmado_ingrediente(), _incluye_ingredientes(), _incluye_utensilios() (+18 more)
 
 ### Community 260 - "What You Must Do When Invoked"
 Cohesion: 0.08
@@ -1023,9 +1034,9 @@ Nodes (24): For /graphify add and --watch, For /graphify query, For the commit h
 Cohesion: 0.10
 Nodes (24): badgeStyle(), cellStyle, containerStyle, emptyStyle, ESTADOS, fieldStyle, filtrosStyle(), firstOfMonthIso() (+16 more)
 
-### Community 262 - "AlertaStockWhatsAppTests"
-Cohesion: 0.11
-Nodes (10): AlertaStockWhatsAppTests, Alerta de stock minimo por WhatsApp (plantilla de Meta): lista en una linea,…, configuracion(), ConfiguracionWhatsApp, _detalle_error(), enviar_plantilla(), normalizar_numero(), Envio de avisos por WhatsApp (Cloud API de Meta) con una plantilla aprobada.… (+2 more)
+### Community 262 - "whatsapp_alertas.py"
+Cohesion: 0.22
+Nodes (8): configuracion(), ConfiguracionWhatsApp, _detalle_error(), enviar_plantilla(), normalizar_numero(), Envio de avisos por WhatsApp (Cloud API de Meta) con una plantilla aprobada.…, +58 (412) 123-4567' -> '584121234567' (la API solo quiere digitos, con codigo…, Manda la plantilla de stock minimo a `numero`. Si no se pudo (sin internet,…
 
 ### Community 263 - "CierreDeCajaRequiereTurnosCerradosTests"
 Cohesion: 0.15
@@ -1047,21 +1058,21 @@ Nodes (21): admin_correcciones_fecha_view(), _advertencias(), _consulta(), _corr
 Cohesion: 0.17
 Nodes (7): Título de la comanda: las categorías VISIBLES que imprimen en esa impresora,…, _titulo_estacion(), CategoriasOcultasBase, ComandaImpresaTests, override_settings, TestCase, TituloDeLaComandaTests
 
-### Community 268 - "AnalystStockMinimoPage.jsx"
-Cohesion: 0.13
-Nodes (21): AnalystStockMinimoPage(), avisoStyle, backButtonStyle, badgeStyle(), barraStyle(), botonPequenoSecundarioStyle, botonPrimarioStyle, cabeceraStyle (+13 more)
+### Community 268 - "CuentasSalonTests"
+Cohesion: 0.35
+Nodes (3): CuentasSalonTests, patch, TestCase
 
-### Community 269 - "delivery_views.py"
-Cohesion: 0.18
-Nodes (19): aplicar_cargo(), CargoDeliveryInvalido, _monto(), puede_cambiar_monto(), Exception, Cargo de delivery: lo que se cobra por el envio de un pedido delivery. No es un…, Copia al pedido (sin guardarlo) lo que devolvio resolver_cargo_delivery., El cargo o la zona que llegaron no se pueden usar; el mensaje es para mostrarle… (+11 more)
+### Community 269 - "imprimir_comandas_pedido"
+Cohesion: 0.14
+Nodes (14): _porcion_tabla_racion(), racion_acompanante_para_comanda(), La celda de la tabla de raciones del tramo más cercano a `peso_gramos`, TAL…, Cuánto lleva de `opcion.producto` (una guarnición de grupo dinámico) el plato…, Busca en VGGrupoOpcionRacionPorTamano las filas configuradas para (grupo,…, Cuánto multiplicar la receta propia del acompañante elegido (`opcion`, ej.…, _resolver_cantidad_tabla_racion_por_tamano(), _resolver_multiplicador_acompanante() (+6 more)
 
-### Community 270 - "formatear_numero"
-Cohesion: 0.17
-Nodes (19): formatear_numero(), 1234.5 -> '1.234,50' (separadores como en el resto del sistema, es-VE). Con…, _dinero(), _filas_ingredientes(), _filas_utensilios(), generar_pdf_inventario_general(), PDF del inventario general: ingredientes y/o utensilios y equipos, segun el…, ingredientes / utensilios: listas de dicts (ver… (+11 more)
+### Community 270 - "margen_por_plato.py"
+Cohesion: 0.26
+Nodes (11): armar_secciones_margen_por_plato(), _fecha_hora(), generar_pdf_margen_por_plato(), PDF del margen de ganancia por plato, en detalle, de un dia o de un rango de…, `secciones` y `totales` tienen la forma de armar_margen_ganancia_detallado();…, 12 u.', '2,35 kg' o '12 u. + 2,35 kg' (un plato vendido por peso y por unidad)., Un plato por unidad: '2 u.'. Por peso: los gramos de cada porcion, y 'x n' si…, Las secciones del PDF: el resumen por plato primero y, despues, el detalle de… (+3 more)
 
-### Community 271 - "gastos.py"
-Cohesion: 0.15
-Nodes (10): armar_bloques_gastos(), _decimal(), _fecha(), generar_pdf_gastos(), PDF de gastos por rango de fechas, agrupado por categoria. Cada categoria es un…, Tasa a la que quedo el gasto. Uno cargado en bolivares conserva la tasa del dia…, Agrupa por categoria (orden alfabetico) y calcula las filas y totales de cada…, tasa_del_gasto() (+2 more)
+### Community 271 - "Seccion"
+Cohesion: 0.11
+Nodes (17): Un bloque del reporte: titulo opcional (ej. el nombre de una categoria), su…, Seccion, armar_bloques_gastos(), _decimal(), _fecha(), generar_pdf_gastos(), PDF de gastos por rango de fechas, agrupado por categoria. Cada categoria es un…, Tasa a la que quedo el gasto. Uno cargado en bolivares conserva la tasa del dia… (+9 more)
 
 ### Community 272 - "AnalystInventarioGeneralPage.jsx"
 Cohesion: 0.12
@@ -1076,68 +1087,64 @@ Cohesion: 0.11
 Nodes (20): AnalystZonasDeliveryPage(), avisoStyle, backButtonStyle, cellActionsStyle, cellStyle, containerStyle(), dangerButtonStyle, disabledButtonStyle (+12 more)
 
 ### Community 275 - "activos_views.py"
-Cohesion: 0.18
-Nodes (19): admin_activos_view(), admin_categorias_activos_view(), admin_inventario_general_view(), _entero(), filas_inventario_general(), _filtrar_activos(), _json(), _nombre_persona() (+11 more)
+Cohesion: 0.20
+Nodes (17): admin_activos_view(), admin_categorias_activos_view(), admin_inventario_general_view(), _entero(), _filtrar_activos(), _json(), _nombre_persona(), csrf_exempt (+9 more)
 
-### Community 277 - "AnalystInventoryCategoriesPage.jsx"
-Cohesion: 0.12
-Nodes (19): AnalystInventoryCategoriesPage(), backButtonStyle, cellActionsStyle, cellStyle, containerStyle(), emptyStyle, headStyle, inputStyle (+11 more)
+### Community 277 - "_fecha_local"
+Cohesion: 0.15
+Nodes (21): AccionInvalida, confirmar_probables(), confirmar_vinculo(), _exigir_dia_abierto(), _fecha_local(), ignorar_movimiento(), Exception, Reabre un dia cerrado (queda registrado quien y por que); el dia vuelve a… (+13 more)
 
 ### Community 278 - "alertas_stock.py"
 Cohesion: 0.16
 Nodes (18): armar_mensaje(), armar_resumen_whatsapp(), _cantidad(), destinos_configurados(), ejecutar(), _falta_el_de_ayer(), hora_inicio(), ingredientes_en_minimo() (+10 more)
 
-### Community 279 - "ConfirmModal.jsx"
+### Community 279 - "ingredientes_excel.py"
 Cohesion: 0.19
-Nodes (15): ConfirmarFechaModal(), backdropStyle, cancelButtonStyle, cardStyle, confirmButtonStyle, ConfirmModal(), footerStyle, textStyle (+7 more)
+Nodes (13): _cell_value(), _col_letters_to_index(), _first_sheet_path(), InvalidExcelError, parse_decimal_opcional(), parse_ingredientes_workbook(), parse_precio_total(), Exception (+5 more)
 
 ### Community 281 - "AnularCompraModal.jsx"
 Cohesion: 0.13
 Nodes (17): AnularCompraModal(), avisoStyle, backdropStyle, bloqueoStyle, cardStyle, closeStyle, formatoCantidad(), getCookie() (+9 more)
 
-### Community 282 - "generar_pdf_reporte"
-Cohesion: 0.22
-Nodes (15): generar_pdf_acta_cierre_turno(), _monto_principal(), _observaciones(), Acta del cierre de turno de una cajera (o de quien cobre): quien cerro, de…, En la moneda de la cuenta: lo que se compara contra el banco (Bs en pago movil,…, _secciones(), _total_del_grupo(), _construir_tabla() (+7 more)
+### Community 282 - "ImpresionFallidaModal.jsx"
+Cohesion: 0.14
+Nodes (14): backdropStyle, cancelButtonStyle, cardStyle, destinoStyle, errorStyle, footerStyle, getCookie(), ImpresionFallidaModal() (+6 more)
 
-### Community 283 - "CheckoutPage"
+### Community 283 - "EditOrderPage"
 Cohesion: 0.12
-Nodes (17): ajusteItemButtonStyle(), backButtonStyle(), CheckoutPage(), containerStyle(), docButtonsRowStyle(), formatFechaHora(), formatOrderTime(), formatTasa() (+9 more)
+Nodes (18): cartListStyle(), cartPanelStyle(), catalogTypeChipStyle(), computeItemTotal(), cryptoRandomId(), EditOrderPage(), feedbackStyle(), getCookie() (+10 more)
 
-### Community 284 - "Columna"
-Cohesion: 0.21
-Nodes (8): Columna, escapar(), generar_pdf_tabla(), Un reporte de una sola tabla (ver generar_pdf_reporte para varias secciones)., Para meter datos del usuario dentro de los textos del resumen (que aceptan…, Una columna de la tabla. `ancho` es la fraccion del ancho util (todas deben…, BaseReportesPdfTests, Lo comun a todos los reportes PDF (pdf_reportes/base.py y las ayudas de…
+### Community 284 - "generar_pdf_tabla"
+Cohesion: 0.27
+Nodes (6): escapar(), generar_pdf_tabla(), Un reporte de una sola tabla (ver generar_pdf_reporte para varias secciones)., Para meter datos del usuario dentro de los textos del resumen (que aceptan…, BaseReportesPdfTests, Lo comun a todos los reportes PDF (pdf_reportes/base.py y las ayudas de…
 
 ### Community 286 - "InhabilitarGastoModal.jsx"
 Cohesion: 0.14
 Nodes (15): avisoStyle, backdropStyle, bloqueoStyle, cardStyle, closeStyle, getCookie(), headerStyle, InhabilitarGastoModal() (+7 more)
 
 ### Community 288 - "CasheaFlujoTests"
-Cohesion: 0.21
-Nodes (3): CasheaFlujoTests, Cashea: la nota se cobra en dos partes (inicial real + financiado con la cuenta…, Una 'semana' que incluye hoy: los cobros del test se hacen hoy.
+Cohesion: 0.13
+Nodes (5): CasheaCobroUnificadoTests, CasheaFlujoTests, Cashea: la nota se cobra en dos partes (inicial real + financiado con la cuenta…, Una 'semana' que incluye hoy: los cobros del test se hacen hoy., La cajera elige el método donde cayó la inicial (en Bs o en $) y teclea la…
 
-### Community 290 - "ImpresionFallidaModal.jsx"
-Cohesion: 0.14
-Nodes (14): backdropStyle, cancelButtonStyle, cardStyle, destinoStyle, errorStyle, footerStyle, getCookie(), ImpresionFallidaModal() (+6 more)
-
-### Community 291 - "AnalystComprasBorradorSugeridos.test.jsx"
-Cohesion: 0.23
-Nodes (7): INVENTARIO, SUGERIDOS, REPORTE, esValido(), guardarSugeridos(), leerSugeridos(), limpiarSugeridos()
-
-### Community 292 - "pdf_reportes/__init__.py"
-Cohesion: 0.23
-Nodes (11): armar_filas_cashea(), _decimal(), _dia(), _dos_decimales(), generar_pdf_cashea_por_cobrar(), _numero(), PDF de lo que Cashea nos debe: los cobros con la cuenta Cashea que Cashea…, Ordena por fecha y numero de orden y suma las columnas de dinero (con cada… (+3 more)
-
-### Community 293 - "tasa_cuenta.py"
-Cohesion: 0.23
-Nodes (13): fijada_en(), minutos_restantes(), prefactura_que_cubre(), prefacturas_con_tasa_vigente(), Tasa de la cuenta (pre-factura): respeta la tasa que se le dijo al cliente.…, Cuando se congelo su tasa. Las pre-facturas anteriores a este cambio no lo…, Minutos que le quedan a la tasa de esta pre-factura (0 si ya vencio)., La pre-factura vigente y dentro de la ventana, mas reciente, cuyos pedidos… (+5 more)
-
-### Community 298 - "formatFecha"
+### Community 291 - "formatFecha"
 Cohesion: 0.22
 Nodes (14): CerrarDiaModal(), FilaMovimiento(), formatFecha(), formatFechaHora(), formatMonto(), getCookie(), horaDe(), ImportarModal() (+6 more)
 
-### Community 299 - "FiltroFechas.jsx"
-Cohesion: 0.27
-Nodes (12): CasillaFecha(), DiaFecha(), diasEntre(), formatFecha(), MESES, parseIso(), PRESETS, RangoFechas() (+4 more)
+### Community 292 - "cashea_por_cobrar.py"
+Cohesion: 0.36
+Nodes (8): armar_filas_cashea(), _decimal(), _dia(), _dos_decimales(), generar_pdf_cashea_por_cobrar(), _numero(), PDF de lo que Cashea nos debe: los cobros con la cuenta Cashea que Cashea…, Ordena por fecha y numero de orden y suma las columnas de dinero (con cada…
+
+### Community 293 - "ConciliacionMovimientosPage"
+Cohesion: 0.18
+Nodes (12): agruparPorDia(), ConciliacionMovimientosPage(), containerStyle(), controlesStyle(), cuentaGuardada(), diaLargo(), guardarCuenta(), reemplazarMovimiento() (+4 more)
+
+### Community 296 - "._pedido"
+Cohesion: 0.14
+Nodes (5): ComandaNoImpresaTests, NotaEntregaCobroFlujoTests, patch, Flujo rehecho de nota de entrega y cobro: cliente obligatorio al emitir, método…, Si una impresora no responde, el pedido igual queda registrado pero la…
+
+### Community 299 - "SubrecetaBloqueadaModal.jsx"
+Cohesion: 0.17
+Nodes (11): botonesStyle, cajaStyle, errorStyle, etiquetaStyle, filaStyle, fondoStyle, inputStyle, primarioStyle (+3 more)
 
 ### Community 300 - "RacionesPorTamanoModal.jsx"
 Cohesion: 0.15
@@ -1147,29 +1154,25 @@ Nodes (12): addButtonStyle, backdropStyle, cardStyle, closeButtonStyle, emptySty
 Cohesion: 0.23
 Nodes (9): configuracion(), enviar_texto(), limpiar_error(), partir_mensaje(), Envio de mensajes por Telegram (bot) para las alertas del sistema.…, Devuelve (token, [chat_ids]) leidos del entorno; vacios si no esta configurado., Parte un texto largo en trozos de hasta `limite` caracteres, cortando por…, Texto del error sin el token: requests mete la URL (con el token) en sus… (+1 more)
 
-### Community 302 - "cuentas_por_pagar.py"
-Cohesion: 0.29
-Nodes (10): armar_bloques_cuentas(), _columnas(), _dia(), _dos_decimales(), generar_pdf_cuentas_por_pagar(), _numero_o_guion(), PDF de cuentas por pagar: lotes (compras a proveedores) y gastos, segun los…, Agrupa por tipo (lotes primero, luego gastos) y calcula filas y totales de cada… (+2 more)
+### Community 302 - "Columna"
+Cohesion: 0.27
+Nodes (12): Columna, Una columna de la tabla. `ancho` es la fraccion del ancho util (todas deben…, armar_bloques_cuentas(), _columnas(), _dia(), _dos_decimales(), generar_pdf_cuentas_por_pagar(), _numero_o_guion() (+4 more)
 
 ### Community 303 - "BancoExcelParserTests"
 Cohesion: 0.26
 Nodes (4): BancoExcelParserTests, Un .xlsx minimo: hojas = [(nombre, [[celda, ...], ...])]; str -> texto,…, Lector del extracto del banco: el formato real del Banco Plaza (texto en…, _xlsx_bytes()
 
-### Community 305 - "ConciliacionMovimientosPage"
-Cohesion: 0.18
-Nodes (12): agruparPorDia(), ConciliacionMovimientosPage(), containerStyle(), controlesStyle(), cuentaGuardada(), diaLargo(), guardarCuenta(), reemplazarMovimiento() (+4 more)
+### Community 306 - "ConfirmModal.jsx"
+Cohesion: 0.22
+Nodes (8): backdropStyle, cancelButtonStyle, cardStyle, confirmButtonStyle, ConfirmModal(), footerStyle, textStyle, titleStyle
 
-### Community 306 - "merma_ingredientes_views.py"
-Cohesion: 0.29
-Nodes (10): admin_merma_ingredientes_view(), _con_merma(), _listado_queryset(), csrf_exempt, Configuracion de merma de los ingredientes (Costeo -> Configuracion de merma).…, Ingredientes (g/ml) con envase y peso real cargados y peso real menor al…, {ingrediente_id: [{'tipo', 'nombre', 'cantidad'}]}: en que recetas y subrecetas…, _respuesta_listado() (+2 more)
+### Community 307 - "inventario.py"
+Cohesion: 0.14
+Nodes (7): armar_filas_inventario(), generar_pdf_inventario(), PDF del inventario actual: Ingrediente, Unidad, Costo unitario, Valor total y…, ingredientes: iterable de dicts con nombre, unidad_medida, stock_actual y…, ingredientes: ver armar_filas_inventario (cada uno puede traer…, _texto_fila(), ReporteInventarioPdfTests
 
-### Community 307 - "Seccion"
-Cohesion: 0.24
-Nodes (8): Un bloque del reporte: titulo opcional (ej. el nombre de una categoria), su…, Seccion, armar_filas_inventario(), generar_pdf_inventario(), PDF del inventario actual: Ingrediente, Unidad, Costo unitario, Valor total y…, ingredientes: iterable de dicts con nombre, unidad_medida, stock_actual y…, ingredientes: ver armar_filas_inventario (cada uno puede traer…, _texto_fila()
-
-### Community 308 - "cuentas_por_cobrar.py"
-Cohesion: 0.31
-Nodes (9): armar_bloques_clientes(), _dia(), _dos_decimales(), generar_pdf_cuentas_por_cobrar(), _numero_o_guion(), PDF de cuentas por cobrar: las notas de entrega que los clientes todavia deben…, Agrupa por cliente (alfabetico, "Sin cliente" al final) y calcula las filas y…, _texto_cantidad() (+1 more)
+### Community 308 - "pdf_reportes/__init__.py"
+Cohesion: 0.30
+Nodes (10): armar_bloques_clientes(), _dia(), _dos_decimales(), generar_pdf_cuentas_por_cobrar(), _numero_o_guion(), PDF de cuentas por cobrar: las notas de entrega que los clientes todavia deben…, Agrupa por cliente (alfabetico, "Sin cliente" al final) y calcula las filas y…, _texto_cantidad() (+2 more)
 
 ### Community 309 - "SecretaBase"
 Cohesion: 0.29
@@ -1183,37 +1186,41 @@ Nodes (4): Reproduce la tabla física completa acordada con el usuario para un p
 Cohesion: 0.33
 Nodes (9): admin_categorias_productos_view(), _descripcion_valida(), _es_protegida(), _listado(), _nombre_valido(), csrf_exempt, Categorias de productos del menu (Platos, Bebidas, Pizzas...): crear,…, Devuelve (nombre, mensaje_de_error). (+1 more)
 
-### Community 314 - "CierreTurnoError"
-Cohesion: 0.24
-Nodes (10): activar_cierre_turno(), actualizar_umbral_tardio(), CierreTurnoError, _exigir_admin(), _normalizar_lineas(), Exception, Cambia las horas a partir de las cuales un cierre propio se marca como tardio., [{'origen','id','estado','nota'}] -> {(origen, id): (estado, nota)}, rechazando… (+2 more)
+### Community 314 - "ReporteFlujoBancoPage"
+Cohesion: 0.29
+Nodes (7): agruparBancos(), containerStyle(), filtersRowStyle(), formatFechaLarga(), ReporteFlujoBancoPage(), titleStyle(), todayYearMonth()
 
 ### Community 318 - "facturado.py"
 Cohesion: 0.39
 Nodes (8): armar_dias_facturado(), _dos_decimales(), _etiqueta_metodo(), _fecha_larga(), generar_pdf_facturado(), PDF de lo facturado (notas de entrega emitidas) de un dia o de un rango de…, Agrupa las notas por dia de emision (en orden) y arma las filas de cada dia.…, _texto_cantidad()
 
 ### Community 319 - "stock_minimo_views.py"
-Cohesion: 0.31
-Nodes (8): admin_stock_minimo_view(), _estado(), csrf_exempt, Stock minimo en el sistema (Inventario -> Stock minimo): el MISMO reporte que…, sin_stock' si ya no queda (o esta en negativo), 'bajo' si esta por debajo del…, Como le fue al aviso de Telegram de hoy (o el ultimo registrado si hoy todavia…, _serialize(), _ultimo_aviso()
+Cohesion: 0.21
+Nodes (10): Un registro por dia de la alerta diaria de stock minimo por Telegram (ver…, VGEjecucionAlertaStock, admin_stock_minimo_view(), _estado(), csrf_exempt, Stock minimo en el sistema (Inventario -> Stock minimo): el MISMO reporte que…, sin_stock' si ya no queda (o esta en negativo), 'bajo' si esta por debajo del…, Como le fue al aviso de Telegram de hoy (o el ultimo registrado si hoy todavia… (+2 more)
 
 ### Community 323 - "graphify reference: extra exports and benchmark"
 Cohesion: 0.22
 Nodes (8): graphify reference: extra exports and benchmark, Step 6b - Wiki (only if --wiki flag), Step 7 - Neo4j export (only if --neo4j or --neo4j-push flag), Step 7a - FalkorDB export (only if --falkordb or --falkordb-push flag), Step 7b - SVG export (only if --svg flag), Step 7c - GraphML export (only if --graphml flag), Step 7d - MCP server (only if --mcp flag), Step 8 - Token reduction benchmark (only if total_words > 5000)
 
-### Community 328 - "pdf_reportes/conciliacion_bancaria.py"
-Cohesion: 0.43
-Nodes (6): _fecha_hora(), generar_pdf_conciliacion_bancaria(), _num(), PDF de la conciliacion bancaria por movimiento (ver conciliacion_bancaria.py).…, resumen salida de conciliacion_bancaria.resumen_movimientos sin_coincidencia…, _tipo()
-
 ### Community 329 - "subrecetas_bloqueadas_views.py"
 Cohesion: 0.38
 Nodes (6): _composicion(), desbloquear_subreceta_view(), csrf_exempt, Abrir una subreceta bloqueada con su código (ver subrecetas_bloqueadas.py)., POST {id, codigo}: devuelve la receta si el código es correcto. No deja nada…, _sin_guardar()
+
+### Community 333 - "CierresTurnoPage.test.jsx"
+Cohesion: 0.50
+Nodes (4): armarApi(), cambioPosterior, cierre, lineaCerrada()
 
 ### Community 334 - "MoneyInput.jsx"
 Cohesion: 0.57
 Nodes (4): formatearVisual(), MoneyInput(), parseMonto(), textoDeEdicion()
 
-### Community 335 - "generar_pdf_inventario_movimientos"
-Cohesion: 0.53
-Nodes (5): _cantidad(), _con_signo(), generar_pdf_inventario_movimientos(), PDF de los movimientos del inventario (ingredientes y utensilios): primero el…, resumen: dicts de inventario_movimientos_views.resumen_por_articulo. detalle:…
+### Community 335 - "formatear_numero"
+Cohesion: 0.11
+Nodes (31): generar_pdf_acta_cierre_turno(), _monto_principal(), _observaciones(), Acta del cierre de turno de una cajera (o de quien cobre): quien cerro, de…, En la moneda de la cuenta: lo que se compara contra el banco (Bs en pago movil,…, _secciones(), _total_del_grupo(), _construir_tabla() (+23 more)
+
+### Community 337 - "estadoChipStyle"
+Cohesion: 0.50
+Nodes (4): colorEstado(), esEstadoSaldado(), estadoChipStyle(), filaStyle()
 
 ### Community 338 - "graphify reference: query, path, explain"
 Cohesion: 0.33
@@ -1231,10 +1238,6 @@ Nodes (5): mal(), nota(), ok(), paso(), instalar_pruebas.sh script
 Cohesion: 0.40
 Nodes (3): Meta, Formulario del superusuario: marcar "bloqueada" y poner (o cambiar) el código.…, VGPreparacionFormulario
 
-### Community 342 - "modificaciones_de_lineas"
-Cohesion: 0.40
-Nodes (5): datos_del_acta(), _mismo_monto(), modificaciones_de_lineas(), Que cambio DESPUES del cierre en las transacciones de estas lineas: {linea.id:…, Todo lo que necesitan el ticket termico y el PDF del acta, ya agrupado por…
-
 ### Community 346 - "0073_delivery_zonas_y_cargo_en_pedido.py"
 Cohesion: 0.50
 Nodes (3): crear_zonas_iniciales(), Migration, Las tres zonas de siempre (Cerca / Media / Lejos), INACTIVAS y con tarifa 0: el…
@@ -1242,10 +1245,6 @@ Nodes (3): crear_zonas_iniciales(), Migration, Las tres zonas de siempre (Cerca 
 ### Community 347 - "0086_fecha_real_abonos_y_correcciones.py"
 Cohesion: 0.50
 Nodes (3): Migration, Los datos de antes quedan con la fecha que los reportes ya les asignaban: -…, rellenar_fechas_reales()
-
-### Community 348 - "send_whatsapp_new_order_alert"
-Cohesion: 0.83
-Nodes (3): _build_order_message(), _is_enabled(), send_whatsapp_new_order_alert()
 
 ### Community 349 - "graphify reference: add a URL and watch a folder"
 Cohesion: 0.50
@@ -1259,25 +1258,37 @@ Nodes (3): For git commit hook, For native CLAUDE.md integration, graphify refer
 Cohesion: 0.50
 Nodes (3): For --cluster-only, For --update (incremental re-extraction), graphify reference: incremental update and cluster-only
 
+### Community 385 - "Pagination.jsx"
+Cohesion: 0.38
+Nodes (6): controlsStyle, labelStyle, navButtonStyle(), pageIndicatorStyle, Pagination(), wrapStyle()
+
+### Community 387 - "CierreTurnoError"
+Cohesion: 0.18
+Nodes (9): activar_cierre_turno(), actualizar_umbral_tardio(), CierreTurnoError, _exigir_admin(), Exception, Cambia las horas a partir de las cuales un cierre propio se marca como tardio., Regla de negocio incumplida al cerrar un turno; el mensaje es apto para mostrar…, Activa el cierre de turno: desde el inicio de `fecha` (hoy por defecto) las… (+1 more)
+
+### Community 391 - "OpcionesProductoModal"
+Cohesion: 0.67
+Nodes (3): calcularRaciones(), opcionButtonStyle(), OpcionesProductoModal()
+
 ## Knowledge Gaps
-- **2434 isolated node(s):** `Migration`, `Meta`, `Meta`, `VGRecetaProductoSeccion`, `VGRecetaPreparacionSeccion` (+2429 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 3652 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **164 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **2437 isolated node(s):** `Migration`, `Meta`, `Meta`, `VGRecetaProductoSeccion`, `VGRecetaPreparacionSeccion` (+2432 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 3662 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **165 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `useToast()` connect `useToast` to `NewOrderPage.jsx`, `CheckoutPage.jsx`, `EditOrderPage.jsx`, `AnalystGastosPage.jsx`, `AnalystProductCategoriesPage.jsx`, `AnalystStockMinimoPage.jsx`, `AnalystEditRecipePage.jsx`, `AnalystInventarioGeneralPage.jsx`, `AnalystEditProductPage.jsx`, `AnalystNewRecipePage.jsx`, `AnalystServiciosAdicionalesPage.jsx`, `AnalystInventoryCategoriesPage.jsx`, `AnalystZonasDeliveryPage.jsx`, `AnalystNewProductPage.jsx`, `AnalystPreparationsPage.jsx`, `CheckoutPage`, `AnalystIngredientsImportPage.jsx`, `AnalystComprasBorradorPage.jsx`, `AnalystPromotionsPage.jsx`, `AnalystMesasPage.jsx`, `AnalystUsersPage.jsx`, `PedidoConfirmacionPage.jsx`, `ReporteDisponibilidadCuentasPage.jsx`, `AnalystAjusteInventarioHojaPage.jsx`, `AnalystEditPreparationPage.jsx`, `AnalystIngredientsPage.jsx`, `AnalystBulkPromotionPage.jsx`, `AnalystChefRecommendationsPage.jsx`, `AnalystNewPreparationPage.jsx`, `ConciliacionMovimientosPage`, `AnalystProductsPage.jsx`, `AnalystRecipesPage.jsx`, `AnalystIngredientsBulkCreatePage.jsx`, `AnalystNewPromotionPage.jsx`, `AnalystNewChefRecommendationPage.jsx`, `UnsavedChangesModal.jsx`, `AnalystEditIngredientPage.jsx`, `AnalystIngredientsReportPage.jsx`, `AnalystPreparationsReportPage.jsx`, `AnalystNewIngredientPage.jsx`, `AnalystPaymentMethodsPage.jsx`, `AnalystEditMesaPage.jsx`, `AnalystEditUserPage.jsx`, `AnalystIngredientsCreateReportPage.jsx`, `AnalystNewUserPage.jsx`, `AnalystNewMesaPage.jsx`, `ComidaEmpleadosPage.jsx`, `Toast.jsx`, `ReporteGastosPage.jsx`, `ConciliacionMovimientosPage.jsx`, `AnalystActivosPage.jsx`, `AnalystEditProductPage`, `AnalystNewProductPage`, `CierresTurnoPage.jsx`, `CierreTurnoPage.jsx`, `CasheaPage.jsx`, `AnalystMermaConfigPage.jsx`, `LotesPOSPage.jsx`, `AnalystCorreccionesFechaPage.jsx`, `AnalystInventarioMovimientosPage.jsx`, `CierreCajaPage.jsx`, `AnalystActivoCategoriesPage.jsx`?**
-  _High betweenness centrality (0.019) - this node is a cross-community bridge._
-- **Why does `Toast()` connect `Toast.jsx` to `NewOrderPage.jsx`, `CheckoutPage.jsx`, `EditOrderPage.jsx`, `AnalystGastosPage.jsx`, `AnalystProductCategoriesPage.jsx`, `AnalystStockMinimoPage.jsx`, `AnalystEditRecipePage.jsx`, `AnalystInventarioGeneralPage.jsx`, `AnalystEditProductPage.jsx`, `AnalystNewRecipePage.jsx`, `AnalystServiciosAdicionalesPage.jsx`, `AnalystInventoryCategoriesPage.jsx`, `AnalystZonasDeliveryPage.jsx`, `AnalystNewProductPage.jsx`, `AnalystPreparationsPage.jsx`, `AnalystIngredientsImportPage.jsx`, `AnalystComprasBorradorPage.jsx`, `AnalystPromotionsPage.jsx`, `AnalystMesasPage.jsx`, `AnalystUsersPage.jsx`, `PedidoConfirmacionPage.jsx`, `ReporteDisponibilidadCuentasPage.jsx`, `AnalystAjusteInventarioHojaPage.jsx`, `AnalystEditPreparationPage.jsx`, `AnalystIngredientsPage.jsx`, `AnalystBulkPromotionPage.jsx`, `AnalystChefRecommendationsPage.jsx`, `AnalystNewPreparationPage.jsx`, `AnalystProductsPage.jsx`, `AnalystRecipesPage.jsx`, `AnalystIngredientsBulkCreatePage.jsx`, `AnalystNewPromotionPage.jsx`, `AnalystNewChefRecommendationPage.jsx`, `UnsavedChangesModal.jsx`, `AnalystEditIngredientPage.jsx`, `AnalystIngredientsReportPage.jsx`, `AnalystPreparationsReportPage.jsx`, `AnalystNewIngredientPage.jsx`, `AnalystPaymentMethodsPage.jsx`, `AnalystEditMesaPage.jsx`, `AnalystEditUserPage.jsx`, `AnalystIngredientsCreateReportPage.jsx`, `AnalystNewUserPage.jsx`, `AnalystNewMesaPage.jsx`, `useToast`, `ComidaEmpleadosPage.jsx`, `ReporteGastosPage.jsx`, `ConciliacionMovimientosPage.jsx`, `AnalystActivosPage.jsx`, `CierresTurnoPage.jsx`, `CierreTurnoPage.jsx`, `CasheaPage.jsx`, `AnalystMermaConfigPage.jsx`, `LotesPOSPage.jsx`, `AnalystCorreccionesFechaPage.jsx`, `AnalystInventarioMovimientosPage.jsx`, `CierreCajaPage.jsx`, `AnalystActivoCategoriesPage.jsx`?**
+- **Why does `useToast()` connect `useToast` to `NewOrderPage.jsx`, `CheckoutPage.jsx`, `EditOrderPage.jsx`, `FiltroFechas.jsx`, `AnalystProductCategoriesPage.jsx`, `AnalystEditRecipePage.jsx`, `AnalystInventarioGeneralPage.jsx`, `AnalystEditProductPage.jsx`, `AnalystNewRecipePage.jsx`, `AnalystServiciosAdicionalesPage.jsx`, `AnalystZonasDeliveryPage.jsx`, `AnalystNewProductPage.jsx`, `AnalystPreparationsPage.jsx`, `EditOrderPage`, `AnalystIngredientsImportPage.jsx`, `AnalystComprasBorradorPage.jsx`, `AnalystPromotionsPage.jsx`, `AnalystMesasPage.jsx`, `AnalystUsersPage.jsx`, `ConciliacionMovimientosPage`, `PedidoConfirmacionPage.jsx`, `ReporteDisponibilidadCuentasPage.jsx`, `AnalystAjusteInventarioHojaPage.jsx`, `AnalystEditPreparationPage.jsx`, `AnalystIngredientsPage.jsx`, `AnalystBulkPromotionPage.jsx`, `AnalystChefRecommendationsPage.jsx`, `AnalystNewPreparationPage.jsx`, `AnalystProductsPage.jsx`, `AnalystRecipesPage.jsx`, `AnalystIngredientsBulkCreatePage.jsx`, `AnalystNewPromotionPage.jsx`, `AnalystNewChefRecommendationPage.jsx`, `useUnsavedChangesGuard`, `AnalystIngredientsReportPage.jsx`, `AnalystPreparationsReportPage.jsx`, `AnalystNewIngredientPage.jsx`, `AnalystPaymentMethodsPage.jsx`, `AnalystEditUserPage.jsx`, `AnalystIngredientsCreateReportPage.jsx`, `AnalystNewUserPage.jsx`, `NewOrderPage`, `AnalystNewMesaPage.jsx`, `ComidaEmpleadosPage.jsx`, `Toast.jsx`, `ReporteGastosPage.jsx`, `ConciliacionMovimientosPage.jsx`, `AnalystActivosPage.jsx`, `AnalystEditProductPage`, `AnalystNewProductPage`, `CierresTurnoPage.jsx`, `CierreTurnoPage.jsx`, `CasheaPage.jsx`, `AnalystMermaConfigPage.jsx`, `LotesPOSPage.jsx`, `AnalystCorreccionesFechaPage.jsx`, `AnalystInventarioMovimientosPage.jsx`, `CierreCajaPage.jsx`, `AnalystActivoCategoriesPage.jsx`?**
+  _High betweenness centrality (0.022) - this node is a cross-community bridge._
+- **Why does `_auth_response()` connect `_auth_response` to `api_views.py`, `inventario_movimientos_views.py`, `contabilidad_views.py`, `correcciones_fecha_views.py`, `activos_views.py`, `_fecha_local`, `reportes_pdf_views.py`, `categorias_productos_views.py`, `devoluciones_views.py`, `gastos_views.py`, `sevens/conciliacion_bancaria.py`, `stock_minimo_views.py`, `subrecetas_bloqueadas_views.py`, `auth_helpers.py`, `conciliacion_bancaria_views.py`, `cierre_turno_views.py`, `ajustes_inventario_views.py`, `comida_empleados_views.py`, `servicios_adicionales_views.py`, `compras_anulacion.py`, `compras_views.py`?**
   _High betweenness centrality (0.013) - this node is a cross-community bridge._
-- **Why does `_auth_response()` connect `_auth_response` to `api_views.py`, `inventario_movimientos_views.py`, `contabilidad_views.py`, `correcciones_fecha_views.py`, `delivery_views.py`, `activos_views.py`, `merma_ingredientes_views.py`, `categorias_productos_views.py`, `devoluciones_views.py`, `gastos_views.py`, `stock_minimo_views.py`, `sevens/conciliacion_bancaria.py`, `subrecetas_bloqueadas_views.py`, `_fecha_local`, `conciliacion_bancaria_views.py`, `cierre_turno_views.py`, `ajustes_inventario_views.py`, `comida_empleados_views.py`, `servicios_adicionales_views.py`, `alertas_costos_views.py`?**
-  _High betweenness centrality (0.011) - this node is a cross-community bridge._
+- **Why does `Toast()` connect `Toast.jsx` to `NewOrderPage.jsx`, `CheckoutPage.jsx`, `EditOrderPage.jsx`, `FiltroFechas.jsx`, `AnalystProductCategoriesPage.jsx`, `AnalystEditRecipePage.jsx`, `AnalystInventarioGeneralPage.jsx`, `AnalystEditProductPage.jsx`, `AnalystNewRecipePage.jsx`, `AnalystServiciosAdicionalesPage.jsx`, `AnalystZonasDeliveryPage.jsx`, `AnalystNewProductPage.jsx`, `AnalystPreparationsPage.jsx`, `AnalystIngredientsImportPage.jsx`, `AnalystComprasBorradorPage.jsx`, `AnalystPromotionsPage.jsx`, `AnalystMesasPage.jsx`, `AnalystUsersPage.jsx`, `PedidoConfirmacionPage.jsx`, `ReporteDisponibilidadCuentasPage.jsx`, `AnalystAjusteInventarioHojaPage.jsx`, `AnalystEditPreparationPage.jsx`, `AnalystIngredientsPage.jsx`, `AnalystBulkPromotionPage.jsx`, `AnalystChefRecommendationsPage.jsx`, `AnalystNewPreparationPage.jsx`, `AnalystProductsPage.jsx`, `AnalystRecipesPage.jsx`, `AnalystIngredientsBulkCreatePage.jsx`, `AnalystNewPromotionPage.jsx`, `AnalystNewChefRecommendationPage.jsx`, `useUnsavedChangesGuard`, `AnalystIngredientsReportPage.jsx`, `AnalystPreparationsReportPage.jsx`, `AnalystNewIngredientPage.jsx`, `AnalystPaymentMethodsPage.jsx`, `AnalystEditUserPage.jsx`, `AnalystIngredientsCreateReportPage.jsx`, `AnalystNewUserPage.jsx`, `AnalystNewMesaPage.jsx`, `useToast`, `ComidaEmpleadosPage.jsx`, `ReporteGastosPage.jsx`, `ConciliacionMovimientosPage.jsx`, `AnalystActivosPage.jsx`, `CierresTurnoPage.jsx`, `CierreTurnoPage.jsx`, `CasheaPage.jsx`, `AnalystMermaConfigPage.jsx`, `LotesPOSPage.jsx`, `AnalystCorreccionesFechaPage.jsx`, `AnalystInventarioMovimientosPage.jsx`, `CierreCajaPage.jsx`, `AnalystActivoCategoriesPage.jsx`?**
+  _High betweenness centrality (0.012) - this node is a cross-community bridge._
 - **What connects `Migration`, `Meta`, `Meta` to the rest of the system?**
-  _2434 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _2437 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `api_views.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.02025277115922511 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.027610282450015868 - nodes in this community are weakly interconnected._
 - **Should `NewOrderPage.jsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.018246272547179646 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.01922731356693621 - nodes in this community are weakly interconnected._
 - **Should `CheckoutPage.jsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.028985507246376812 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.02612942612942613 - nodes in this community are weakly interconnected._

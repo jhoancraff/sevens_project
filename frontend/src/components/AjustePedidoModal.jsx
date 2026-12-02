@@ -8,10 +8,11 @@ import useMobileBackHandler from '../hooks/useMobileBackHandler';
 // advertencia clara y un motivo obligatorio, que queda guardado para
 // auditoria (ver VGAjustePedido en sevens/models/restaurant.py).
 function AjustePedidoModal({
-  modo, // 'eliminar' | 'mover'
+  modo,
   item, // { id, nombre, cantidad, esPorPeso }
   mesasCatalogo = [],
   mesaActualId,
+  pedidosDestino = [],
   busy = false,
   error = '',
   requiereUsuario = false,
@@ -25,16 +26,19 @@ function AjustePedidoModal({
   const [cantidad, setCantidad] = useState(1);
   const [mesaDestinoId, setMesaDestinoId] = useState('');
   const [usuarioId, setUsuarioId] = useState('');
+  const [pedidoDestinoId, setPedidoDestinoId] = useState('');
 
   const puedeElegirCantidad = modo === 'eliminar' && !item.esPorPeso && item.cantidad > 1;
   const puedeConfirmar = motivo.trim().length > 0
-    && (modo === 'eliminar' || mesaDestinoId !== '')
+    && (modo === 'eliminar' || (modo === 'pedido' ? pedidoDestinoId !== '' : mesaDestinoId !== ''))
     && (!requiereUsuario || usuarioId !== '');
 
   const handleConfirmar = () => {
     if (!puedeConfirmar || busy) return;
     if (modo === 'eliminar') {
       onConfirmarEliminar({ motivo: motivo.trim(), cantidad: puedeElegirCantidad ? cantidad : item.cantidad });
+    } else if (modo === 'pedido') {
+      onConfirmarMover({ motivo: motivo.trim(), pedidoDestinoId: Number(pedidoDestinoId) });
     } else {
       onConfirmarMover({
         motivo: motivo.trim(),
@@ -48,7 +52,7 @@ function AjustePedidoModal({
     <div style={modalBackdropStyle} onClick={busy ? undefined : onClose}>
       <div style={modalCardStyle} onClick={(event) => event.stopPropagation()}>
         <div style={modalTitleStyle}>
-          {modo === 'eliminar' ? 'Quitar item' : 'Mover item a otra mesa'}
+          {modo === 'eliminar' ? 'Quitar item' : modo === 'pedido' ? 'Mover a otro pedido' : 'Mover item a otra mesa'}
         </div>
 
         <p style={modalDescStyle}>
@@ -57,6 +61,8 @@ function AjustePedidoModal({
               Vas a quitar {item.esPorPeso ? '' : `${item.cantidad}x `}<strong>{item.nombre}</strong> de este pedido.
               Esta acción no se puede deshacer.
             </>
+          ) : modo === 'pedido' ? (
+            <>Selecciona quién debe pagar <strong>{item.nombre}</strong> en esta mesa.</>
           ) : (
             <>
               Vas a mover <strong>{item.cantidad}x {item.nombre}</strong> a otra mesa.
@@ -103,6 +109,19 @@ function AjustePedidoModal({
           </label>
         ) : null}
 
+        {modo === 'pedido' ? (
+          <label style={fieldLabelStyle}>
+            Pedido destino
+            <select value={pedidoDestinoId} onChange={(event) => setPedidoDestinoId(event.target.value)}
+              style={selectStyle} className="admin-dark-select">
+              <option value="">Seleccionar pedido</option>
+              {pedidosDestino.map((cuenta) => (
+                <option key={cuenta.id} value={cuenta.id}>{cuenta.label}</option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+
         {modo === 'mover' && requiereUsuario ? (
           <>
             <p style={infoNoteStyle}>
@@ -131,8 +150,9 @@ function AjustePedidoModal({
             value={motivo}
             onChange={(event) => setMotivo(event.target.value)}
             style={textareaStyle}
-            placeholder={modo === 'eliminar' ? 'Ej: El cliente ya no quiere una de las dos.' : 'Ej: Se cargó a la mesa equivocada.'}
+            placeholder={modo === 'eliminar' ? 'Ej: El cliente ya no quiere una de las dos.' : 'Ej: Se cargó al cliente equivocado.'}
             rows={3}
+            maxLength={255}
             autoFocus
           />
         </label>

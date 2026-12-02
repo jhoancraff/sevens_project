@@ -1310,7 +1310,7 @@ class VGPedido(VGAuditoria):
     cliente = models.ForeignKey(VGCliente, on_delete=models.SET_NULL, null=True, blank=True, related_name="pedidos")
     grupo_pedido = models.ForeignKey(
         "self", on_delete=models.SET_NULL, null=True, blank=True, related_name="rondas",
-        help_text="Ancla las rondas de un mismo delivery/para llevar al pedido original, para que Caja las cobre juntas sin depender de que coincida el cliente (nombre/cédula). Vacío = este pedido es su propia ancla (pedido.id).",
+        help_text="Vincula las rondas de delivery o para llevar al pedido original.",
     )
     nota_credito_origen = models.ForeignKey(
         "sevens.VGNotaCredito", on_delete=models.SET_NULL, null=True, blank=True, related_name="pedidos_reabiertos",
@@ -1382,6 +1382,18 @@ class VGPedidoServicio(models.Model):
         return f"{self.cantidad}x {self.nombre} — Pedido #{self.pedido_id}"
 
 
+class VGEnvioPedido(VGAuditoria):
+    pedido = models.ForeignKey(VGPedido, on_delete=models.CASCADE, related_name="envios_adicionales")
+    solicitud = models.UUIDField()
+    notas = models.TextField(blank=True)
+
+    class Meta:
+        db_table = "vg_envios_pedido"
+        constraints = [
+            models.UniqueConstraint(fields=["pedido", "solicitud"], name="vg_envio_pedido_solicitud_unica"),
+        ]
+
+
 class VGDetallePedido(models.Model):
     ESTADOS = [
         ("pendiente", "Pendiente"),
@@ -1390,6 +1402,7 @@ class VGDetallePedido(models.Model):
         ("entregado", "Entregado"),
     ]
     pedido = models.ForeignKey(VGPedido, on_delete=models.CASCADE, related_name="detalles")
+    envio = models.ForeignKey(VGEnvioPedido, on_delete=models.SET_NULL, null=True, blank=True, related_name="detalles")
     producto = models.ForeignKey(VGProducto, on_delete=models.PROTECT, related_name="detalles_pedido")
     cantidad = models.PositiveSmallIntegerField(default=1)
     precio_unitario = models.DecimalField(
@@ -1450,6 +1463,7 @@ class VGAjustePedido(VGAuditoria):
         ("eliminacion", "Item eliminado"),
         ("reduccion", "Cantidad reducida"),
         ("movido", "Movido a otra mesa"),
+        ("cambio_cuenta", "Movido a otra cuenta"),
     ]
     pedido = models.ForeignKey(
         VGPedido, on_delete=models.SET_NULL, null=True, blank=True, related_name="ajustes",
@@ -1459,6 +1473,8 @@ class VGAjustePedido(VGAuditoria):
     cantidad_ajustada = models.PositiveSmallIntegerField()
     mesa_origen = models.PositiveIntegerField(null=True, blank=True)
     mesa_destino = models.PositiveIntegerField(null=True, blank=True)
+    cuenta_origen = models.PositiveBigIntegerField(null=True, blank=True)
+    cuenta_destino = models.PositiveBigIntegerField(null=True, blank=True)
     motivo = models.CharField(max_length=255)
 
     class Meta:

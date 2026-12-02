@@ -120,9 +120,9 @@
     "semantic_hash": ""
   },
   "backend/sevens/api_views.py": {
-    "mtime": 1796049758.1325665,
-    "seen": 1796050068.6822891,
-    "ast_hash": "a5946df211e9ae6be71aff953102a173",
+    "mtime": 1796171820.1366205,
+    "seen": 1796172083.355829,
+    "ast_hash": "8b7aef0c0da9edc28719bc0d26870c88",
     "semantic_hash": ""
   },
   "backend/sevens/apps.py": {
@@ -156,9 +156,9 @@
     "semantic_hash": ""
   },
   "backend/sevens/facturacion_views.py": {
-    "mtime": 1795207345.7860053,
-    "seen": 1796050068.6823292,
-    "ast_hash": "d13d5e945980e07f3ae9e834857d7f65",
+    "mtime": 1796170866.2642946,
+    "seen": 1796172083.3559508,
+    "ast_hash": "ba0a3702ec94e94120b144a0b9c8fb81",
     "semantic_hash": ""
   },
   "backend/sevens/gastos_views.py": {
@@ -174,9 +174,9 @@
     "semantic_hash": ""
   },
   "backend/sevens/impresion_termica.py": {
-    "mtime": 1795535539.0985918,
-    "seen": 1796050068.682338,
-    "ast_hash": "fe96221ad00d2590bb00824bee79527f",
+    "mtime": 1796170866.4088204,
+    "seen": 1796172083.3559716,
+    "ast_hash": "5eb688df2041b9cbe825041872e9b92b",
     "semantic_hash": ""
   },
   "backend/sevens/ingredientes_excel.py": {
@@ -660,9 +660,9 @@
     "semantic_hash": ""
   },
   "backend/sevens/models/restaurant.py": {
-    "mtime": 1795632755.9214933,
-    "seen": 1796050068.6830971,
-    "ast_hash": "fc9b28376c7f844947071c44373a2bf1",
+    "mtime": 1796170673.4553256,
+    "seen": 1796172083.3564944,
+    "ast_hash": "0587d9b237495887d9987edc41209e40",
     "semantic_hash": ""
   },
   "backend/sevens/notifications.py": {
@@ -738,9 +738,9 @@
     "semantic_hash": ""
   },
   "frontend/src/components/AjustePedidoModal.jsx": {
-    "mtime": 1791833717.0236466,
-    "seen": 1796050068.6835454,
-    "ast_hash": "a82807740d50656c36cda3fdaed3c3e2",
+    "mtime": 1796171035.8131385,
+    "seen": 1796172083.3567524,
+    "ast_hash": "7d9d800558d0fa76da5cbe7c4e8df3bf",
     "semantic_hash": ""
   },
   "frontend/src/components/AnalysPrintersPage.jsx": {
@@ -804,9 +804,9 @@
     "semantic_hash": ""
   },
   "frontend/src/components/AnalystEditProductPage.jsx": {
-    "mtime": 1795643503.154702,
-    "seen": 1796050068.6836,
-    "ast_hash": "3a16068dfd45f054495e926fe85b1845",
+    "mtime": 1796137070.793427,
+    "seen": 1796137200.2055128,
+    "ast_hash": "c2a6a05738b50a6428064297dcd0bdbb",
     "semantic_hash": ""
   },
   "frontend/src/components/AnalystEditRecipePage.jsx": {
@@ -906,9 +906,9 @@
     "semantic_hash": ""
   },
   "frontend/src/components/AnalystNewProductPage.jsx": {
-    "mtime": 1795643503.1442316,
-    "seen": 1796050068.683672,
-    "ast_hash": "a3be00dbe7b6b59a728bf23eb0e163ba",
+    "mtime": 1796137070.9030845,
+    "seen": 1796137200.2055566,
+    "ast_hash": "9816f170cf420eb557eae920f42ae8b0",
     "semantic_hash": ""
   },
   "frontend/src/components/AnalystNewPromotionPage.jsx": {
@@ -990,9 +990,9 @@
     "semantic_hash": ""
   },
   "frontend/src/components/CheckoutPage.jsx": {
-    "mtime": 1794065394.830542,
-    "seen": 1796050068.6839123,
-    "ast_hash": "3ff7a2472173933320cc810d376e833e",
+    "mtime": 1796171820.7528687,
+    "seen": 1796172083.3570611,
+    "ast_hash": "cbc29437d7189c5550aa0bb7977eca9d",
     "semantic_hash": ""
   },
   "frontend/src/components/ChefRecommendationsPage.jsx": {
@@ -1062,15 +1062,15 @@
     "semantic_hash": ""
   },
   "frontend/src/components/MesasAtendidasPage.jsx": {
-    "mtime": 1792261729.5098336,
-    "seen": 1796050068.6840746,
-    "ast_hash": "d78bf759c18f003a2b9e2d5fe30848b1",
+    "mtime": 1796171682.9075642,
+    "seen": 1796172083.3669057,
+    "ast_hash": "da47f3f36eab6b96bdbd7f84427b08eb",
     "semantic_hash": ""
   },
   "frontend/src/components/NewOrderPage.jsx": {
-    "mtime": 1796049775.7004995,
-    "seen": 1796050068.6840873,
-    "ast_hash": "dc9e2bfba647cd19dc4d0e6d64697b50",
+    "mtime": 1796171820.330753,
+    "seen": 1796172083.3669143,
+    "ast_hash": "661b717aea3037466ace7816cd873b37",
     "semantic_hash": ""
   },
   "frontend/src/components/NotasEntregaHistorialPage.jsx": {
@@ -1176,9 +1176,9 @@
     "semantic_hash": ""
   },
   "frontend/src/components/WelcomeScreen.jsx": {
-    "mtime": 1796130627.3832972,
-    "seen": 1796130759.5968506,
-    "ast_hash": "aadf450aed6d78d0aa33eb55364968f9",
+    "mtime": 1796171820.5480237,
+    "seen": 1796172083.3670235,
+    "ast_hash": "bb896034d65ee4ec2d69e230d9f830fd",
     "semantic_hash": ""
   },
   "frontend/src/components/__tests__/ComprobantePagoPage.test.jsx": {
@@ -1434,9 +1434,9 @@
     "semantic_hash": ""
   },
   "backend/sevens/comanda_grafica.py": {
-    "mtime": 1794854937.126609,
-    "seen": 1796050068.6823063,
-    "ast_hash": "01219f51e8e8250e68454fb3fd5c146b",
+    "mtime": 1796170866.4453416,
+    "seen": 1796172083.3558807,
+    "ast_hash": "77624ae8c69ed2b139657e6a1daf3911",
     "semantic_hash": ""
   },
   "backend/sevens/comida_empleados_views.py": {
@@ -1476,9 +1476,9 @@
     "semantic_hash": ""
   },
   "backend/sevens/cuenta_cliente.py": {
-    "mtime": 1794065185.53881,
-    "seen": 1796050068.6823225,
-    "ast_hash": "a79de1f79b491564a511e36eb114bf1d",
+    "mtime": 1796171660.9309275,
+    "seen": 1796172083.355934,
+    "ast_hash": "3d0c5378ecdb64e146029ed89ef41de9",
     "semantic_hash": ""
   },
   "backend/sevens/delivery.py": {
@@ -1872,9 +1872,9 @@
     "semantic_hash": ""
   },
   "backend/sevens/test_comanda_porciones.py": {
-    "mtime": 1795535548.6167817,
-    "seen": 1796050068.6834736,
-    "ast_hash": "2ca265ae191a7f51d4c0e626beb151df",
+    "mtime": 1796137070.9647598,
+    "seen": 1796137200.2054365,
+    "ast_hash": "0669e14a0b8e8af5c281fcdb4022b922",
     "semantic_hash": ""
   },
   "backend/sevens/test_conciliacion_bnc.py": {
@@ -2106,9 +2106,9 @@
     "semantic_hash": ""
   },
   "frontend/src/components/ImpresionFallidaModal.jsx": {
-    "mtime": 1792261729.5076804,
-    "seen": 1796050068.6840432,
-    "ast_hash": "79866e1cd33840f86c9390fa4cf85591",
+    "mtime": 1796170969.777594,
+    "seen": 1796172083.3668745,
+    "ast_hash": "a4209939a23ae416f4f1075546650e7b",
     "semantic_hash": ""
   },
   "frontend/src/components/IngresoNoFacturadoModal.jsx": {
@@ -2142,9 +2142,9 @@
     "semantic_hash": ""
   },
   "frontend/src/components/RacionesPorTamanoModal.jsx": {
-    "mtime": 1791833717.190173,
-    "seen": 1796050068.6841192,
-    "ast_hash": "ebc9debef31300ffcbee922731c07019",
+    "mtime": 1796137035.0967474,
+    "seen": 1796137200.2056627,
+    "ast_hash": "786f55f9edefad2eb8448c9cf39c8230",
     "semantic_hash": ""
   },
   "frontend/src/components/ReporteFlujoBancoPage.jsx": {
@@ -2214,9 +2214,9 @@
     "semantic_hash": ""
   },
   "frontend/src/components/__tests__/CheckoutPage.test.jsx": {
-    "mtime": 1794065499.1146286,
-    "seen": 1796050068.68441,
-    "ast_hash": "216e81a194b08bbe44017c74ea978ff4",
+    "mtime": 1796171751.2266707,
+    "seen": 1796172083.3670478,
+    "ast_hash": "4e63df26b2279d28fa77ef4d85e4ac8c",
     "semantic_hash": ""
   },
   "frontend/src/components/__tests__/CierreCajaPage.test.jsx": {
@@ -2415,6 +2415,30 @@
     "mtime": 1791895456.9588225,
     "seen": 1796050068.68466,
     "ast_hash": "a35951104c79640160828636ed6b084b",
+    "semantic_hash": ""
+  },
+  "backend/sevens/migrations/0092_unidad_porcion_guarnicion.py": {
+    "mtime": 1796137039.9958029,
+    "seen": 1796137200.205345,
+    "ast_hash": "7f18596dae4c492907072f0a0c3094d7",
+    "semantic_hash": ""
+  },
+  "backend/sevens/migrations/0093_rondas_cuentas_salon.py": {
+    "mtime": 1796170874.8796623,
+    "seen": 1796172083.3564692,
+    "ast_hash": "1a5e6fe0dd341128391e6962d8f1477b",
+    "semantic_hash": ""
+  },
+  "backend/sevens/test_cuentas_salon.py": {
+    "mtime": 1796171750.101153,
+    "seen": 1796172083.356666,
+    "ast_hash": "4f4415ffd035207f9ffa940cf1a5a8ff",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/__tests__/MesasAtendidasPage.test.jsx": {
+    "mtime": 1796171584.420052,
+    "seen": 1796172083.3670776,
+    "ast_hash": "e4d1e9b9235746df231e681a594a6e44",
     "semantic_hash": ""
   }
 }

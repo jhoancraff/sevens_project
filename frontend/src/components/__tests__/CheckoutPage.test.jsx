@@ -52,6 +52,37 @@ async function elegirMesaYPedido() {
   fireEvent.click(await screen.findByLabelText(/Pedido #11/));
 }
 
+it('permite mover el único producto al pedido elegido de la misma mesa', async () => {
+  const mover = vi.fn();
+  const origen = { ...pedido, items: [{ id: 40, producto: 'Jugo', cantidad: 1, precio_unitario: '3.00' }] };
+  const destino = { ...pedido, id: 12, grupo_id: 12, cliente: 'Luis' };
+  const otraMesa = { ...pedido, id: 13, grupo_id: 13, mesa: 8, mesa_id: 8, cliente: 'María' };
+  vi.stubGlobal('fetch', vi.fn(async (url, options) => ({
+    ok: true,
+    json: async () => {
+      const ruta = String(url);
+      if (ruta.endsWith('/mover/')) mover(JSON.parse(options.body));
+      return {
+        ok: true, pedidos: [origen, destino, otraMesa],
+        meseros: [], prefacturas_tasa_vigente: [],
+      };
+    },
+  })));
+  try {
+    render(<CheckoutPage canGestionarItems />);
+    fireEvent.click(await screen.findByRole('button', { name: /Mesa 3/ }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Detalle' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Mover a otro pedido' }));
+    expect(screen.queryByRole('option', { name: /María/ })).toBeNull();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Pedido destino' }), { target: { value: '12' } });
+    fireEvent.change(screen.getByRole('textbox', { name: /Motivo/ }), { target: { value: 'El jugo era de Luis' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
+    await waitFor(() => expect(mover).toHaveBeenCalledWith({ pedido_destino_id: 12, motivo: 'El jugo era de Luis' }));
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 describe('CheckoutPage · cuenta del cliente que ya no coincide con el pedido', () => {
   afterEach(() => {
     vi.restoreAllMocks();
