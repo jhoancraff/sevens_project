@@ -750,14 +750,28 @@ def _build_cierre_lote_pos_bytes(lote, es_reimpresion=False):
     registro el sistema contra el cierre de lote que imprime el punto fisico. Los
     montos en Bs usan la tasa congelada de cada cobro (nunca la de hoy).
     """
-    from .lotes_pos import _tasa_de_pago  # import tardio: evita ciclos entre modulos
+    from .lotes_pos import _tasa_de_pago, monto_bs_ingreso_extra
 
     datos_fiscales = VGDatosFiscalesEmisor.objects.first()
-    pagos = list(
+    pagos = (
         lote.pagos.filter(estado='completado')
         .select_related('nota_entrega__cliente', 'factura', 'creado_por')
         .order_by('fecha_pago')
     )
+    filas = []
+    for pago in pagos:
+        tasa = _tasa_de_pago(pago)
+        monto_bs = (pago.monto * tasa).quantize(Decimal('0.01')) if tasa else None
+        detalle = _cliente_pago_corto(pago)
+        referencia = pago.referencia if pago.referencia and not pago.referencia.startswith('ABONO-') else ''
+        if referencia:
+            detalle = f'{detalle[:14]} Ref:{referencia[:12]}'.strip()
+        filas.append((pago.fecha_pago, _origen_pago_corto(pago), pago.monto, monto_bs, detalle))
+    for ingreso in lote.ingresos_extra.all():
+        filas.append((
+            ingreso.fecha_creacion, ingreso.get_tipo_display(), ingreso.monto,
+            monto_bs_ingreso_extra(ingreso), ingreso.descripcion,
+        ))
     titulo = 'CIERRE DE LOTE POS'
     if lote.estado == 'abierto':
         titulo = 'LOTE POS ABIERTO (PARCIAL)'
@@ -786,26 +800,20 @@ def _build_cierre_lote_pos_bytes(lote, es_reimpresion=False):
             out += _text(f'Por: {lote.cerrado_por.get_full_name() or lote.cerrado_por.username}') + FEED
     out += _text('-' * LINE_WIDTH) + FEED
     out += BOLD_ON
-    out += _text(f'COBROS DEL LOTE ({len(pagos)})') + FEED
+    out += _text(f'COBROS DEL LOTE ({len(filas)})') + FEED
     out += BOLD_OFF
     out += _text('Compara con el cierre del punto') + FEED
     out += _text('-' * LINE_WIDTH) + FEED
 
     total_bs = Decimal('0')
     total_usd = Decimal('0')
-    for pago in pagos:
-        tasa = _tasa_de_pago(pago)
-        monto_bs = (pago.monto * tasa).quantize(Decimal('0.01')) if tasa else None
-        total_usd += pago.monto
+    for fecha, origen, monto_usd, monto_bs, detalle in sorted(filas, key=lambda fila: fila[0]):
+        total_usd += monto_usd
         if monto_bs is not None:
             total_bs += monto_bs
-        hora = timezone.localtime(pago.fecha_pago).strftime('%H:%M')
-        monto_txt = f'Bs.{_formatear_bs(monto_bs)}' if monto_bs is not None else f'${pago.monto:.2f}'
-        out += _text(_fila_izq_der(f'{hora} {_origen_pago_corto(pago)}', monto_txt)) + FEED
-        detalle = _cliente_pago_corto(pago)
-        referencia = pago.referencia if pago.referencia and not pago.referencia.startswith('ABONO-') else ''
-        if referencia:
-            detalle = f'{detalle[:14]} Ref:{referencia[:12]}'.strip()
+        hora = timezone.localtime(fecha).strftime('%H:%M')
+        monto_txt = f'Bs.{_formatear_bs(monto_bs)}' if monto_bs is not None else f'${monto_usd:.2f}'
+        out += _text(_fila_izq_der(f'{hora} {origen}', monto_txt)) + FEED
         if detalle:
             out += _text(f'  {detalle}'[:LINE_WIDTH]) + FEED
 
@@ -814,7 +822,7 @@ def _build_cierre_lote_pos_bytes(lote, es_reimpresion=False):
     out += _text(_fila_izq_der('TOTAL Bs.', _formatear_bs(total_bs))) + FEED
     out += BOLD_OFF
     out += _text(_fila_izq_der('Total en dolares', f'${total_usd:.2f}')) + FEED
-    out += _text(_fila_izq_der('Cantidad de cobros', len(pagos))) + FEED
+    out += _text(_fila_izq_der('Cantidad de cobros', len(filas))) + FEED
     out += _text('-' * LINE_WIDTH) + FEED
     out += ALIGN_CENTER
     out += _text('Documento sin efecto fiscal') + FEED

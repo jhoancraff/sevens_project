@@ -92,8 +92,7 @@ class VGIngresoExtra(VGAuditoria):
     banco propia para esto, que el analista agrega como un método de pago más
     (ver VGMetodoPago) igual que cualquier otra cuenta.
 
-    Se suma a los ingresos de su metodo_pago en disponibilidad_por_cuenta (ver
-    reportes.py), como cualquier otro dinero que entra por esa cuenta.
+    Si se cobra por POS, forma parte del lote y queda pendiente hasta su acreditación.
 
     Igual que una nota de entrega o factura: si la cuenta elegida es en
     bolivares, lo que la cajera cuenta y escribe es el monto en bolivares
@@ -128,6 +127,9 @@ class VGIngresoExtra(VGAuditoria):
     tasa_cambio_referencia = models.DecimalField(max_digits=12, decimal_places=4, null=True, blank=True)
     descripcion = models.CharField(max_length=255, blank=True)
     metodo_pago = models.ForeignKey(VGMetodoPago, on_delete=models.PROTECT, related_name="ingresos_extra")
+    lote_pos = models.ForeignKey(
+        "sevens.VGLotePOS", on_delete=models.PROTECT, null=True, blank=True, related_name="ingresos_extra",
+    )
     cierre_turno = models.ForeignKey(
         "sevens.VGCierreTurno", on_delete=models.PROTECT, null=True, blank=True, related_name="ingresos_extra",
         help_text="Cierre de turno que confirmó esta propina/pago extra. Null = pendiente de cierre (ver cierre_turno.py).",

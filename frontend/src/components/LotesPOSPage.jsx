@@ -301,6 +301,7 @@ function LoteModal({ modo, lote: loteInicial, onClose, onDone, onPrintLote, onPr
         action: 'mover_pago',
         lote_id: lote.id,
         pago_id: moviendo.id,
+        tipo_registro: moviendo.tipo_registro,
         metodo_pago_id: destinoMetodoId || null,
         motivo,
       });
@@ -368,7 +369,7 @@ function LoteModal({ modo, lote: loteInicial, onClose, onDone, onPrintLote, onPr
                 <div style={sectionLabelStyle}>Cobros del lote</div>
                 {lote.pagos.map((pago) => (
                   <div
-                    key={pago.id}
+                    key={`${pago.tipo_registro || 'pago'}-${pago.id}`}
                     style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 13, color: pago.estado === 'anulado' ? 'var(--vg-f-8c7f7f)' : 'var(--vg-f-f2e6e6)', textDecoration: pago.estado === 'anulado' ? 'line-through' : 'none' }}
                   >
                     <span>{pago.origen} · {formatFechaHora(pago.fecha_pago)}{pago.referencia ? ` · ${pago.referencia}` : ''}</span>

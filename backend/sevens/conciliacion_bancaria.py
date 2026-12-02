@@ -266,7 +266,10 @@ def _cargar_pool(cuenta, desde, hasta, es_credito):
 
     if es_credito:
         for p in (
-            VGPago.objects.filter(metodo_pago_id__in=ids_sin_pos, estado='completado', fecha_pago__date__range=(desde, hasta))
+            VGPago.objects.filter(
+                metodo_pago_id__in=ids_sin_pos, estado='completado', fecha_pago__date__range=(desde, hasta),
+                lote_pos__isnull=True,
+            )
             .select_related('nota_entrega', 'factura', 'pedido', 'metodo_pago')
         ):
             monto = _bs(p.monto, p.tasa_cambio_referencia)
@@ -294,7 +297,7 @@ def _cargar_pool(cuenta, desde, hasta, es_credito):
                 extra={'referencia_original': t.referencia},
             ))
         for i in VGIngresoExtra.objects.filter(
-            metodo_pago_id__in=ids_sin_efectivo, fecha_creacion__date__range=(desde, hasta),
+            metodo_pago_id__in=ids_sin_efectivo, fecha_creacion__date__range=(desde, hasta), lote_pos__isnull=True,
         ).select_related('metodo_pago'):
             monto = _bs(i.monto, i.tasa_cambio_referencia)
             if monto is None:
@@ -915,13 +918,13 @@ def registros_sin_movimiento(cuenta, desde, hasta):
 def resumen_pos(cuenta, desde, hasta):
     """Por dia de acreditacion: lo que el banco acredito por POS vs. lo que el sistema acredito en lotes."""
     cuenta = normalizar_cuenta(cuenta)
-    metodos_pos = [m.id for m in metodos_de_cuenta(cuenta) if m.es_punto_venta]
+    metodos = [m.id for m in metodos_de_cuenta(cuenta)]
     banco = defaultdict(Decimal)
     for m in _movimientos_en_rango(cuenta, desde, hasta).filter(clase='pos', tipo='credito'):
         banco[_fecha_local(m.fecha)] += m.monto
     sistema = defaultdict(Decimal)
     for lote in VGLotePOS.objects.filter(
-        metodo_pago_id__in=metodos_pos, estado='acreditado', fecha_abono_real__range=(desde, hasta),
+        metodo_pago_id__in=metodos, estado='acreditado', fecha_abono_real__range=(desde, hasta),
     ):
         sistema[lote.fecha_abono_real] += lote.monto_bruto_sistema_bs
     filas = []

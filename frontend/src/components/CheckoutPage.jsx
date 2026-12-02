@@ -1502,6 +1502,11 @@ function CheckoutPage({ isMobile, onBack, canCancelarPedidos = false, canGestion
                   {formatMontoDocumento(ingreso.monto, ingreso.moneda, ingreso.tasa_cambio_referencia || tasaCambio)}
                 </span>
                 <span style={{ color: 'var(--vg-f-d2c4c4)', fontSize: 12 }}>{ingreso.metodo_pago_nombre}</span>
+                {ingreso.lote_pos_codigo ? (
+                  <span style={{ color: 'var(--vg-f-d2c4c4)', fontSize: 12 }}>
+                    {ingreso.lote_pos_codigo} · {ingreso.lote_pos_estado === 'acreditado' ? 'Acreditado' : 'Por acreditar'}
+                  </span>
+                ) : null}
                 {ingreso.descripcion ? (
                   <span style={{ color: 'var(--vg-f-d2c4c4)', fontSize: 12 }}>{ingreso.descripcion}</span>
                 ) : null}

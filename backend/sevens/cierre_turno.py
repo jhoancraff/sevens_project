@@ -153,7 +153,7 @@ def extras_pendientes(titular=None, config=None):
         return VGIngresoExtra.objects.none()
     consulta = (
         VGIngresoExtra.objects
-        .filter(cierre_turno__isnull=True, fecha_creacion__gte=inicio, creado_por__isnull=False)
+        .filter(cierre_turno__isnull=True, fecha_creacion__gte=inicio, creado_por__isnull=False, lote_pos__isnull=True)
         .exclude(tipo='ingreso_no_facturado')
     )
     if titular is not None:
@@ -303,7 +303,8 @@ def resumen_pendientes(config=None, hasta_fecha=None):
 def lotes_pos_abiertos_con_cobros_de(titular):
     """Lotes POS todavia abiertos que contienen cobros vigentes del titular: hay que cerrarlos antes del cierre de turno."""
     return VGLotePOS.objects.filter(
-        estado='abierto', pagos__creado_por=titular, pagos__estado='completado',
+        Q(pagos__creado_por=titular, pagos__estado='completado') | Q(ingresos_extra__creado_por=titular),
+        estado='abierto',
     ).select_related('metodo_pago').distinct()
 
 

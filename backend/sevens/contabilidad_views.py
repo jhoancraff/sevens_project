@@ -30,10 +30,13 @@ from .lotes_pos import (
     acreditar_lote,
     anular_lote,
     aplicar_cambio_metodo_pago,
+    asignar_ingreso_extra_a_lote,
     autoclausurar_lotes_abiertos,
     backfill_historico_metodo,
     cerrar_lote,
     mover_pago_de_lote,
+    monto_bs_ingreso_extra,
+    reubicar_ingreso_extra,
     reabrir_lote,
     revertir_acreditacion,
     validar_cambio_metodo_pago,
@@ -123,6 +126,9 @@ def _serialize_ingreso_extra(ingreso):
         'descripcion': ingreso.descripcion,
         'metodo_pago_id': ingreso.metodo_pago_id,
         'metodo_pago_nombre': ingreso.metodo_pago.nombre,
+        'lote_pos_id': ingreso.lote_pos_id,
+        'lote_pos_estado': ingreso.lote_pos.estado if ingreso.lote_pos_id else None,
+        'lote_pos_codigo': f'LOTE-{ingreso.lote_pos.numero:06d}' if ingreso.lote_pos_id else None,
         'registrado_por': ingreso.creado_por.get_full_name() or ingreso.creado_por.username if ingreso.creado_por else '',
         'fecha_creacion': ingreso.fecha_creacion.isoformat(),
     }
@@ -150,7 +156,7 @@ def ingresos_extra_view(request):
             VGIngresoExtra.objects
             .filter(fecha_creacion__date=timezone.localdate())
             .exclude(tipo='ingreso_no_facturado')
-            .select_related('metodo_pago', 'creado_por')
+            .select_related('metodo_pago', 'creado_por', 'lote_pos')
             .order_by('-fecha_creacion')
         )
         return _auth_response({'ok': True, 'ingresos': [_serialize_ingreso_extra(ingreso) for ingreso in ingresos]})
@@ -208,21 +214,28 @@ def ingresos_extra_view(request):
         tasa_conversion = None
         monto = monto_input.quantize(Decimal('0.000001'))
 
-    ingreso = VGIngresoExtra.objects.create(
-        tipo=tipo,
-        monto=monto,
-        tasa_cambio_referencia=tasa_conversion,
-        descripcion=descripcion,
-        metodo_pago=metodo_pago,
-        creado_por=request.user,
-    )
+    try:
+        with transaction.atomic():
+            metodo_pago = VGMetodoPago.objects.select_for_update().get(pk=metodo_pago.pk, activo=True)
+            ingreso = VGIngresoExtra.objects.create(
+                tipo=tipo, monto=monto, tasa_cambio_referencia=tasa_conversion,
+                descripcion=descripcion, metodo_pago=metodo_pago, creado_por=request.user,
+            )
+            lote = asignar_ingreso_extra_a_lote(ingreso, request.user)
+    except VGMetodoPago.DoesNotExist:
+        return _auth_response({'ok': False, 'message': 'La cuenta elegida ya no está activa.'}, status=400)
+    except LoteError as error:
+        return _auth_response({'ok': False, 'message': str(error)}, status=400)
     # 'Propina' es femenino, 'Pago extra'/'Ingreso no facturado' son
     # masculinos — un solo f-string con "registrada" fijo quedaba mal
     # concordado para estos dos ultimos.
     participio = 'registrada' if tipo == 'propina' else 'registrado'
+    mensaje = f'{ingreso.get_tipo_display()} {participio} correctamente.'
+    if lote:
+        mensaje += f' Lote #{lote.numero}, pendiente de acreditación.'
     return _auth_response({
         'ok': True,
-        'message': f'{ingreso.get_tipo_display()} {participio} correctamente.',
+        'message': mensaje,
         'ingreso': _serialize_ingreso_extra(ingreso),
     }, status=201)
 
@@ -254,7 +267,7 @@ def admin_ingresos_no_facturados_view(request):
     ingresos_qs = (
         VGIngresoExtra.objects
         .filter(tipo='ingreso_no_facturado', fecha_creacion__date__gte=desde, fecha_creacion__date__lte=hasta)
-        .select_related('metodo_pago', 'creado_por')
+        .select_related('metodo_pago', 'creado_por', 'lote_pos')
     )
 
     metodo_pago_id_raw = request.GET.get('metodo_pago_id')
@@ -394,15 +407,15 @@ def admin_metodos_pago_view(request):
                 'ok': False,
                 'message': 'Solo un metodo en bolivares puede ser punto de venta.',
             }, status=400)
-        if metodo.es_punto_venta and not es_punto_venta:
-            if VGLotePOS.objects.filter(metodo_pago=metodo, estado__in=('abierto', 'cerrado')).exists():
+        with transaction.atomic():
+            metodo = VGMetodoPago.objects.select_for_update().get(pk=metodo.id)
+            if not es_punto_venta and VGLotePOS.objects.filter(metodo_pago=metodo, estado__in=('abierto', 'cerrado')).exists():
                 return _auth_response({
                     'ok': False,
                     'message': 'Este metodo tiene lotes abiertos o cerrados sin acreditar: acreditalos antes de quitarle punto de venta.',
                 }, status=400)
 
-        activando = es_punto_venta and not metodo.es_punto_venta
-        with transaction.atomic():
+            activando = es_punto_venta and not metodo.es_punto_venta
             metodo.es_punto_venta = es_punto_venta
             metodo.actualizado_por = request.user
             metodo.save(update_fields=['es_punto_venta', 'actualizado_por', 'fecha_actualizacion'])
@@ -605,7 +618,7 @@ def reporte_cuadre_caja_view(request):
             VGIngresoExtra.objects
             .filter(fecha_creacion__date=fecha)
             .exclude(tipo='ingreso_no_facturado')
-            .select_related('metodo_pago', 'creado_por')
+            .select_related('metodo_pago', 'creado_por', 'lote_pos')
             .order_by('-fecha_creacion')
         )
         pagos_dia = (
@@ -749,22 +762,10 @@ def reporte_cuadre_caja_view(request):
         if ingreso.cierre_turno_id and not _is_admin_user(request.user):
             return _auth_response({'ok': False, 'message': _mensaje_cierre_de_turno_cerrado(ingreso)}, status=400)
 
-        ingreso.metodo_pago = metodo_nuevo
-        update_fields = ['metodo_pago']
-        # Si pasa a ser una cuenta en bolivares y el registro no tenia tasa
-        # congelada (porque se cargo en una cuenta en dolares, sin necesitar
-        # ninguna), se congela la de ahora — sin esto, el monto en bolivares
-        # que se muestre despues no tendria con que convertirse.
-        if metodo_nuevo.moneda == 'VES' and not ingreso.tasa_cambio_referencia:
-            tasa_nueva = tasa_cambio_para_registro()
-            if tasa_nueva:
-                ingreso.tasa_cambio_referencia = tasa_nueva
-                update_fields.append('tasa_cambio_referencia')
-        ingreso.save(update_fields=update_fields)
-        VGCorreccionMetodoPago.objects.create(
-            tipo='ingreso_extra', registro_id=ingreso.id, metodo_anterior=metodo_anterior, metodo_nuevo=metodo_nuevo,
-            motivo=motivo, creado_por=request.user, actualizado_por=request.user,
-        )
+        try:
+            reubicar_ingreso_extra(ingreso, request.user, motivo, metodo_nuevo)
+        except LoteError as error:
+            return _auth_response({'ok': False, 'message': str(error)}, status=400)
         return _auth_response({
             'ok': True,
             'message': f'Se movió de {metodo_anterior.nombre} a {metodo_nuevo.nombre}.',
@@ -905,7 +906,7 @@ def reporte_cuadre_caja_rango_view(request):
         VGIngresoExtra.objects
         .filter(fecha_creacion__date__gte=desde, fecha_creacion__date__lte=hasta)
         .exclude(tipo='ingreso_no_facturado')
-        .select_related('metodo_pago', 'creado_por')
+        .select_related('metodo_pago', 'creado_por', 'lote_pos')
         .order_by('-fecha_creacion')
     )
 
@@ -2252,7 +2253,7 @@ def _serialize_lote(lote, incluir_pagos=False):
         'fecha_acreditacion': lote.fecha_acreditacion.isoformat() if lote.fecha_acreditacion else None,
         'acreditado_por': (lote.acreditado_por.get_full_name() or lote.acreditado_por.username) if lote.acreditado_por else '',
         'notas': lote.notas,
-        'num_pagos': lote.pagos.filter(estado='completado').count(),
+        'num_pagos': lote.pagos.filter(estado='completado').count() + lote.ingresos_extra.count(),
         'monto_usd': str(lote.monto_bruto_usd),
         'monto_bs': str(lote.monto_bruto_sistema_bs),
     }
@@ -2262,6 +2263,7 @@ def _serialize_lote(lote, incluir_pagos=False):
             tasa = pago.tasa_cambio_referencia or (pago.nota_entrega.tasa_cambio_referencia if pago.nota_entrega_id else None)
             pagos.append({
                 'id': pago.id,
+                'tipo_registro': 'pago',
                 'monto_usd': str(pago.monto),
                 'monto_bs': str((pago.monto * tasa).quantize(Decimal('0.01'))) if tasa else None,
                 'cliente': (
@@ -2276,7 +2278,16 @@ def _serialize_lote(lote, incluir_pagos=False):
                 'fecha_pago': pago.fecha_pago.isoformat(),
                 'estado': pago.estado,
             })
-        data['pagos'] = pagos
+        for ingreso in lote.ingresos_extra.all():
+            monto_bs = monto_bs_ingreso_extra(ingreso)
+            pagos.append({
+                'id': ingreso.id, 'tipo_registro': 'ingreso_extra',
+                'monto_usd': str(ingreso.monto),
+                'monto_bs': str(monto_bs) if monto_bs is not None else None,
+                'cliente': '', 'origen': ingreso.get_tipo_display(), 'referencia': ingreso.descripcion,
+                'fecha_pago': ingreso.fecha_creacion.isoformat(), 'estado': 'completado',
+            })
+        data['pagos'] = sorted(pagos, key=lambda pago: pago['fecha_pago'])
     return data
 
 
@@ -2456,9 +2467,13 @@ def admin_lotes_pos_view(request):
             lote = reabrir_lote(lote, request.user, data.get('motivo'))
             mensaje = f'Lote #{lote.numero} reabierto.'
         elif action == 'mover_pago':
+            tipo_registro = data.get('tipo_registro', 'pago')
+            if tipo_registro not in ('pago', 'ingreso_extra'):
+                raise LoteError('Tipo de registro inválido.')
+            registros = lote.ingresos_extra if tipo_registro == 'ingreso_extra' else lote.pagos
             try:
-                pago = lote.pagos.get(pk=int(data.get('pago_id')))
-            except (TypeError, ValueError, VGPago.DoesNotExist):
+                pago = registros.get(pk=int(data.get('pago_id')))
+            except (TypeError, ValueError, VGPago.DoesNotExist, VGIngresoExtra.DoesNotExist):
                 raise LoteError('Ese cobro no pertenece a este lote.')
             metodo_destino = None
             if data.get('metodo_pago_id'):
@@ -2466,7 +2481,14 @@ def admin_lotes_pos_view(request):
                     metodo_destino = VGMetodoPago.objects.get(pk=int(data.get('metodo_pago_id')))
                 except (TypeError, ValueError, VGMetodoPago.DoesNotExist):
                     raise LoteError('La cuenta elegida no existe.')
-            lote = mover_pago_de_lote(pago, request.user, data.get('motivo'), metodo_destino)
+            motivo = str(data.get('motivo') or '').strip()
+            if not motivo:
+                raise LoteError('El motivo es obligatorio.')
+            if tipo_registro == 'ingreso_extra':
+                reubicar_ingreso_extra(pago, request.user, motivo, metodo_destino, lote_cerrado=lote)
+                lote.refresh_from_db()
+            else:
+                lote = mover_pago_de_lote(pago, request.user, motivo, metodo_destino)
             mensaje = f'Cobro movido fuera del lote #{lote.numero}.' + (' El lote quedo sin cobros y se anulo.' if lote.estado == 'anulado' else '')
         elif action == 'revertir_acreditacion':
             lote = revertir_acreditacion(lote, request.user, data.get('motivo'))

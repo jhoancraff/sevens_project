@@ -749,7 +749,7 @@ def _resumen_lotes_pos(fecha, metodo_ids):
     """
     resumen = {
         metodo_id: {
-            'acreditado_usd': Decimal('0'), 'acreditado_bs': Decimal('0'),
+            'acreditado_usd': Decimal('0'), 'acreditado_extra_usd': Decimal('0'), 'acreditado_bs': Decimal('0'),
             'por_acreditar_usd': Decimal('0'), 'por_acreditar_bs': Decimal('0'),
             'lotes_por_acreditar': [],
         }
@@ -760,12 +760,15 @@ def _resumen_lotes_pos(fecha, metodo_ids):
 
     lotes = (
         VGLotePOS.objects.filter(metodo_pago_id__in=metodo_ids, fecha_operacion__lte=fecha)
-        .exclude(estado='anulado').order_by('fecha_operacion', 'numero')
+        .exclude(estado='anulado')
+        .annotate(total_extra_usd=Sum('ingresos_extra__monto'))
+        .order_by('fecha_operacion', 'numero')
     )
     for lote in lotes:
         fila = resumen[lote.metodo_pago_id]
         if _lote_acreditado_a_fecha(lote, fecha):
             fila['acreditado_usd'] += lote.monto_bruto_usd
+            fila['acreditado_extra_usd'] += lote.total_extra_usd or Decimal('0')
             fila['acreditado_bs'] += lote.monto_bruto_sistema_bs
         else:
             fila['por_acreditar_usd'] += lote.monto_bruto_usd
@@ -860,7 +863,7 @@ def disponibilidad_por_cuenta(fecha):
     for pago in movimientos_bs:
         if pago.metodo_pago.moneda != 'VES':
             continue
-        if pago.metodo_pago.es_punto_venta and pago.lote_pos_id:
+        if pago.lote_pos_id:
             continue  # lote-driven: se suma abajo, por lote acreditado
         tasa = pago.tasa_cambio_referencia
         if tasa is None and pago.nota_entrega_id:
@@ -878,13 +881,14 @@ def disponibilidad_por_cuenta(fecha):
         else:
             saldo_bs_incompleto.add(pago.metodo_pago_id)
 
-    pos_ids = [metodo.id for metodo in metodos if metodo.es_punto_venta]
+    pos_ids = [metodo.id for metodo in metodos]
     resumen_pos = _resumen_lotes_pos(fecha, pos_ids)
     for metodo_id, fila_pos in resumen_pos.items():
         if fila_pos['acreditado_bs']:
             saldo_bs_por_metodo[metodo_id] = saldo_bs_por_metodo.get(metodo_id, Decimal('0')) + fila_pos['acreditado_bs']
 
-    for ingreso in VGIngresoExtra.objects.filter(fecha_creacion__date__lte=fecha).select_related('metodo_pago'):
+    ingresos_extra_directos = VGIngresoExtra.objects.filter(fecha_creacion__date__lte=fecha, lote_pos__isnull=True)
+    for ingreso in ingresos_extra_directos.select_related('metodo_pago'):
         if ingreso.metodo_pago.moneda != 'VES':
             continue
         tasa = ingreso.tasa_cambio_referencia or tasa_para_fecha(timezone.localtime(ingreso.fecha_creacion).date())
@@ -938,11 +942,9 @@ def disponibilidad_por_cuenta(fecha):
     ingresos_por_metodo = _totales_por_metodo(
         VGPago.objects
         .filter(fecha_pago__date__lte=fecha, estado='completado')
-        .exclude(metodo_pago__es_punto_venta=True, lote_pos__isnull=False)
+        .filter(lote_pos__isnull=True)
     )
-    ingresos_extra_por_metodo = _totales_por_metodo(
-        VGIngresoExtra.objects.filter(fecha_creacion__date__lte=fecha)
-    )
+    ingresos_extra_por_metodo = _totales_por_metodo(ingresos_extra_directos)
     gastos_por_metodo = _totales_por_metodo(
         VGAbonoGasto.objects.filter(fecha_abono__lte=fecha, gasto__inhabilitado=False)
     )
@@ -988,7 +990,8 @@ def disponibilidad_por_cuenta(fecha):
         if fila_pos is not None:
             # Metodo POS: los cobros con lote ya se excluyeron arriba; lo disponible
             # es el neto de los lotes que el banco ya acredito.
-            ingresos += fila_pos['acreditado_usd']
+            ingresos += fila_pos['acreditado_usd'] - fila_pos['acreditado_extra_usd']
+            ingresos_extra += fila_pos['acreditado_extra_usd']
         saldo_historico = (
             ingresos + ingresos_extra + transferencias_entrantes
             - gastos - compras - transferencias_salientes - consignado
@@ -1131,7 +1134,7 @@ def _movimientos_banco_mes(anio, mes, metodo_pago_ids):
     for pago in (
         VGPago.objects
         .filter(metodo_pago_id__in=ids, estado='completado', fecha_pago__date__gte=desde, fecha_pago__date__lte=hasta)
-        .exclude(metodo_pago__es_punto_venta=True, lote_pos__isnull=False)
+        .filter(lote_pos__isnull=True)
         .select_related('metodo_pago', 'nota_entrega', 'factura')
     ):
         fecha_local = timezone.localtime(pago.fecha_pago)
@@ -1164,7 +1167,7 @@ def _movimientos_banco_mes(anio, mes, metodo_pago_ids):
     for lote in (
         VGLotePOS.objects
         .filter(estado='acreditado', fecha_abono_real__gte=desde, fecha_abono_real__lte=hasta,
-                metodo_pago_id__in=ids, metodo_pago__es_punto_venta=True)
+                metodo_pago_id__in=ids)
         .select_related('metodo_pago')
     ):
         movimientos.append({
@@ -1180,7 +1183,8 @@ def _movimientos_banco_mes(anio, mes, metodo_pago_ids):
 
     for ingreso in (
         VGIngresoExtra.objects
-        .filter(metodo_pago_id__in=ids, fecha_creacion__date__gte=desde, fecha_creacion__date__lte=hasta)
+        .filter(metodo_pago_id__in=ids, fecha_creacion__date__gte=desde, fecha_creacion__date__lte=hasta,
+                lote_pos__isnull=True)
         .select_related('metodo_pago')
     ):
         fecha_local = timezone.localtime(ingreso.fecha_creacion)
