@@ -7,6 +7,9 @@ function RacionesPorTamanoModal({ open, ventaPorPeso, productos, filas, onAddFil
     <div style={backdropStyle} onClick={onClose}>
       <div style={cardStyle} onClick={(event) => event.stopPropagation()}>
         <div style={titleStyle}>{ventaPorPeso ? 'Tabla de raciones por peso' : 'Porciones fijas por plato'}</div>
+        <p style={{ ...emptyStyle, marginBottom: 12 }}>
+          El mesero verá los productos guardados en esta tabla. Si la tabla queda vacía, verá toda la categoría.
+        </p>
 
         {productos.length === 0 ? (
           <p style={emptyStyle}>Esta categoría todavía no tiene productos.</p>

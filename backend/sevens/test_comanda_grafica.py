@@ -10,12 +10,13 @@ from sevens.impresion_termica import (
     _bloques_comanda,
     _build_ticket_bytes,
     _build_ticket_secundario_bytes,
+    _build_ticket_texto_bytes,
     _collect_print_items,
     _datos_comanda,
     imprimir_comandas_pedido,
 )
 from sevens.models import (
-    VGCategoriaProducto, VGDetallePedido, VGDetallePedidoOpcion, VGMesa, VGPedido, VGProducto, VGRol, VGUsuario,
+    VGCategoriaProducto, VGDetallePedido, VGDetallePedidoOpcion, VGGrupoOpcionProducto, VGMesa, VGPedido, VGProducto, VGRol, VGUsuario,
 )
 
 RASTER = b'\x1dv0'
@@ -141,6 +142,39 @@ class BloquesDeLaComandaTests(ComandaBase):
         (linea,) = _bloques_comanda(cocina)[0]['lineas']
         self.assertEqual(linea['nombre'], 'Punta trasera 350 g')  # el plato al que acompaña, como encabezado
         self.assertEqual([(h['cantidad'], h['nombre']) for h in linea['hijas']], [('1x', 'Yuca al vapor')])
+
+    @patch('sevens.api_views._notify_cocina_event')
+    def test_dos_frappes_del_mismo_sabor_cuentan_para_el_maximo_y_para_barra(self, _notify):
+        self.client.force_login(self.mesero)
+        barra = VGCategoriaProducto.objects.create(nombre='Bebidas frías', ip_impresora='192.168.9.15')
+        promo = VGProducto.objects.create(
+            nombre='Promoción de pollo', categoria=self.parrilla, precio_venta=20, costo_estimado=10,
+        )
+        frappe = VGProducto.objects.create(nombre='Frappe de fresa', categoria=barra, precio_venta=4)
+        grupo = VGGrupoOpcionProducto.objects.create(
+            producto=promo, nombre='Frappe', categoria_opciones=barra, maximo_selecciones=2,
+        )
+        opcion = {'grupo_id': grupo.id, 'producto_id': frappe.id}
+        item = {'product_id': promo.id, 'cantidad': 1, 'opciones': [opcion] * 3}
+        payload = {'tipo_pedido': 'llevar', 'cliente_nombre': 'Cliente', 'items': [item]}
+        response = self.client.post('/api/pedidos/', payload, content_type='application/json')
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('hasta 2', response.json()['message'])
+        self.assertFalse(VGPedido.objects.exists())
+
+        item['opciones'].pop()
+        response = self.client.post('/api/pedidos/', payload, content_type='application/json')
+        self.assertEqual(response.status_code, 201, response.json())
+        pedido = VGPedido.objects.get(pk=response.json()['pedido']['id'])
+        self.assertEqual(list(pedido.detalles.get().opciones.values_list('producto_id', flat=True)), [frappe.id] * 2)
+        items, _ = self.items(pedido)
+        bebidas = [item for item in items if item['categoria'] == barra]
+        (linea,) = _bloques_comanda(bebidas)[0]['lineas']
+        self.assertEqual(linea['hijas'], [{'cantidad': '2x', 'nombre': frappe.nombre}])
+
+        ticket = _build_ticket_texto_bytes(pedido, [barra], bebidas)
+        self.assertIn(b'2x Frappe de fresa', ticket)
+        self.assertIn('para Promoción de pollo'.encode('cp1252'), ticket)
 
 
 class DibujoDeLaComandaTests(TestCase):

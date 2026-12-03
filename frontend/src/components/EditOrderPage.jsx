@@ -1,5 +1,20 @@
 import { useEffect, useMemo, useState } from 'react';
 import BsAmount from './BsAmount';
+import OpcionesProductoModal from './OpcionesProductoModal';
+import {
+  fieldWrapStyle,
+  labelStyle,
+  modalBackdropStyle,
+  modalCardStyle,
+  modalCloseButtonStyle,
+  modalBodyStyle,
+  modalTitleStyle,
+  modalCategoryStyle,
+  modalAddButtonStyle,
+  modalFooterStyle,
+  qtyButtonStyle,
+  qtyValueStyle,
+} from './orderFormStyles';
 import UnsavedChangesModal from './UnsavedChangesModal';
 import Toast from './Toast';
 import useExchangeRate from '../hooks/useExchangeRate';
@@ -332,7 +347,7 @@ function EditOrderPage({ isMobile, mesas, products, adicionales = [], loadingDat
       setNextGrupoId((current) => current + 1);
     }
 
-    const opcionesKey = (list) => (list || []).map((o) => `${o.preparacionId || ''}:${o.productoId || ''}`).sort().join(',');
+    const opcionesKey = (list) => (list || []).map((o) => `${o.grupoId}:${o.preparacionId || ''}:${o.productoId || ''}`).sort().join(',');
 
     setCartItems((current) => {
       const existing = current.find((item) => (
@@ -590,8 +605,8 @@ function EditOrderPage({ isMobile, mesas, products, adicionales = [], loadingDat
 
         {(item.opciones || []).length > 0 ? (
           <div style={opcionesElegidasWrapStyle}>
-            {item.opciones.map((opcion) => (
-              <span key={`${opcion.grupoId}-${opcion.preparacionId || ''}-${opcion.productoId || ''}`} style={opcionElegidaChipStyle}>
+            {item.opciones.map((opcion, index) => (
+              <span key={`${opcion.grupoId}-${opcion.preparacionId || ''}-${opcion.productoId || ''}-${index}`} style={opcionElegidaChipStyle}>
                 {opcion.nombre}
                 {opcion.precioAdicional > 0 ? ` (+$${Number(opcion.precioAdicional).toFixed(2)})` : ''}
               </span>
@@ -1029,206 +1044,6 @@ function PesoPickerModal({ product, tasaCambio, onClose, onConfirm }) {
   );
 }
 
-function calcularRaciones(pesoGramos, gramosBaseRacion) {
-  if (!gramosBaseRacion || !pesoGramos) {
-    return null;
-  }
-  const raciones = Math.round(Number(pesoGramos) / Number(gramosBaseRacion));
-  return Math.max(1, raciones);
-}
-
-function OpcionesProductoModal({ product, products, pesoGramos, onClose, onConfirm }) {
-  const grupos = Array.isArray(product.grupos_opciones) ? product.grupos_opciones : [];
-  const [seleccion, setSeleccion] = useState({});
-  const [error, setError] = useState('');
-  const [gruposSinElegir, setGruposSinElegir] = useState(null);
-
-  // Pool de un grupo dinámico: los productos disponibles de su categoría en este
-  // momento (excluyendo el propio plato), no una lista curada de antemano — ver
-  // VGGrupoOpcionProducto.categoria_opciones.
-  const poolPorGrupo = useMemo(() => {
-    const pools = {};
-    grupos.forEach((grupo) => {
-      if (grupo.categoria_opciones_id) {
-        pools[grupo.id] = (products || []).filter((item) => (
-          String(item.categoria_id) === String(grupo.categoria_opciones_id) && item.id !== product.id
-        ));
-      }
-    });
-    return pools;
-  }, [grupos, products, product.id]);
-
-  const toggleOpcion = (grupo, id) => {
-    setError('');
-    setGruposSinElegir(null);
-    setSeleccion((current) => {
-      const actuales = current[grupo.id] || [];
-      const yaElegida = actuales.includes(id);
-      let next;
-      if (yaElegida) {
-        next = actuales.filter((v) => v !== id);
-      } else if (grupo.categoria_opciones_id) {
-        const max = grupo.maximo_selecciones;
-        if (max && actuales.length >= max) {
-          return current;
-        }
-        next = [...actuales, id];
-      } else if (grupo.seleccion_multiple) {
-        next = [...actuales, id];
-      } else {
-        next = [id];
-      }
-      return { ...current, [grupo.id]: next };
-    });
-  };
-
-  const buildOpcionesElegidas = () => {
-    const opcionesElegidas = [];
-    grupos.forEach((grupo) => {
-      const elegidas = seleccion[grupo.id] || [];
-      if (grupo.categoria_opciones_id) {
-        const pool = poolPorGrupo[grupo.id] || [];
-        elegidas.forEach((productoId) => {
-          const productoInfo = pool.find((item) => String(item.id) === String(productoId));
-          opcionesElegidas.push({
-            grupoId: grupo.id,
-            productoId,
-            nombre: productoInfo ? productoInfo.nombre : '',
-            precioAdicional: 0,
-          });
-        });
-        return;
-      }
-      elegidas.forEach((preparacionId) => {
-        const opcionInfo = grupo.opciones.find((op) => String(op.preparacion_id) === String(preparacionId));
-        opcionesElegidas.push({
-          grupoId: grupo.id,
-          preparacionId,
-          nombre: opcionInfo ? opcionInfo.nombre : '',
-          precioAdicional: opcionInfo ? Number(opcionInfo.precio_adicional || 0) : 0,
-        });
-      });
-    });
-    return opcionesElegidas;
-  };
-
-  const handleConfirmar = () => {
-    for (const grupo of grupos) {
-      if (grupo.categoria_opciones_id) {
-        continue;
-      }
-      const elegidas = seleccion[grupo.id] || [];
-      if (grupo.obligatorio && elegidas.length === 0) {
-        setError(`Elige una opción de "${grupo.nombre}".`);
-        return;
-      }
-    }
-    setError('');
-
-    // A esta altura, cualquier grupo curado obligatorio sin elección ya hizo
-    // return arriba — lo que queda son grupos dinámicos (nunca bloquean) y
-    // grupos curados opcionales (ej. acompañantes por subreceta). Ninguno de
-    // los dos debe bloquear, pero si el mesero no eligió nada se le avisa una
-    // vez antes de continuar sin acompañante, igual que con las guarniciones.
-    const sinElegir = grupos.filter((grupo) => (seleccion[grupo.id] || []).length === 0);
-    if (sinElegir.length > 0) {
-      setGruposSinElegir(sinElegir.map((grupo) => grupo.nombre));
-      return;
-    }
-
-    onConfirm(buildOpcionesElegidas());
-  };
-
-  const handleContinuarSinAcompanante = () => {
-    setGruposSinElegir(null);
-    onConfirm(buildOpcionesElegidas());
-  };
-
-  return (
-    <div style={modalBackdropStyle} onClick={onClose}>
-      <div style={modalCardStyle} onClick={(event) => event.stopPropagation()}>
-        <button type="button" onClick={onClose} style={modalCloseButtonStyle} aria-label="Cerrar">
-          ×
-        </button>
-        <div style={modalBodyStyle}>
-          <div style={modalTitleStyle}>{product.nombre}</div>
-          <div style={modalCategoryStyle}>Elige cómo va este plato</div>
-
-          {grupos.map((grupo) => {
-            const elegidas = seleccion[grupo.id] || [];
-            const esDinamico = Boolean(grupo.categoria_opciones_id);
-            const pool = esDinamico ? (poolPorGrupo[grupo.id] || []) : [];
-            const max = grupo.maximo_selecciones;
-            const alcanzoMax = esDinamico && max && elegidas.length >= max;
-            const raciones = calcularRaciones(pesoGramos, grupo.gramos_base_racion);
-            return (
-              <label key={grupo.id} style={fieldWrapStyle}>
-                <span style={labelStyle}>
-                  {grupo.nombre}
-                  {esDinamico
-                    ? ` (opcional${max ? ` — hasta ${max}` : ''}, elegidas ${elegidas.length}${max ? `/${max}` : ''})`
-                    : (grupo.obligatorio ? ' *' : ' (opcional)') + (grupo.seleccion_multiple ? ' — puedes elegir varias' : '')}
-                </span>
-                {raciones !== null ? (
-                  <div style={{ color: 'var(--vg-f-ffcf7d)', fontSize: 12, fontWeight: 700 }}>
-                    Con {pesoGramos}g corresponden {raciones} {raciones === 1 ? 'ración' : 'raciones'} de cada opción elegida.
-                  </div>
-                ) : null}
-                {esDinamico && pool.length === 0 ? (
-                  <div style={{ color: 'var(--vg-f-c8bbbb)', fontSize: 13 }}>No hay opciones disponibles en este momento.</div>
-                ) : null}
-                <div style={{ display: 'grid', gap: 8 }}>
-                  {(esDinamico ? pool : grupo.opciones).map((opcion) => {
-                    const optionId = esDinamico ? opcion.id : opcion.preparacion_id;
-                    const isSelected = elegidas.includes(optionId);
-                    const disabled = esDinamico && alcanzoMax && !isSelected;
-                    return (
-                      <button
-                        key={optionId}
-                        type="button"
-                        onClick={() => toggleOpcion(grupo, optionId)}
-                        style={opcionButtonStyle(isSelected, disabled)}
-                        disabled={disabled}
-                      >
-                        <span>{opcion.nombre}</span>
-                        {!esDinamico && Number(opcion.precio_adicional) > 0 ? (
-                          <span style={{ color: 'var(--vg-f-ffcf7d)', fontWeight: 700 }}>+${Number(opcion.precio_adicional).toFixed(2)}</span>
-                        ) : null}
-                      </button>
-                    );
-                  })}
-                </div>
-              </label>
-            );
-          })}
-
-          {error ? <div style={{ color: 'var(--vg-f-ff9d9d)', fontSize: 13 }}>{error}</div> : null}
-
-          {gruposSinElegir ? (
-            <div style={avisoAcompananteStyle}>
-              <span>No elegiste {gruposSinElegir.join(', ')}. ¿Seguro que quieres continuar sin acompañante?</span>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <button type="button" onClick={handleContinuarSinAcompanante} style={modalAddButtonStyle}>
-                  Continuar sin acompañante
-                </button>
-                <button type="button" onClick={() => setGruposSinElegir(null)} style={opcionButtonStyle(false)}>
-                  Volver a elegir
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div style={modalFooterStyle}>
-              <button type="button" onClick={handleConfirmar} style={modalAddButtonStyle}>
-                Agregar al pedido
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function getUnitPrice(product, promotionsByProductId = {}) {
   const promotion = promotionsByProductId[product.id];
   return promotion ? Number(promotion.precio_descuento) : Number(product.precio_venta);
@@ -1269,18 +1084,6 @@ const orderContainerStyle = (isCompact) => ({
   boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.05), 0 14px 30px rgba(0, 0, 0, calc(0.32 * var(--vg-shadow-k)))',
   paddingBottom: isCompact ? 76 : 20,
 });
-
-const fieldWrapStyle = {
-  display: 'grid',
-  gap: 7,
-};
-
-const labelStyle = {
-  fontSize: 12,
-  color: 'var(--vg-f-f1b8b8)',
-  textTransform: 'uppercase',
-  letterSpacing: '0.08em',
-};
 
 const inputStyle = (isCompact) => ({
   width: '100%',
@@ -1747,87 +1550,6 @@ const pesoInputStyle = {
 
 // --- Modal de selección de peso ---
 
-const modalBackdropStyle = {
-  position: 'fixed',
-  inset: 0,
-  zIndex: 20,
-  background: 'rgba(0,0,0,0.7)',
-  display: 'grid',
-  placeItems: 'center',
-  padding: 16,
-};
-
-const modalCardStyle = {
-  position: 'relative',
-  width: '100%',
-  maxWidth: 420,
-  maxHeight: '88vh',
-  overflowY: 'auto',
-  borderRadius: 20,
-  border: '1px solid rgba(var(--vg-ink), 0.14)',
-  background: 'linear-gradient(180deg, var(--vg-s-160a0a-a980) 0%, var(--vg-s-0a0a0a-a990) 100%)',
-  boxShadow: '0 20px 50px rgba(0, 0, 0, calc(0.5 * var(--vg-shadow-k)))',
-};
-
-const modalCloseButtonStyle = {
-  position: 'absolute',
-  top: 10,
-  right: 10,
-  zIndex: 2,
-  width: 32,
-  height: 32,
-  borderRadius: '50%',
-  border: 'none',
-  background: 'rgba(0,0,0,0.55)',
-  color: 'var(--vg-text-strong)',
-  fontSize: 20,
-  lineHeight: 1,
-  cursor: 'pointer',
-  display: 'grid',
-  placeItems: 'center',
-};
-
-const modalBodyStyle = {
-  display: 'grid',
-  gap: 10,
-  padding: 16,
-};
-
-const modalTitleStyle = {
-  color: 'var(--vg-text-strong)',
-  fontWeight: 700,
-  fontSize: 20,
-  lineHeight: 1.25,
-};
-
-const modalCategoryStyle = {
-  color: 'var(--vg-f-f1b8b8)',
-  fontSize: 12,
-  textTransform: 'uppercase',
-  letterSpacing: '0.08em',
-};
-
-const modalFooterStyle = {
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'space-between',
-  gap: 12,
-  marginTop: 6,
-  paddingTop: 12,
-  borderTop: '1px solid rgba(var(--vg-ink), 0.1)',
-};
-
-const modalAddButtonStyle = {
-  border: 'none',
-  borderRadius: 999,
-  padding: '11px 18px',
-  background: 'linear-gradient(90deg, #bf1f1f 0%, var(--vg-accent-primary) 100%)',
-  color: '#fff',
-  fontWeight: 700,
-  cursor: 'pointer',
-  minHeight: 44,
-};
-
 const opcionesElegidasWrapStyle = {
   display: 'flex',
   flexWrap: 'wrap',
@@ -1842,37 +1564,6 @@ const opcionElegidaChipStyle = {
   color: 'var(--vg-f-bfe0ff)',
   fontSize: 12,
   fontWeight: 600,
-};
-
-const opcionButtonStyle = (isSelected, disabled = false) => ({
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'space-between',
-  gap: 10,
-  width: '100%',
-  boxSizing: 'border-box',
-  textAlign: 'left',
-  borderRadius: 12,
-  border: isSelected ? '1px solid var(--vg-f-ff8484-a700)' : '1px solid rgba(var(--vg-ink), 0.14)',
-  background: isSelected ? 'rgba(255, 90, 90, 0.16)' : 'rgba(var(--vg-ink), 0.03)',
-  color: disabled ? 'var(--vg-f-8a7a7a)' : 'var(--vg-text-strong)',
-  padding: '10px 12px',
-  fontSize: 14,
-  fontWeight: isSelected ? 700 : 500,
-  cursor: disabled ? 'not-allowed' : 'pointer',
-  opacity: disabled ? 0.5 : 1,
-});
-
-const avisoAcompananteStyle = {
-  display: 'grid',
-  gap: 10,
-  padding: '12px 14px',
-  borderRadius: 14,
-  border: '1px solid var(--vg-f-ffbe78-a350)',
-  background: 'rgba(255, 170, 60, 0.1)',
-  color: 'var(--vg-f-ffe1b8)',
-  fontSize: 13,
-  marginTop: 6,
 };
 
 const cartEmptyStyle = {
@@ -1931,26 +1622,6 @@ const qtyStepperStyle = {
   border: '1px solid rgba(var(--vg-ink), 0.14)',
   borderRadius: 999,
   padding: '2px 6px',
-};
-
-const qtyButtonStyle = {
-  border: 'none',
-  background: 'transparent',
-  color: 'var(--vg-text-strong)',
-  fontSize: 16,
-  fontWeight: 700,
-  cursor: 'pointer',
-  width: 22,
-  height: 22,
-  lineHeight: 1,
-};
-
-const qtyValueStyle = {
-  color: 'var(--vg-text-strong)',
-  fontWeight: 700,
-  fontSize: 13,
-  minWidth: 14,
-  textAlign: 'center',
 };
 
 const cartLineSubtotalStyle = {

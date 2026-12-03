@@ -625,6 +625,10 @@ class VGGrupoOpcionProducto(models.Model):
     def __str__(self):
         return f"{self.producto} — {self.nombre}"
 
+    def ids_productos_configurados(self):
+        """Una tabla vacía permite elegir de toda la categoría."""
+        return {fila.producto_id for fila in self.raciones_por_tamano.all()}
+
 
 class VGOpcionProducto(models.Model):
     """
@@ -662,11 +666,9 @@ class VGGrupoOpcionRacionPorTamano(models.Model):
     por tamaño (no proporcionales, ej. Papas fritas se queda igual entre 250g y
     500g) — no se pueden derivar con una fórmula como gramos_base_racion.
 
-    Si un grupo tiene filas aquí para el producto elegido, la tabla MANDA sobre
-    gramos_base_racion. Si no tiene ninguna fila (para ningún producto o para
-    ese producto en particular), se ignora por completo y el grupo sigue el
-    comportamiento de siempre (ver _resolver_multiplicador_acompanante en
-    api_views.py).
+    Si el grupo tiene filas, solo ofrece los productos de esta tabla y sus
+    porciones prevalecen sobre gramos_base_racion. Los pedidos existentes
+    pueden conservar opciones anteriores y resolver sus porciones sin tabla.
     """
     grupo = models.ForeignKey(
         VGGrupoOpcionProducto, on_delete=models.CASCADE, related_name="raciones_por_tamano",

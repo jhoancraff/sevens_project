@@ -205,7 +205,11 @@ def _porcion_de_grupo(items):
     """
     porciones = [item.get('porcion') for item in items]
     nombre, peso = _plato_de_la_guarnicion(items[0])
-    platos = sum((Decimal(item['detalle_padre'].cantidad or 1) for item in items if item.get('detalle_padre')), Decimal('0'))
+    padres = {
+        item['detalle_padre'].id: Decimal(item['detalle_padre'].cantidad or 1)
+        for item in items if item.get('detalle_padre')
+    }
+    platos = sum(padres.values(), Decimal('0'))
     referencia = ''
     if nombre:
         prefijo = f'{_num(platos)}x ' if platos > 1 else ''

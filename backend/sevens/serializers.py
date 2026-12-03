@@ -45,6 +45,7 @@ class ProductoSerializer(serializers.ModelSerializer):
                 'obligatorio': grupo.obligatorio,
                 'seleccion_multiple': grupo.seleccion_multiple,
                 'categoria_opciones_id': grupo.categoria_opciones_id,
+                'productos_configurados_ids': sorted(grupo.ids_productos_configurados()) if grupo.categoria_opciones_id else [],
                 'maximo_selecciones': grupo.maximo_selecciones,
                 'gramos_base_racion': grupo.gramos_base_racion,
                 'opciones': [

@@ -2,6 +2,7 @@ import ipaddress
 import json
 import mimetypes
 import logging
+from collections import Counter
 from copy import copy
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
@@ -1312,6 +1313,7 @@ class ProductoListView(generics.ListAPIView):
             'subreceta_vinculada__componentes__sub_preparacion',
             'grupos_opciones__opciones__preparacion',
             'grupos_opciones__categoria_opciones',
+            'grupos_opciones__raciones_por_tamano',
         )
         .order_by('nombre')
     )
@@ -1503,7 +1505,7 @@ def adicionales_disponibles_view(request):
     return _auth_response({'ok': True, 'adicionales': adicionales})
 
 
-def _resolve_opciones_linea(product, grupos, opciones_seleccionadas, dynamic_products_map):
+def _resolve_opciones_linea(product, grupos, opciones_seleccionadas, dynamic_products_map, *, cantidad, opciones_anteriores):
     """
     Valida las opciones elegidas para una línea de pedido de `product` contra
     sus VGGrupoOpcionProducto (grupos propios de ESE producto) — distinto de los
@@ -1515,9 +1517,9 @@ def _resolve_opciones_linea(product, grupos, opciones_seleccionadas, dynamic_pro
       igual que siempre.
     - Dinámico (categoria_opciones definida, ej. Guarniciones): la selección trae
       producto_id, validado contra `dynamic_products_map` (VGProducto disponibles,
-      ya filtrados por _parse_order_payload) y contra que pertenezca a esa categoría.
-      Nunca bloquea por "obligatorio" (se fuerza a False al guardar el grupo) — solo
-      limita cuántas se pueden elegir vía maximo_selecciones.
+      ya filtrados por _parse_order_payload), la categoría y la tabla de porciones,
+      si está configurada. Las opciones previas fuera de la tabla pueden conservarse
+      al editar sus pedidos. Se respeta el tope de maximo_selecciones.
 
     Devuelve (opciones_resueltas, error_message); cada fila resuelta es
     {'grupo_nombre': str, 'opcion': VGOpcionProducto} (curado) o
@@ -1527,6 +1529,10 @@ def _resolve_opciones_linea(product, grupos, opciones_seleccionadas, dynamic_pro
     opciones_validas_por_grupo = {
         grupo.id: {opcion.preparacion_id: opcion for opcion in grupo.opciones.all()}
         for grupo in grupos if grupo.categoria_opciones_id is None
+    }
+    productos_configurados_por_grupo = {
+        grupo.id: grupo.ids_productos_configurados()
+        for grupo in grupos if grupo.categoria_opciones_id is not None
     }
 
     seleccion_por_grupo = {}
@@ -1541,6 +1547,12 @@ def _resolve_opciones_linea(product, grupos, opciones_seleccionadas, dynamic_pro
             elegido = dynamic_products_map.get(producto_id) if producto_id else None
             if elegido is None or elegido.categoria_id != grupo.categoria_opciones_id:
                 return None, f'Esa opción ya no está disponible en "{grupo.nombre}" para "{product.nombre}".'
+            configurados = productos_configurados_por_grupo[grupo_id]
+            if configurados and producto_id not in configurados:
+                clave = (product.id, grupo.nombre, producto_id)
+                if opciones_anteriores[clave] < cantidad:
+                    return None, f'"{elegido.nombre}" no está configurado en "{grupo.nombre}" para "{product.nombre}".'
+                opciones_anteriores[clave] -= cantidad
             seleccion_por_grupo.setdefault(grupo_id, []).append(elegido)
         else:
             opciones_del_grupo = opciones_validas_por_grupo.get(grupo_id, {})
@@ -1573,7 +1585,7 @@ def _resolve_opciones_linea(product, grupos, opciones_seleccionadas, dynamic_pro
     return resueltas, None
 
 
-def _parse_order_payload(data):
+def _parse_order_payload(data, *, pedido_actual=None):
     """Valida cabecera + items de un pedido. Compartido entre alta y edición."""
     items = data.get('items', [])
     if not isinstance(items, list) or len(items) == 0:
@@ -1721,6 +1733,14 @@ def _parse_order_payload(data):
 
     validar_venta = _validador_venta_productos()
     grupos_opciones_by_producto = {}
+    opciones_anteriores = Counter()
+    if pedido_actual is not None:
+        opciones_guardadas = VGDetallePedidoOpcion.objects.filter(
+            detalle_pedido__pedido=pedido_actual, producto_id__isnull=False,
+        ).values_list('detalle_pedido__producto_id', 'grupo_nombre', 'producto_id', 'detalle_pedido__cantidad')
+        # El nombre guardado sigue identificando el grupo después de editar la tabla.
+        for plato_id, grupo_nombre, producto_id, cantidad in opciones_guardadas:
+            opciones_anteriores[plato_id, grupo_nombre, producto_id] += cantidad
     for index, line in enumerate(parsed_lines, start=1):
         if line['product_id'] not in products_map:
             return None, f'El producto del item #{index} no existe o no esta disponible.'
@@ -1738,10 +1758,15 @@ def _parse_order_payload(data):
 
         if product.id not in grupos_opciones_by_producto:
             grupos_opciones_by_producto[product.id] = list(
-                VGGrupoOpcionProducto.objects.filter(producto=product).prefetch_related('opciones__preparacion')
+                VGGrupoOpcionProducto.objects.filter(producto=product).prefetch_related(
+                    'opciones__preparacion', 'raciones_por_tamano',
+                )
             )
         grupos = grupos_opciones_by_producto[product.id]
-        opciones_resueltas, error = _resolve_opciones_linea(product, grupos, line['opciones'], products_map)
+        opciones_resueltas, error = _resolve_opciones_linea(
+            product, grupos, line['opciones'], products_map,
+            cantidad=line['cantidad'], opciones_anteriores=opciones_anteriores,
+        )
         if error:
             return None, f'Item #{index}: {error}'
         line['opciones_resueltas'] = opciones_resueltas
@@ -2262,10 +2287,6 @@ def pedido_update_view(request, pedido_id):
     except json.JSONDecodeError:
         return _auth_response({'ok': False, 'message': 'Formato JSON invalido.'}, status=400)
 
-    parsed, error = _parse_order_payload(data)
-    if error:
-        return _auth_response({'ok': False, 'message': error}, status=400)
-
     cliente_nombre = str(data.get('cliente_nombre', '') or '').strip()
     if not cliente_nombre:
         return _auth_response({'ok': False, 'message': 'El nombre del cliente es obligatorio.'}, status=400)
@@ -2287,6 +2308,9 @@ def pedido_update_view(request, pedido_id):
 
         if pedido.fecha_inicio_preparacion is not None:
             return _auth_response({'ok': False, 'message': 'El pedido tiene productos enviados. Solo puedes agregar productos o corregirlos desde caja.'}, status=409)
+        parsed, error = _parse_order_payload(data, pedido_actual=pedido)
+        if error:
+            return _auth_response({'ok': False, 'message': error}, status=400)
         cliente = _resolve_or_create_cliente(cliente_nombre, cliente_cedula, cliente_telefono)
 
         # Misma regla que pedido_create_view (ver _otro_mesero_en_mesa): cajera/
@@ -5239,9 +5263,8 @@ def _parse_grupos_opciones(raw_grupos, venta_por_peso=True):
       Casabe).
     - Dinámico: {"nombre": str, "categoria_opciones_id": int, "maximo_selecciones": int|null,
       "raciones_por_tamano": [{"tramo_peso": int, "producto_id": int, "cantidad": str}, ...]}.
-      El pool de opciones NO se guarda aquí: se arma en el momento del pedido con los
-      VGProducto disponibles de esa categoría (ej. Guarniciones), así que agregar/quitar
-      productos de esa categoría cambia el pool sin tocar este producto. Estos grupos nunca
+      Con filas en la tabla, se ofrecen los productos configurados que siguen disponibles
+      en la categoría. Con la tabla vacía, se ofrece toda la categoría. Estos grupos nunca
       bloquean el pedido (obligatorio se fuerza a False) y siempre permiten varias
       selecciones hasta maximo_selecciones (seleccion_multiple se fuerza a True) — ver el
       acuerdo con el usuario: "el cliente a veces no va a querer el acompañante".
