@@ -1453,6 +1453,7 @@ function NewOrderPage({
           tasaCambio={tasaCambio}
           groupedCartItems={groupedCartItems}
           renderCartLine={renderCartLine}
+          submitLabel={submitLabel}
           onClose={() => setCartModalOpen(false)}
           onSubmit={(event) => {
             setCartModalOpen(false);
@@ -1519,7 +1520,7 @@ function NewOrderPage({
 
 function CartSummaryModal({
   cartCount, subtotal, deliveryFee = 0, deliveryLabel = 'Delivery', serviciosTotal = 0, tasaCambio, groupedCartItems, renderCartLine,
-  onClose, onSubmit, isSubmitting,
+  onClose, onSubmit, isSubmitting, submitLabel,
 }) {
   // Mismo patron que los demas modales de esta pantalla (ver ProductDetailModal
   // mas abajo): mientras este componente esta montado, ya cuenta como "abierto"
@@ -1528,9 +1529,15 @@ function CartSummaryModal({
 
   return (
     <div style={modalBackdropStyle} onClick={onClose}>
-      <div style={cartModalCardStyle} onClick={(event) => event.stopPropagation()}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="cart-summary-title"
+        style={cartModalCardStyle}
+        onClick={(event) => event.stopPropagation()}
+      >
         <div style={cartModalHeaderStyle}>
-          <div style={cartTitleStyle}>Pedido actual</div>
+          <div id="cart-summary-title" style={cartTitleStyle}>Pedido actual</div>
           <span style={cartCountBadgeStyle}>{cartCount} {cartCount === 1 ? 'plato' : 'platos'}</span>
           <button type="button" onClick={onClose} style={modalCloseButtonStyle} aria-label="Cerrar">
             ×
