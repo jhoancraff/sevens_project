@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from unittest.mock import MagicMock, patch
 
 from django.test import TestCase, override_settings
@@ -10,6 +11,7 @@ from sevens.impresion_termica import (
     _bloques_comanda,
     _build_ticket_bytes,
     _build_ticket_secundario_bytes,
+    _build_ticket_secundario_texto_bytes,
     _build_ticket_texto_bytes,
     _collect_print_items,
     _datos_comanda,
@@ -59,6 +61,15 @@ class ComandaBase(TestCase):
 
 
 class DatosDeLaComandaTests(ComandaBase):
+    def test_usa_la_fecha_y_hora_local_en_los_formatos_de_comanda(self):
+        pedido = self.pedido()
+        pedido.fecha_creacion = datetime(2026, 12, 7, 1, 26, tzinfo=timezone.utc)
+        hora_local = '06/12 21:26'
+
+        self.assertEqual(_datos_comanda(pedido, 'COCINA CG', [])['hora'], hora_local)
+        self.assertIn(hora_local.encode(), _build_ticket_texto_bytes(pedido, [self.cocina], []))
+        self.assertIn(hora_local.encode(), _build_ticket_secundario_texto_bytes(pedido, self.parrilla, []))
+
     def test_una_mesa_local_trae_titulo_de_mesa_y_sin_barra_de_tipo(self):
         pedido = self.pedido()
         datos = _datos_comanda(pedido, 'COCINA CG', [])

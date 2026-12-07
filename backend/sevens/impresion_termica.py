@@ -14,6 +14,8 @@ import time
 import logging
 from decimal import Decimal
 
+from django.utils import timezone
+
 logger = logging.getLogger(__name__)
 
 ESC = b'\x1b'
@@ -57,6 +59,10 @@ def _text(value):
 
 def _tipo_pedido_label(tipo_pedido):
     return {'llevar': 'Para llevar', 'delivery': 'Delivery'}.get(tipo_pedido, 'Local')
+
+
+def _hora_local_del_pedido(pedido):
+    return timezone.localtime(pedido.fecha_creacion).strftime('%d/%m %H:%M')
 
 
 def _cantidad_label(detalle):
@@ -448,7 +454,7 @@ def _consolidar_items(items):
 
 def _build_ticket_texto_bytes(pedido, categorias, items):
     mesa_label = f'Mesa {pedido.mesa.numero}' if pedido.mesa else 'Sin mesa'
-    hora = pedido.fecha_creacion.strftime('%d/%m %H:%M')
+    hora = _hora_local_del_pedido(pedido)
     # Un mismo ticket puede combinar varias categorías cuando comparten impresora
     # (ej: Carnes + Guarniciones + Entradas en la impresora de cocina). Ya no se
     # etiqueta cada línea con su categoría (el título "PLATO N" en negrita ya separa
@@ -550,7 +556,7 @@ def _build_ticket_secundario_texto_bytes(pedido, categoria, detalles):
     comanda completa de cocina.
     """
     mesa_label = f'Mesa {pedido.mesa.numero}' if pedido.mesa else 'Sin mesa'
-    hora = pedido.fecha_creacion.strftime('%d/%m %H:%M')
+    hora = _hora_local_del_pedido(pedido)
 
     out = bytearray()
     out += INIT
@@ -722,7 +728,7 @@ def _datos_comanda(pedido, estacion, bloques):
     datos = {
         'estacion': estacion,
         'pedido': pedido.id,
-        'hora': pedido.fecha_creacion.strftime('%d/%m %H:%M'),
+        'hora': _hora_local_del_pedido(pedido),
         'cliente': cliente,
         'mesero': pedido.usuario.username,
         'bloques': bloques,
