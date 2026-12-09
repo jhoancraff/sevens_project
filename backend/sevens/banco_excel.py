@@ -1,5 +1,5 @@
 """
-Lectura del extracto del banco (el .xlsx o .csv que se exporta de la banca en linea) para la
+Lectura del extracto del banco (Excel, CSV y formatos de BNC) para la
 conciliacion bancaria por movimiento (ver conciliacion_bancaria.py y conciliacion_bancaria_views.py).
 
 Igual que ingredientes_excel.py, el .xlsx se lee solo con la libreria estandar (zipfile +
@@ -45,6 +45,7 @@ ALIAS_COLUMNAS = {
 
 FORMATOS_FECHA = ('%d/%m/%Y %H:%M:%S', '%d/%m/%Y %H:%M', '%d/%m/%Y', '%Y-%m-%d %H:%M:%S', '%Y-%m-%d %H:%M', '%Y-%m-%d')
 EXCEL_EPOCH = datetime(1899, 12, 30)
+FIRMA_XLS = bytes.fromhex('d0cf11e0a1b11ae1')
 MAX_FILAS_BUSQUEDA_ENCABEZADO = 30
 
 
@@ -277,6 +278,9 @@ def parsear_extracto(contenido, nombre_archivo=''):
     """
     if not contenido:
         raise ExtractoInvalido('El archivo está vacío.')
+    if contenido.startswith(FIRMA_XLS) or nombre_archivo.lower().endswith('.xls'):
+        from .banco_xls_bnc import parsear_xls_bnc
+        return parsear_xls_bnc(contenido)
     if contenido[:5] == b'%PDF-' or nombre_archivo.lower().endswith('.pdf'):
         # Solo el estado de cuenta del BNC se admite en PDF (ver banco_pdf_bnc.py); cualquier otro se rechaza ahi.
         from .banco_pdf_bnc import parsear_estado_bnc  # import tardio: ese modulo usa utilidades de este

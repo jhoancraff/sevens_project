@@ -41,6 +41,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import Count, Q
 from django.utils import timezone
 
+from .banco_xls_bnc import es_cuenta_bnc_juridico
 from .models import (
     VGAbonoCompra, VGAbonoGasto, VGCierreConciliacion, VGConciliacionMovimiento, VGExtractoBancario, VGGasto, VGIngresoExtra, VGLotePOS,
     VGMetodoPago, VGMovimientoBancario, VGPago, VGTransferenciaCuenta,
@@ -115,6 +116,7 @@ def cuentas_disponibles():
             'nombre': g['nombre'],
             'moneda': next(iter(monedas)) if len(monedas) == 1 else 'MIXTA',
             'soportada': monedas == {'VES'},
+            'acepta_xls_bnc': monedas == {'VES'} and es_cuenta_bnc_juridico(g['nombre']),
             'metodos': [{'nombre': m.nombre, 'activo': m.activo} for m in g['metodos']],
         })
     return cuentas
@@ -172,6 +174,11 @@ def movimientos_en_dias_cerrados(cuenta, parseado):
     return {'cantidad': len(en_cerrados), 'dias': sorted({m['fecha'].date() for m in en_cerrados})}
 
 
+def rango_extracto(parseado):
+    fechas = [m['fecha'].date() for m in parseado['movimientos']]
+    return parseado.get('fecha_desde', min(fechas, default=None)), parseado.get('fecha_hasta', max(fechas, default=None))
+
+
 def importar_extracto(cuenta, parseado, nombre_archivo, usuario):
     """
     Guarda las lineas nuevas del archivo ya leido (banco_excel.parsear_extracto) y omite las que ya
@@ -191,11 +198,12 @@ def importar_extracto(cuenta, parseado, nombre_archivo, usuario):
     cerrados = fechas_cerradas(cuenta, min(fechas), max(fechas)) if fechas else set()
     omitidos_cerrados = [m for m in nuevos if m['fecha'].date() in cerrados]
     nuevos = [m for m in nuevos if m['fecha'].date() not in cerrados]
+    fecha_desde, fecha_hasta = rango_extracto(parseado)
     with transaction.atomic():
         extracto = VGExtractoBancario.objects.create(
             cuenta_bancaria=cuenta, nombre_archivo=(nombre_archivo or '')[:255],
             huella_archivo=parseado['huella_archivo'],
-            fecha_desde=min(fechas) if fechas else None, fecha_hasta=max(fechas) if fechas else None,
+            fecha_desde=fecha_desde, fecha_hasta=fecha_hasta,
             movimientos_leidos=len(movimientos), movimientos_nuevos=len(nuevos),
             duplicados_omitidos=len(existentes), omitidos_dia_cerrado=len(omitidos_cerrados),
             saltos_saldo=parseado['saltos_saldo'],
@@ -265,6 +273,7 @@ def _cargar_pool(cuenta, desde, hasta, es_credito):
     candidatos = []
 
     if es_credito:
+        usar_monto_bs_original = es_cuenta_bnc_juridico(cuenta)
         for p in (
             VGPago.objects.filter(
                 metodo_pago_id__in=ids_sin_pos, estado='completado', fecha_pago__date__range=(desde, hasta),
@@ -272,7 +281,9 @@ def _cargar_pool(cuenta, desde, hasta, es_credito):
             )
             .select_related('nota_entrega', 'factura', 'pedido', 'metodo_pago')
         ):
-            monto = _bs(p.monto, p.tasa_cambio_referencia)
+            monto = getattr(p, 'monto_bs_original', None) if usar_monto_bs_original else None
+            if monto is None:
+                monto = _bs(p.monto, p.tasa_cambio_referencia)
             if monto is None:
                 continue
             if p.nota_entrega_id:
