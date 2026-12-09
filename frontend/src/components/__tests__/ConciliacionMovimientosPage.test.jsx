@@ -9,9 +9,9 @@ afterEach(() => {
   localStorage.clear();
 });
 
-it('ofrece la carga .xls y su vista previa solo para la cuenta habilitada', async () => {
+it('ofrece la carga .xls y muestra la vista previa de un .xlsx de BNC Jurídico', async () => {
   const preview = {
-    archivo: 'Movimientos.xls', leidos: 4, nuevos: 4, ya_cargados: 0,
+    archivo: 'Movimientos.xlsx', leidos: 4, nuevos: 4, ya_cargados: 0,
     desde: '2026-12-01', hasta: '2026-12-08', creditos: '2050.02', debitos: '250.01',
     saltos_saldo: 0, total_errores: 0, hojas_omitidas: [],
   };
@@ -39,7 +39,7 @@ it('ofrece la carga .xls y su vista previa solo para la cuenta habilitada', asyn
   const archivo = screen.getByLabelText('Archivo del extracto bancario');
   expect(archivo).toHaveAttribute('accept', '.xls,.xlsx,.csv,.pdf');
   fireEvent.change(archivo, { target: { files: [new File(['muestra'], preview.archivo)] } });
-  expect(await screen.findByText(/Vista previa .*Movimientos\.xls/)).toBeVisible();
+  expect(await screen.findByText(/Vista previa .*Movimientos\.xlsx/)).toBeVisible();
   const [, solicitud] = fetchMock.mock.calls.find(([url]) => url.endsWith('/importar/'));
   expect(solicitud.body.get('cuenta')).toBe('BNC Jurídico');
   expect(solicitud.body.get('action')).toBe('preview');

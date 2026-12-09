@@ -253,7 +253,7 @@ def conciliacion_importar_view(request):
     ):
         return _auth_response({
             'ok': False,
-            'message': 'Este formato Excel (.xls) se importa únicamente en la cuenta BNC Jurídico en bolívares.',
+            'message': 'Este formato Excel (.xls o .xlsx) se importa únicamente en la cuenta BNC Jurídico en bolívares.',
         }, status=400)
     if parseado.get('banco') == 'BNC' and not es_cuenta_bnc(cuenta):
         # Evita cargar el estado de cuenta del BNC en la cuenta de otro banco por haber elegido mal.

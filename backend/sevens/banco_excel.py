@@ -53,7 +53,7 @@ MAX_FILAS_BUSQUEDA_ENCABEZADO = 30
 # Lectura cruda de celdas
 # ---------------------------------------------------------------------------
 def _celda(cell_el, shared_strings):
-    """(texto, es_numero): un numero de Excel viene con punto decimal; un texto, tal cual esta escrito."""
+    """(texto, es_numero). El segundo valor es None para las celdas de error o booleanas."""
     tipo = cell_el.get('t')
     if tipo == 's':
         valor = cell_el.find(f'{NS}v')
@@ -66,6 +66,8 @@ def _celda(cell_el, shared_strings):
         return (''.join(t.text or '' for t in is_el.iter(f'{NS}t')) if is_el is not None else ''), False
     valor = cell_el.find(f'{NS}v')
     texto = valor.text if valor is not None and valor.text is not None else ''
+    if tipo in ('e', 'b'):
+        return texto, None
     return texto, tipo in (None, 'n') and texto != ''
 
 
@@ -287,6 +289,11 @@ def parsear_extracto(contenido, nombre_archivo=''):
         return parsear_estado_bnc(contenido)
     es_xlsx = contenido[:2] == b'PK' or nombre_archivo.lower().endswith('.xlsx')
     hojas_crudas = leer_hojas_xlsx(contenido) if es_xlsx else leer_hojas_csv(contenido)
+    if es_xlsx:
+        from .banco_xls_bnc import parsear_xlsx_bnc
+        extracto_bnc = parsear_xlsx_bnc(contenido, hojas_crudas)
+        if extracto_bnc is not None:
+            return extracto_bnc
 
     movimientos, errores, hojas, omitidas = [], [], [], []
     vistas = set()

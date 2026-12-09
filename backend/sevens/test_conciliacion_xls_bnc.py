@@ -13,10 +13,17 @@ from .models import (
     VGConciliacionMovimiento, VGExtractoBancario, VGMetodoPago, VGMovimientoBancario,
     VGNotaEntrega, VGPago, VGRol, VGUsuario,
 )
+from .tests import _xlsx_bytes
 
 XLS_BNC = Path(__file__).with_name('fixtures') / 'bnc_juridico_movimientos_prueba.xls'
 CUENTA = 'BNC Jurídico'
 API = '/api/admin/conciliacion-bancaria/'
+
+
+def _reporte_convertido_a_xlsx():
+    libro = open_workbook(file_contents=XLS_BNC.read_bytes())
+    hoja = libro.sheet_by_index(0)
+    return _xlsx_bytes([(hoja.name, [hoja.row_values(i) for i in range(hoja.nrows)])])
 
 
 class LecturaXlsBncTests(SimpleTestCase):
@@ -34,6 +41,13 @@ class LecturaXlsBncTests(SimpleTestCase):
             (3, 'debito', '000814159', Decimal('200.02'), Decimal('2750.00'), 'transferencia_enviada'),
             (4, 'credito', '222333', Decimal('50.01'), Decimal('2800.01'), 'pos'),
         ])
+
+    def test_el_mismo_reporte_en_xls_y_xlsx_conserva_movimientos_y_huellas(self):
+        xls = parsear_extracto(XLS_BNC.read_bytes(), XLS_BNC.name)
+        xlsx = parsear_extracto(_reporte_convertido_a_xlsx(), 'movimientos.xlsx')
+        self.assertEqual(xlsx['movimientos'], xls['movimientos'])
+        self.assertEqual(xlsx['fecha_desde'], xls['fecha_desde'])
+        self.assertEqual(xlsx['fecha_hasta'], xls['fecha_hasta'])
 
     def test_rechaza_un_archivo_que_no_es_un_libro_xls(self):
         with self.assertRaises(ExtractoInvalido):
@@ -61,10 +75,14 @@ class ImportacionXlsBncTests(TestCase):
         self.client.force_login(self.usuario)
         self.metodo = VGMetodoPago.objects.create(nombre='Pago móvil de prueba BNC', moneda='VES', cuenta_bancaria=CUENTA)
 
-    def _importar(self, accion, cuenta=CUENTA):
+    def _importar(self, accion, cuenta=CUENTA, *, xlsx=False):
+        archivo = (
+            SimpleUploadedFile('movimientos.xlsx', _reporte_convertido_a_xlsx())
+            if xlsx else SimpleUploadedFile(XLS_BNC.name, XLS_BNC.read_bytes())
+        )
         return self.client.post(API + 'importar/', {
             'cuenta': cuenta, 'action': accion,
-            'archivo': SimpleUploadedFile(XLS_BNC.name, XLS_BNC.read_bytes()),
+            'archivo': archivo,
         })
 
     def _pago(self, referencia, dia, monto, monto_bs):
@@ -83,14 +101,14 @@ class ImportacionXlsBncTests(TestCase):
     def test_vista_previa_importacion_cruce_y_reimportacion(self):
         pago = self._pago('123456', 2, Decimal('0.040000'), Decimal('2000.01'))
         sin_banco = self._pago('789987', 1, Decimal('0.002000'), Decimal('100.00'))
-        preview = self._importar('preview')
+        preview = self._importar('preview', xlsx=True)
         self.assertEqual(preview.status_code, 200, preview.content)
         resumen = preview.json()['resumen']
         self.assertEqual((resumen['leidos'], resumen['desde'], resumen['hasta']), (4, '2026-12-01', '2026-12-08'))
         self.assertEqual((resumen['debitos'], resumen['creditos']), ('250.01', '2050.02'))
         self.assertFalse(VGExtractoBancario.objects.exists())
 
-        confirmar = self._importar('confirm')
+        confirmar = self._importar('confirm', xlsx=True)
         self.assertEqual(confirmar.status_code, 201, confirmar.content)
         self.assertEqual(confirmar.json()['extracto']['desde'], '2026-12-01')
         conciliado = VGConciliacionMovimiento.objects.get(origen_tipo='pago', origen_id=pago.id, estado='confirmado')
@@ -116,8 +134,9 @@ class ImportacionXlsBncTests(TestCase):
         self.assertEqual([c['nombre'] for c in cuentas if c['acepta_xls_bnc']], [CUENTA])
 
         for cuenta in ('BNC Natural', 'Banco Plaza', 'BNC Jurídica'):
-            with self.subTest(cuenta=cuenta):
-                respuesta = self._importar('confirm', cuenta=cuenta)
-                self.assertEqual(respuesta.status_code, 400, respuesta.content)
-                self.assertIn('únicamente en la cuenta BNC Jurídico', respuesta.json()['message'])
+            for xlsx in (False, True):
+                with self.subTest(cuenta=cuenta, xlsx=xlsx):
+                    respuesta = self._importar('confirm', cuenta=cuenta, xlsx=xlsx)
+                    self.assertEqual(respuesta.status_code, 400, respuesta.content)
+                    self.assertIn('únicamente en la cuenta BNC Jurídico', respuesta.json()['message'])
         self.assertFalse(VGExtractoBancario.objects.exists())

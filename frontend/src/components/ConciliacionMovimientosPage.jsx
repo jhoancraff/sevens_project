@@ -1082,7 +1082,7 @@ function ImportarModal({ cuenta, aceptaXlsBnc, onCerrar, onImportado, onError })
         <div style={modalTituloStyle}>Importar extracto del banco</div>
         <div style={mutedStyle}>
           <strong style={{ color: 'var(--vg-text-strong)' }}>{cuenta}</strong> · Sube un día, un rango o el mes: lo ya cargado se omite solo.
-          {' '}{aceptaXlsBnc ? 'Puedes subir el Excel .xls «Movimientos entre fechas» de BNC Jurídico.' : 'Excel (.xlsx) o CSV.'}
+          {' '}{aceptaXlsBnc ? 'Puedes subir «Movimientos entre fechas» de BNC Jurídico en Excel (.xls o .xlsx).' : 'Excel (.xlsx) o CSV.'}
           {' '}También se admite el PDF del estado de cuenta del BNC.
         </div>
         <input
