@@ -1328,6 +1328,10 @@ def nota_entrega_abono_anular_view(request, nota_id, pago_id):
                 {'ok': False, 'message': 'Este cobro ya fue anulado.' if existe else 'El cobro no existe en esta nota.'},
                 status=409 if existe else 404,
             )
+<<<<<<< HEAD
+=======
+
+>>>>>>> e54584f04bd51835f445f084973f1475a9c5b48d
         ids_anulados = {pago_id}
         if seleccionado.inicial_cashea_id in vigentes:
             ids_anulados.add(seleccionado.inicial_cashea_id)
