@@ -170,11 +170,7 @@ def pago_anulado(pago):
 
 
 def ajustar_lote_por_anulacion(pago, usuario):
-<<<<<<< HEAD
     """Quita solo el cobro anulado del lote, incluso si ya fue acreditado."""
-=======
-    """Retira el importe de un cobro anulado del lote y registra los ajustes de cierre."""
->>>>>>> e54584f04bd51835f445f084973f1475a9c5b48d
     if not pago.lote_pos_id:
         return
     lote = VGLotePOS.objects.select_for_update().get(pk=pago.lote_pos_id)
