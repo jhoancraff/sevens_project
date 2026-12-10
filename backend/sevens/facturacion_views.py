@@ -15,6 +15,7 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 
 from django.conf import settings
+from django.contrib.auth import authenticate
 from django.db import models, transaction
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
@@ -28,7 +29,7 @@ from .api_views import (
     _snapshot_costo_venta_detalles,
     _texto_merma,
 )
-from .auth_helpers import _auth_response, _is_admin_user, _is_cajera_user, _is_owner_or_contador_user
+from .auth_helpers import _auth_response, _is_admin_user, _is_cajera_user, _is_gerente_user, _is_owner_or_contador_user
 from .delivery import texto_cargo
 from .impresion_lpd import (
     codigo_cobro,
@@ -53,7 +54,7 @@ from .models import (
     VGPreFactura,
     VGPreFacturaLinea,
 )
-from .lotes_pos import asignar_pago_a_lote, pago_anulado, validar_cambio_metodo_pago
+from .lotes_pos import ajustar_lote_por_anulacion, asignar_pago_a_lote, monto_bs_pago, validar_cambio_metodo_pago
 from .reportes import cashea_por_cobrar_total
 from .tasa_cambio import obtener_tasa_actual
 from .cuenta_cliente import aviso_cuenta, cuenta_desactualizada, respuesta_cuenta_desactualizada
@@ -399,9 +400,11 @@ def _serialize_prefactura(prefactura):
 
 
 def _serialize_pago(pago):
+    monto_bs = monto_bs_pago(pago) if pago.metodo_pago.moneda == 'VES' else None
     return {
         'id': pago.id,
         'monto': str(pago.monto),
+        'monto_bs': str(monto_bs) if monto_bs is not None else None,
         'metodo_pago': pago.metodo_pago.nombre,
         'metodo_pago_id': pago.metodo_pago_id,
         # Moneda del metodo CON EL QUE SE HIZO ESTE PAGO — no necesariamente la
@@ -428,25 +431,25 @@ def _serialize_pago(pago):
 
 
 def _pago_inicial_de_cashea(pagos, pago_cashea):
-    """
-    La inicial que se cobró junto con este cobro de Cashea (None si la venta fue sin inicial).
-    Los dos cobros se registran seguidos: la inicial es el cobro que no es de Cashea
-    inmediatamente anterior, cuyo saldo posterior es justo lo que Cashea financió.
-    """
-    if pago_cashea.numero_cobro is None:
-        return None
-    candidatos = sorted(
-        (
-            pago for pago in pagos
-            if pago.id != pago_cashea.id and pago.estado == 'completado' and not pago.metodo_pago.es_cashea
-            and pago.numero_cobro is not None and pago.numero_cobro < pago_cashea.numero_cobro
-        ),
-        key=lambda pago: pago.numero_cobro, reverse=True,
+    return next((pago for pago in pagos if pago.pk == pago_cashea.inicial_cashea_id), None)
+
+
+def pagos_vigentes_nota_bloqueados(nota):
+    return list(
+        nota.pagos.filter(estado='completado')
+        .select_related('metodo_pago', 'liquidacion_cashea')
+        .select_for_update(of=('self',)).order_by('pk')
     )
-    if candidatos and candidatos[0].saldo_posterior is not None \
-            and abs(candidatos[0].saldo_posterior - pago_cashea.monto) <= Decimal('0.01'):
-        return candidatos[0]
-    return None
+
+
+def anular_pago_nota(pago, usuario, autorizador, nota_credito=None):
+    cuando = timezone.localtime().strftime('%d/%m/%Y %H:%M')
+    anotacion = f'Anulado por {usuario.username} el {cuando}, con autorización de {autorizador.username}.'
+    pago.estado = 'anulado'
+    pago.nota_correccion = f'{pago.nota_correccion}\n{anotacion}'.strip()
+    pago.anulado_por_nota_credito = nota_credito
+    pago.save(update_fields=['estado', 'nota_correccion', 'anulado_por_nota_credito'])
+    ajustar_lote_por_anulacion(pago, usuario)
 
 
 def _serialize_factura(factura, incluir_detalle=True):
@@ -1185,10 +1188,7 @@ def _serialize_nota_entrega(nota, incluir_detalle=True, tasa_pago_actual=None):
         data['pagos'] = []
         for pago in pagos_completados:
             fila = _serialize_pago(pago)
-            if pago.metodo_pago.es_cashea:
-                # Para poder corregir el cobro con Cashea: cuál fue su inicial (si la hubo).
-                inicial = _pago_inicial_de_cashea(pagos_completados, pago)
-                fila['inicial_pago_id'] = inicial.id if inicial else None
+            fila['inicial_pago_id'] = pago.inicial_cashea_id
             data['pagos'].append(fila)
         # Lo que Cashea aún nos debe de esta nota: la nota ya está pagada por el
         # cliente, pero ese dinero no llega a banco hasta la liquidación semanal.
@@ -1289,6 +1289,68 @@ def nota_entrega_abono_view(request, nota_id):
         return _auth_response({'ok': False, 'message': 'Formato JSON invalido.'}, status=400)
 
     return _procesar_abono(request, nota_id, data)
+
+
+@csrf_exempt
+def nota_entrega_abono_anular_view(request, nota_id, pago_id):
+    if request.method != 'POST':
+        return _auth_response({'ok': False, 'message': 'Método no permitido.'}, status=405)
+    if not (_is_admin_user(request.user) or _is_cajera_user(request.user)):
+        return _auth_response({'ok': False, 'message': 'No tienes permiso para anular cobros.'}, status=401)
+
+    try:
+        data = json.loads(request.body)
+    except ValueError:
+        data = None
+    if not isinstance(data, dict):
+        return _auth_response({'ok': False, 'message': 'Formato JSON inválido.'}, status=400)
+    autorizador = authenticate(
+        request,
+        username=str(data.get('autorizador_username') or '').strip(),
+        password=str(data.get('autorizador_password') or ''),
+    )
+    if not _is_gerente_user(autorizador):
+        return _auth_response({'ok': False, 'message': 'Se requiere autorización de un Gerente/Supervisor.'}, status=403)
+
+    with transaction.atomic():
+        try:
+            nota = VGNotaEntrega.objects.select_for_update().get(pk=nota_id)
+        except VGNotaEntrega.DoesNotExist:
+            return _auth_response({'ok': False, 'message': 'La nota de entrega no existe.'}, status=404)
+        if nota.estado == 'anulada':
+            return _auth_response({'ok': False, 'message': 'Esta nota de entrega está anulada.'}, status=409)
+
+        vigentes = {pago.pk: pago for pago in pagos_vigentes_nota_bloqueados(nota)}
+        seleccionado = vigentes.get(pago_id)
+        if seleccionado is None:
+            existe = nota.pagos.filter(pk=pago_id).exists()
+            return _auth_response(
+                {'ok': False, 'message': 'Este cobro ya fue anulado.' if existe else 'El cobro no existe en esta nota.'},
+                status=409 if existe else 404,
+            )
+        ids_anulados = {pago_id}
+        if seleccionado.inicial_cashea_id in vigentes:
+            ids_anulados.add(seleccionado.inicial_cashea_id)
+        ids_anulados.update(pago.pk for pago in vigentes.values() if pago.inicial_cashea_id == pago_id)
+        pagos_anulados = [vigentes.pop(pk) for pk in ids_anulados]
+        for pago in sorted(pagos_anulados, key=lambda item: (item.lote_pos_id or 0, item.pk)):
+            anular_pago_nota(pago, request.user, autorizador)
+
+        abonado = sum((pago.monto for pago in vigentes.values()), Decimal('0'))
+        nota.saldo_pendiente = max(nota.total - abonado, Decimal('0'))
+        if nota.saldo_pendiente == 0:
+            nota.estado = 'pagada'
+        else:
+            nota.estado = 'abonada_parcial' if abonado else 'pendiente_pago'
+        nota.actualizado_por = request.user
+        nota.save(update_fields=['estado', 'saldo_pendiente', 'actualizado_por', 'fecha_actualizacion'])
+
+        return _auth_response({
+            'ok': True,
+            'message': 'Cobro anulado correctamente.',
+            'pagos_anulados': sorted(ids_anulados),
+            'nota_entrega': _serialize_nota_entrega(nota, tasa_pago_actual=obtener_tasa_actual()),
+        })
 
 
 def _procesar_abono(request, nota_id, data):
@@ -1471,6 +1533,7 @@ def _procesar_abono(request, nota_id, data):
             pago = VGPago.objects.create(
                 nota_entrega=nota,
                 monto=monto,
+                monto_bs_original=monto_input.quantize(Decimal('0.01')) if metodo_pago.moneda == 'VES' else None,
                 metodo_pago=metodo_pago,
                 referencia=referencia,
                 estado='completado',
@@ -1500,6 +1563,7 @@ def _procesar_abono(request, nota_id, data):
             pago_cashea = VGPago.objects.create(
                 nota_entrega=nota,
                 monto=financiado,
+                inicial_cashea=pago,
                 metodo_pago=cuenta_cashea,
                 referencia=cashea_orden,
                 estado='completado',
@@ -1620,7 +1684,7 @@ def nota_entrega_cashea_corregir_view(request, nota_id):
         if nota.estado == 'anulada':
             return _auth_response({'ok': False, 'message': 'Esta nota de entrega está anulada.'}, status=409)
 
-        pagos = list(nota.pagos.filter(estado='completado').select_related('metodo_pago', 'liquidacion_cashea'))
+        pagos = pagos_vigentes_nota_bloqueados(nota)
         pago_cashea = max(
             (pago for pago in pagos if pago.metodo_pago.es_cashea), key=lambda pago: pago.id, default=None,
         )
@@ -1647,7 +1711,7 @@ def nota_entrega_cashea_corregir_view(request, nota_id):
             except (TypeError, ValueError):
                 return _auth_response({'ok': False, 'message': 'El metodo de pago es invalido.'}, status=400)
             monto_actual = (
-                inicial.monto * (inicial.tasa_cambio_referencia or Decimal('1'))
+                (monto_bs_pago(inicial) or inicial.monto)
                 if inicial.metodo_pago.moneda == 'VES' else inicial.monto
             )
             cambia_dinero = (
@@ -1707,7 +1771,7 @@ def nota_entrega_cashea_corregir_view(request, nota_id):
             pago.estado = 'anulado'
             pago.nota_correccion = f'{pago.nota_correccion}\nAnulado para corregir el cobro, por {quien} el {cuando}: {motivo}.'.strip()
             pago.save(update_fields=['estado', 'nota_correccion'])
-            pago_anulado(pago)
+            ajustar_lote_por_anulacion(pago, request.user)
         nota.saldo_pendiente = (nota.saldo_pendiente + devuelto).quantize(Decimal('0.01'))
         quedan_pagos = nota.pagos.filter(estado='completado').exists()
         nota.estado = 'abonada_parcial' if quedan_pagos else 'pendiente_pago'
@@ -1776,6 +1840,8 @@ def nota_entrega_abono_reimprimir_view(request, nota_id, pago_id):
     )
     if pago is None:
         return _auth_response({'ok': False, 'message': 'El cobro no existe.'}, status=404)
+    if pago.estado == 'anulado':
+        return _auth_response({'ok': False, 'message': 'Este cobro está anulado.'}, status=409)
 
     exito, motivo = imprimir_nota_cobro(pago, es_reimpresion=True)
     if not exito:

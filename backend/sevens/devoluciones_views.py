@@ -34,7 +34,7 @@ from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 
 from .auth_helpers import _auth_response, _is_admin_user, _is_cajera_user, _is_gerente_user
-from .facturacion_views import _tasa_conversion_vigente
+from .facturacion_views import _tasa_conversion_vigente, anular_pago_nota, pagos_vigentes_nota_bloqueados
 from .lotes_pos import pago_anulado
 from .models import (
     VGCorrelativoFiscal,
@@ -377,6 +377,10 @@ def revertir_y_reabrir_pedido(documento_tipo, documento_id, usuario, motivo, mot
     if not pedidos_originales:
         raise ValueError('El documento no tiene pedidos asociados para reabrir.')
 
+    pagos_nota = pagos_vigentes_nota_bloqueados(documento) if documento_tipo == 'nota_entrega' else []
+    if tipo_resolucion != 'reembolso' and any(pago.metodo_pago.es_cashea for pago in pagos_nota):
+        raise ValueError('Para anular una nota con Cashea, selecciona Reembolso para anular el financiamiento y la inicial.')
+
     cliente_credito = None
     if tipo_resolucion == 'credito_futuro':
         cliente_credito = getattr(documento, 'cliente', None) or next(
@@ -393,7 +397,11 @@ def revertir_y_reabrir_pedido(documento_tipo, documento_id, usuario, motivo, mot
             f'{dict(VGNotaCredito.MOTIVOS)[motivo]} — devolución autorizada por {autorizador.username}'
         )
         documento.actualizado_por = usuario
-        documento.save(update_fields=['estado', 'motivo_anulacion', 'actualizado_por', 'fecha_actualizacion'])
+        update_fields = ['estado', 'motivo_anulacion', 'actualizado_por', 'fecha_actualizacion']
+        if documento_tipo == 'nota_entrega':
+            documento.saldo_pendiente = Decimal('0')
+            update_fields.append('saldo_pendiente')
+        documento.save(update_fields=update_fields)
     else:
         documento.actualizado_por = usuario
         documento.save(update_fields=['estado', 'actualizado_por', 'fecha_actualizacion'])
@@ -435,8 +443,14 @@ def revertir_y_reabrir_pedido(documento_tipo, documento_id, usuario, motivo, mot
     # credito, no efectivo), asi que los VGPago quedan intactos a proposito.
     pagos_revertidos = []
     if tipo_resolucion == 'reembolso':
-        pagos_revertidos = list(documento.pagos.filter(estado='completado'))
+        if documento_tipo == 'nota_entrega':
+            pagos_revertidos = sorted(pagos_nota, key=lambda pago: (pago.lote_pos_id or 0, pago.pk))
+        else:
+            pagos_revertidos = list(documento.pagos.filter(estado='completado'))
         for pago in pagos_revertidos:
+            if documento_tipo == 'nota_entrega':
+                anular_pago_nota(pago, usuario, autorizador, nota_credito)
+                continue
             pago.estado = 'anulado'
             pago.anulado_por_nota_credito = nota_credito
             pago.save(update_fields=['estado', 'anulado_por_nota_credito'])

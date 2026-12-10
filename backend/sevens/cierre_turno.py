@@ -39,7 +39,7 @@ from django.db.models import Count, Min, Q
 from django.utils import timezone
 
 from .auth_helpers import _get_role_name, _is_admin_user, _is_cajera_user
-from .lotes_pos import _tasa_de_pago
+from .lotes_pos import monto_bs_pago
 from .models import (
     VGCierreTurno,
     VGCierreTurnoLinea,
@@ -202,11 +202,7 @@ def _linea_pago(pago):
     if metodo.es_cashea:
         concepto = f'Financiado por Cashea — {documento}' if documento else 'Financiado por Cashea'
 
-    monto_bs = None
-    if metodo.moneda == 'VES':
-        tasa = _tasa_de_pago(pago)
-        if tasa:
-            monto_bs = (pago.monto * tasa).quantize(CENTIMOS)
+    monto_bs = monto_bs_pago(pago) if metodo.moneda == 'VES' else None
 
     return {
         'origen': ORIGEN_PAGO,

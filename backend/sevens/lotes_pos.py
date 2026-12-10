@@ -63,6 +63,13 @@ def _pagos_vigentes(lote):
     return lote.pagos.filter(estado='completado').select_related('nota_entrega', 'factura')
 
 
+def monto_bs_pago(pago):
+    if pago.monto_bs_original is not None:
+        return pago.monto_bs_original
+    tasa = _tasa_de_pago(pago)
+    return (pago.monto * tasa).quantize(CENTIMOS) if tasa else None
+
+
 def monto_bs_ingreso_extra(ingreso):
     tasa = ingreso.tasa_cambio_referencia or _tasa_para_fecha(timezone.localtime(ingreso.fecha_creacion).date())
     return (ingreso.monto * tasa).quantize(CENTIMOS) if tasa else None
@@ -85,9 +92,7 @@ def recalcular_lote(lote, forzar=False):
     bruto_bs = Decimal('0')
     for pago in _pagos_vigentes(lote):
         bruto_usd += pago.monto
-        tasa = _tasa_de_pago(pago)
-        if tasa:
-            bruto_bs += (pago.monto * tasa).quantize(CENTIMOS)
+        bruto_bs += monto_bs_pago(pago) or Decimal('0')
     for ingreso in lote.ingresos_extra.all():
         bruto_usd += ingreso.monto
         bruto_bs += monto_bs_ingreso_extra(ingreso) or Decimal('0')
@@ -162,6 +167,29 @@ def pago_anulado(pago):
     """Un cobro POS se anulo (devolucion/reembolso): si su lote sigue abierto, se recalcula la sumatoria."""
     if pago.lote_pos_id:
         recalcular_lote(VGLotePOS.objects.select_related('metodo_pago').get(pk=pago.lote_pos_id))
+
+
+def ajustar_lote_por_anulacion(pago, usuario):
+    """Quita solo el cobro anulado del lote, incluso si ya fue acreditado."""
+    if not pago.lote_pos_id:
+        return
+    lote = VGLotePOS.objects.select_for_update().get(pk=pago.lote_pos_id)
+    if lote.estado == 'abierto':
+        recalcular_lote(lote)
+        return
+    if lote.estado not in ('cerrado', 'acreditado'):
+        return
+
+    monto_bs = monto_bs_pago(pago)
+    lote.monto_bruto_usd -= pago.monto
+    lote.monto_bruto_sistema_bs -= monto_bs or Decimal('0')
+    if lote.estado == 'cerrado' and lote.monto_bruto_usd == 0 and not _tiene_cobros(lote):
+        lote.estado = 'anulado'
+    texto_bs = f' / Bs {monto_bs:.2f}' if monto_bs is not None else ''
+    _anotar(lote, f'[{_sello()}] Cobro #{pago.id} anulado por {_etiqueta_usuario(usuario)}: ${pago.monto}{texto_bs}.')
+    lote.actualizado_por = usuario
+    lote.save(update_fields=['monto_bruto_usd', 'monto_bruto_sistema_bs', 'estado', 'notas',
+                             'actualizado_por', 'fecha_actualizacion'])
 
 
 def validar_cambio_metodo_pago(pago):
@@ -506,11 +534,7 @@ def backfill_historico_metodo(metodo, usuario=None):
                     asignar_pago_a_lote(pago, usuario)
                 continue
             bruto_usd = sum((p.monto for p in pagos), Decimal('0')).quantize(SEIS_DECIMALES)
-            bruto_bs = Decimal('0')
-            for pago in pagos:
-                tasa = _tasa_de_pago(pago)
-                if tasa:
-                    bruto_bs += (pago.monto * tasa).quantize(CENTIMOS)
+            bruto_bs = sum((monto_bs_pago(pago) or Decimal('0') for pago in pagos), Decimal('0'))
             lote = VGLotePOS.objects.create(
                 numero=VGCorrelativoFiscal.siguiente(SERIE_LOTE_POS),
                 metodo_pago=metodo, cuenta_bancaria=metodo.cuenta_bancaria, fecha_operacion=dia,

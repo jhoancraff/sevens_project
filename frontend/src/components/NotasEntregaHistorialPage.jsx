@@ -56,6 +56,9 @@ function montoEnMonedaDelMetodo(pago) {
   if (!pago) {
     return '';
   }
+  if (pago.monto_bs != null) {
+    return Number(pago.monto_bs).toFixed(2);
+  }
   const monto = Number(pago.monto);
   const tasa = Number(pago.tasa_cambio_referencia);
   return (pago.moneda === 'VES' && tasa > 0 ? monto * tasa : monto).toFixed(2);
@@ -161,6 +164,10 @@ function NotasEntregaHistorialPage({ isMobile, onBack, embedded = false, refresh
   const [devolucionPass, setDevolucionPass] = useState('');
   const [devolucionSaving, setDevolucionSaving] = useState(false);
   const [devolucionError, setDevolucionError] = useState('');
+  const [anulacionCobro, setAnulacionCobro] = useState(null);
+  const [autorizacionCobro, setAutorizacionCobro] = useState({ usuario: '', clave: '' });
+  const [anulandoCobro, setAnulandoCobro] = useState(false);
+  const [errorAnulacionCobro, setErrorAnulacionCobro] = useState('');
   // Cuando la devolución es un canje, queda pendiente armar el plato de
   // reemplazo (ver onArmarCanje) — se recuerda acá para mostrar el botón
   // justo después de confirmar, sin tener que ir a buscar la NC al reporte.
@@ -330,6 +337,7 @@ function NotasEntregaHistorialPage({ isMobile, onBack, embedded = false, refresh
     const pago = data.pago;
     const esBs = pago.moneda === 'VES' && pago.tasa_cambio_referencia;
     const enMoneda = (usd) => (esBs ? formatBs(usd, pago.tasa_cambio_referencia) : `$${Number(usd).toFixed(2)}`);
+    const montoPagado = pago.monto_bs != null ? formatBsRaw(pago.monto_bs) : enMoneda(pago.monto);
     const saldo = Number(pago.saldo_posterior ?? data.nota_entrega.saldo_pendiente);
     const saldoTexto = saldo > 0.005 ? `Saldo pendiente: ${enMoneda(saldo)}.` : 'Nota de entrega saldada.';
     const impresion = data.impreso
@@ -341,12 +349,12 @@ function NotasEntregaHistorialPage({ isMobile, onBack, embedded = false, refresh
       const codigos = [hayInicial ? pago.codigo_cobro : null, cashea.codigo_cobro].filter(Boolean).join(' y ');
       const partes = [];
       if (hayInicial) {
-        partes.push(`Inicial ${enMoneda(pago.monto)} con ${pago.metodo_pago}`);
+        partes.push(`Inicial ${montoPagado} con ${pago.metodo_pago}`);
       }
       partes.push(`Cashea financia $${Number(cashea.monto).toFixed(2)} (orden ${cashea.referencia})`);
       return `Cobro ${codigos} registrado: ${partes.join('. ')}. Nota de entrega saldada. ${impresion}`.replace(/\s+/g, ' ');
     }
-    return `Cobro ${pago.codigo_cobro || ''} registrado${cuentaCambiada ? ' (cuenta cambiada)' : ''}: ${enMoneda(pago.monto)} con ${pago.metodo_pago}. ${saldoTexto} ${impresion}`.replace(/\s+/g, ' ');
+    return `Cobro ${pago.codigo_cobro || ''} registrado${cuentaCambiada ? ' (cuenta cambiada)' : ''}: ${montoPagado} con ${pago.metodo_pago}. ${saldoTexto} ${impresion}`.replace(/\s+/g, ' ');
   };
 
   const aplicarCobroRegistrado = async (data, cuentaCambiada) => {
@@ -588,6 +596,54 @@ function NotasEntregaHistorialPage({ isMobile, onBack, embedded = false, refresh
     setDevolucionError('');
     setCanjePendiente(null);
     setDevolucionOpen(true);
+  };
+
+  const montoCobro = (pago) => pago.monto_bs != null
+    ? formatBsRaw(pago.monto_bs)
+    : formatMontoDocumento(pago.monto, pago.moneda, pago.tasa_cambio_referencia || tasaCambio);
+
+  const abrirAnulacionCobro = (pago) => {
+    const vinculado = notaDetalle.pagos.find(
+      (otro) => otro.id === pago.inicial_pago_id || otro.inicial_pago_id === pago.id,
+    );
+    setAutorizacionCobro({ usuario: '', clave: '' });
+    setErrorAnulacionCobro('');
+    setAnulacionCobro({ pago, vinculado, notaId: notaDetalle.id });
+  };
+
+  const confirmarAnulacionCobro = async () => {
+    if (anulandoCobro) return;
+    const { notaId, pago } = anulacionCobro;
+    setAnulandoCobro(true);
+    setErrorAnulacionCobro('');
+    try {
+      const response = await fetch(`/api/notas-entrega/${notaId}/abonos/${pago.id}/anular/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+        credentials: 'include',
+        body: JSON.stringify({
+          autorizador_username: autorizacionCobro.usuario.trim(),
+          autorizador_password: autorizacionCobro.clave,
+        }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) {
+        setErrorAnulacionCobro(data.message || 'No se pudo anular el cobro.');
+        return;
+      }
+      setAnulacionCobro(null);
+      setAutorizacionCobro({ usuario: '', clave: '' });
+      setNotaDetalle(data.nota_entrega);
+      setMontoAbono('');
+      setReferenciaAbono('');
+      setFeedbackType('success');
+      setFeedback(data.message);
+      await fetchNotas(desde, hasta);
+    } catch {
+      setErrorAnulacionCobro('Error de red al anular el cobro.');
+    } finally {
+      setAnulandoCobro(false);
+    }
   };
 
   const handleConfirmarDevolucion = async (event) => {
@@ -881,8 +937,19 @@ function NotasEntregaHistorialPage({ isMobile, onBack, embedded = false, refresh
               <div style={emptyStateStyle}>Cargando nota de entrega...</div>
             ) : (
               <>
-                <div style={{ color: 'var(--vg-f-ffb0b0)', fontWeight: 800, fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                  Nota de entrega {notaDetalle.codigo}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <span style={{ color: 'var(--vg-f-ffb0b0)', fontWeight: 800, fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                    Nota de entrega {notaDetalle.codigo}
+                  </span>
+                  {notaDetalle.estado !== 'anulada' ? (
+                    <button type="button" onClick={handleAbrirDevolucion} style={devolucionButtonStyle}>
+                      Anular nota de entrega / devolución
+                    </button>
+                  ) : (
+                    <span style={{ color: 'var(--vg-f-ffb0b0)', fontWeight: 700, fontSize: 13 }} title={notaDetalle.motivo_anulacion}>
+                      Anulada — {notaDetalle.motivo_anulacion || 'sin motivo registrado'}
+                    </span>
+                  )}
                 </div>
                 <div style={{ color: 'var(--vg-f-d2c4c4)', fontSize: 13 }}>
                   {notaDetalle.cliente ? `${notaDetalle.cliente.nombre_completo}${notaDetalle.cliente.numero_documento ? ` (V-${notaDetalle.cliente.numero_documento})` : ''} · ` : ''}
@@ -932,16 +999,6 @@ function NotasEntregaHistorialPage({ isMobile, onBack, embedded = false, refresh
                   </div>
                 ) : null}
 
-                {notaDetalle.estado !== 'anulada' ? (
-                  <button type="button" onClick={handleAbrirDevolucion} style={devolucionButtonStyle}>
-                    Devolución / ajuste
-                  </button>
-                ) : (
-                  <div style={{ color: 'var(--vg-f-ffb0b0)', fontWeight: 700, fontSize: 13 }} title={notaDetalle.motivo_anulacion}>
-                    Anulada — {notaDetalle.motivo_anulacion || 'sin motivo registrado'}
-                  </div>
-                )}
-
                 {notaDetalle.pagos.length > 0 ? (
                   <div style={{ display: 'grid', gap: 6 }}>
                     <div style={{ color: 'var(--vg-f-9fe3b0)', fontWeight: 700, fontSize: 12, textTransform: 'uppercase' }}>Cobros registrados</div>
@@ -971,7 +1028,16 @@ function NotasEntregaHistorialPage({ isMobile, onBack, embedded = false, refresh
                           ) : null}
                         </div>
                         <div style={{ display: 'grid', gap: 4, justifyItems: 'end' }}>
-                          <span style={{ fontWeight: 700 }}>{formatMontoDocumento(pago.monto, pago.moneda, pago.tasa_cambio_referencia || tasaCambio)}</span>
+                          <span style={{ fontWeight: 700 }}>{montoCobro(pago)}</span>
+                          {notaDetalle.estado !== 'anulada' ? (
+                            <button
+                              type="button"
+                              onClick={() => abrirAnulacionCobro(pago)}
+                              style={{ ...devolucionButtonStyle, padding: '5px 10px', fontSize: 12 }}
+                            >
+                              Anular cobro
+                            </button>
+                          ) : null}
                           {pago.numero_cobro ? (
                             <button
                               type="button"
@@ -1030,17 +1096,17 @@ function NotasEntregaHistorialPage({ isMobile, onBack, embedded = false, refresh
 
       {devolucionOpen ? (
         <div style={backdropStyle} onClick={devolucionSaving ? undefined : () => setDevolucionOpen(false)}>
-          <form
+          <form role="dialog" aria-modal="true" aria-labelledby="titulo-devolucion-nota"
             onSubmit={handleConfirmarDevolucion}
             style={devolucionCardStyle}
             onClick={(event) => event.stopPropagation()}
           >
-            <div style={{ color: 'var(--vg-text-strong)', fontSize: 18, fontWeight: 800 }}>
+            <div id="titulo-devolucion-nota" style={{ color: 'var(--vg-text-strong)', fontSize: 18, fontWeight: 800 }}>
               {devolucionTipoResolucion === 'ajuste_parcial'
                 ? 'Ajustar nota cobrada'
                 : devolucionTipoResolucion === 'canje_item'
                   ? 'Cambiar un ítem'
-                  : 'Anular pedido cobrado'}
+                  : '¿Seguro que deseas anular la nota de entrega?'}
             </div>
             <p style={{ margin: 0, color: 'var(--vg-f-d2c3c3)', fontSize: 13, lineHeight: 1.5 }}>
               {devolucionTipoResolucion === 'ajuste_parcial'
@@ -1050,6 +1116,9 @@ function NotasEntregaHistorialPage({ isMobile, onBack, embedded = false, refresh
                   : `Esto anula ${notaDetalle?.codigo} al 100% y emite una nota de crédito. Requiere autorización de un Gerente/Supervisor.`}
             </p>
 
+            {notaDetalle?.pagos.some((pago) => pago.es_cashea) && devolucionTipoResolucion === 'reembolso' ? (
+              <p style={feedbackStyle('warning')}>Se anularán el financiamiento de Cashea y la inicial del cliente.</p>
+            ) : null}
             <label style={dateFieldStyle}>
               <span style={dateLabelStyle}>¿Qué pasa con el dinero?</span>
               <select
@@ -1059,7 +1128,13 @@ function NotasEntregaHistorialPage({ isMobile, onBack, embedded = false, refresh
                 className="admin-dark-select"
               >
                 {TIPOS_RESOLUCION_DEVOLUCION.map((tipo) => (
-                  <option key={tipo.valor} value={tipo.valor}>{tipo.etiqueta}</option>
+                  <option
+                    key={tipo.valor}
+                    value={tipo.valor}
+                    disabled={notaDetalle?.pagos.some((pago) => pago.es_cashea) && ['canje', 'credito_futuro'].includes(tipo.valor)}
+                  >
+                    {tipo.etiqueta}
+                  </option>
                 ))}
               </select>
               <span style={{ color: 'var(--vg-f-a89999)', fontSize: 11.5, lineHeight: 1.4 }}>
@@ -1229,12 +1304,62 @@ function NotasEntregaHistorialPage({ isMobile, onBack, embedded = false, refresh
                 Cancelar
               </button>
               <button type="submit" style={devolucionButtonStyle} disabled={devolucionSaving}>
-                {devolucionSaving ? 'Procesando...' : 'Confirmar devolución'}
+                {devolucionSaving ? 'Procesando...' : ['ajuste_parcial', 'canje_item'].includes(devolucionTipoResolucion)
+                  ? 'Confirmar devolución'
+                  : 'Sí, anular nota'}
               </button>
             </div>
           </form>
         </div>
       ) : null}
+
+      <ConfirmModal
+        open={Boolean(anulacionCobro)}
+        title="¿Seguro que deseas anular este cobro?"
+        message={anulacionCobro ? (
+          <div style={{ display: 'grid', gap: 8 }}>
+            <strong>{anulacionCobro.pago.metodo_pago} · {montoCobro(anulacionCobro.pago)}</strong>
+            {anulacionCobro.vinculado ? (
+              <span>
+                También se anulará el cobro vinculado de {anulacionCobro.vinculado.metodo_pago} por {montoCobro(anulacionCobro.vinculado)}.
+              </span>
+            ) : null}
+            <span>El saldo de la nota se recalculará con los cobros que queden vigentes.</span>
+          </div>
+        ) : ''}
+        confirmLabel="Sí, anular cobro"
+        busy={anulandoCobro}
+        confirmDisabled={!autorizacionCobro.usuario.trim() || !autorizacionCobro.clave}
+        onConfirm={confirmarAnulacionCobro}
+        onCancel={() => {
+          setAnulacionCobro(null);
+          setAutorizacionCobro({ usuario: '', clave: '' });
+        }}
+      >
+        {anulacionCobro ? (
+          <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>
+            <span style={dateLabelStyle}>Autorización de Gerente/Supervisor</span>
+            <input
+              aria-label="Usuario del Gerente/Supervisor"
+              placeholder="Usuario"
+              value={autorizacionCobro.usuario}
+              onChange={(event) => setAutorizacionCobro({ ...autorizacionCobro, usuario: event.target.value })}
+              style={inputStyle}
+              autoComplete="off"
+            />
+            <input
+              type="password"
+              aria-label="Contraseña del Gerente/Supervisor"
+              placeholder="Contraseña"
+              value={autorizacionCobro.clave}
+              onChange={(event) => setAutorizacionCobro({ ...autorizacionCobro, clave: event.target.value })}
+              style={inputStyle}
+              autoComplete="off"
+            />
+            {errorAnulacionCobro ? <div role="alert" style={feedbackStyle('error')}>{errorAnulacionCobro}</div> : null}
+          </div>
+        ) : null}
+      </ConfirmModal>
 
       <ConfirmModal
         open={Boolean(confirmCobroCashea)}

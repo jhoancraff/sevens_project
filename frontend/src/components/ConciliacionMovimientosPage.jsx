@@ -542,6 +542,7 @@ function ConciliacionMovimientosPage({ isMobile, onBack }) {
       {importando ? (
         <ImportarModal
           cuenta={cuenta}
+          aceptaXlsBnc={cuentaActual?.acepta_xls_bnc}
           onCerrar={() => setImportando(false)}
           onImportado={(resultado) => {
             setImportando(false);
@@ -1036,7 +1037,7 @@ function ReabrirModal({ dia, onCerrar, onConfirmar, onError }) {
   );
 }
 
-function ImportarModal({ cuenta, onCerrar, onImportado, onError }) {
+function ImportarModal({ cuenta, aceptaXlsBnc, onCerrar, onImportado, onError }) {
   const [archivo, setArchivo] = useState(null);
   const [vista, setVista] = useState(null);
   const [leyendo, setLeyendo] = useState(false);
@@ -1081,11 +1082,13 @@ function ImportarModal({ cuenta, onCerrar, onImportado, onError }) {
         <div style={modalTituloStyle}>Importar extracto del banco</div>
         <div style={mutedStyle}>
           <strong style={{ color: 'var(--vg-text-strong)' }}>{cuenta}</strong> · Sube un día, un rango o el mes: lo ya cargado se omite solo.
-          {' '}Excel o CSV; del BNC también el PDF del estado de cuenta.
+          {' '}{aceptaXlsBnc ? 'Puedes subir «Movimientos entre fechas» de BNC Jurídico en Excel (.xls o .xlsx).' : 'Excel (.xlsx) o CSV.'}
+          {' '}También se admite el PDF del estado de cuenta del BNC.
         </div>
         <input
           type="file"
-          accept=".xlsx,.csv,.pdf"
+          aria-label="Archivo del extracto bancario"
+          accept={aceptaXlsBnc ? '.xls,.xlsx,.csv,.pdf' : '.xlsx,.csv,.pdf'}
           onChange={(e) => elegir(e.target.files?.[0] || null)}
           disabled={leyendo || guardando}
           style={inputStyle}

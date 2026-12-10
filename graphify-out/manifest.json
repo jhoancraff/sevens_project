@@ -120,9 +120,9 @@
     "semantic_hash": ""
   },
   "backend/sevens/api_views.py": {
-    "mtime": 1796174041.883021,
-    "seen": 1796174204.7644794,
-    "ast_hash": "ec4e5c0c351379fea3a36f4b1b5ba0f3",
+    "mtime": 1796333838.5633433,
+    "seen": 1796333969.3364751,
+    "ast_hash": "e83ce5fc465c782d6052ece326b1fd75",
     "semantic_hash": ""
   },
   "backend/sevens/apps.py": {
@@ -144,21 +144,21 @@
     "semantic_hash": ""
   },
   "backend/sevens/contabilidad_views.py": {
-    "mtime": 1793994404.8542855,
-    "seen": 1796050068.6823165,
-    "ast_hash": "0a6a623a8dee49633d96a25e0870279c",
+    "mtime": 1796657597.9148853,
+    "seen": 1796657778.049326,
+    "ast_hash": "cfadf74ce09af3eaf4630c814e86fe4b",
     "semantic_hash": ""
   },
   "backend/sevens/devoluciones_views.py": {
-    "mtime": 1791635395.7476814,
-    "seen": 1796050068.6823273,
-    "ast_hash": "f39730971d9ec8fed62447f32319ad3b",
+    "mtime": 1796657495.478549,
+    "seen": 1796657778.0493402,
+    "ast_hash": "531e2efe323bbe28c9bddaafcd275af9",
     "semantic_hash": ""
   },
   "backend/sevens/facturacion_views.py": {
-    "mtime": 1796173758.1672812,
-    "seen": 1796174204.76459,
-    "ast_hash": "d9640fa8c82d98e70e4ff56a31c90227",
+    "mtime": 1796657579.79959,
+    "seen": 1796657778.049342,
+    "ast_hash": "d0e8f323d7b9cfd916a685f3922cf03b",
     "semantic_hash": ""
   },
   "backend/sevens/gastos_views.py": {
@@ -168,15 +168,15 @@
     "semantic_hash": ""
   },
   "backend/sevens/impresion_lpd.py": {
-    "mtime": 1793994404.8562481,
-    "seen": 1796050068.682336,
-    "ast_hash": "79a857a257e7106808e0e9a470a0b12e",
+    "mtime": 1796657487.4898963,
+    "seen": 1796657778.0493512,
+    "ast_hash": "260b8f3c4cfd0ae2a701647fbbe6b312",
     "semantic_hash": ""
   },
   "backend/sevens/impresion_termica.py": {
-    "mtime": 1796173852.876223,
-    "seen": 1796174204.7646155,
-    "ast_hash": "bebd1899c688df37765a6fd253438d55",
+    "mtime": 1796655158.173572,
+    "seen": 1796655325.199495,
+    "ast_hash": "5cb3a6b7d76af3ae26f9457a42342926",
     "semantic_hash": ""
   },
   "backend/sevens/ingredientes_excel.py": {
@@ -654,15 +654,15 @@
     "semantic_hash": ""
   },
   "backend/sevens/models/contabilidad.py": {
-    "mtime": 1793994404.8605824,
-    "seen": 1796050068.6830935,
-    "ast_hash": "5541b0d7f8940e7acfc5476f1a330469",
+    "mtime": 1796237942.0451062,
+    "seen": 1796245018.3353386,
+    "ast_hash": "8426fc455a65159c8b2e7d8b4ef66e17",
     "semantic_hash": ""
   },
   "backend/sevens/models/restaurant.py": {
-    "mtime": 1796173640.5786426,
-    "seen": 1796174204.7654254,
-    "ast_hash": "b2ac050d3779ca974b91029cb4861312",
+    "mtime": 1796657026.7618523,
+    "seen": 1796657778.049618,
+    "ast_hash": "91e7a1884645b03fa49b53db267547fd",
     "semantic_hash": ""
   },
   "backend/sevens/notifications.py": {
@@ -672,15 +672,15 @@
     "semantic_hash": "861dd63a230abf2722f69222b6936a5b"
   },
   "backend/sevens/reportes.py": {
-    "mtime": 1793631030.2153215,
-    "seen": 1796050068.6832247,
-    "ast_hash": "50636e6af67a6513dac32e4c576fcd3a",
+    "mtime": 1796657058.563931,
+    "seen": 1796657778.0496533,
+    "ast_hash": "39fcc229b2b880722664209e2040bd27",
     "semantic_hash": ""
   },
   "backend/sevens/serializers.py": {
-    "mtime": 1796049758.5088136,
-    "seen": 1796050068.6832316,
-    "ast_hash": "640c4767df516c5bfaad812f1bf0609d",
+    "mtime": 1796333838.5573483,
+    "seen": 1796333969.3367429,
+    "ast_hash": "4a80a903f8bc894069543cd23ea168e5",
     "semantic_hash": ""
   },
   "backend/sevens/tasa_cambio.py": {
@@ -690,9 +690,9 @@
     "semantic_hash": "87580dec764456906d6b6819bfc48d8d"
   },
   "backend/sevens/tests.py": {
-    "mtime": 1796049902.869529,
-    "seen": 1796050068.6834912,
-    "ast_hash": "2b537d42b79cc401ab40d65f9b7d7a88",
+    "mtime": 1796657650.603489,
+    "seen": 1796657778.0497196,
+    "ast_hash": "ed6dca8a6d914ba275882b282c5b2a0a",
     "semantic_hash": ""
   },
   "backend/sevens/unit_rescale.py": {
@@ -702,9 +702,9 @@
     "semantic_hash": "aab26919c133e8ce1810bcb75d2e22b9"
   },
   "backend/sevens/urls.py": {
-    "mtime": 1796173716.3682017,
-    "seen": 1796174204.7656887,
-    "ast_hash": "cb8dceaff829f8014afcddfb8928f13e",
+    "mtime": 1796657107.680913,
+    "seen": 1796657778.0497262,
+    "ast_hash": "511d6e5e44afa5b440c96357b5eaa758",
     "semantic_hash": ""
   },
   "backend/sevens/views.py": {
@@ -990,9 +990,9 @@
     "semantic_hash": ""
   },
   "frontend/src/components/CheckoutPage.jsx": {
-    "mtime": 1796173794.2717018,
-    "seen": 1796174204.7660668,
-    "ast_hash": "29c228c46658878c02bf157c80fd02b3",
+    "mtime": 1796238090.2899816,
+    "seen": 1796245018.33557,
+    "ast_hash": "338cba57f5b35b11ae9ae84091af7c53",
     "semantic_hash": ""
   },
   "frontend/src/components/ChefRecommendationsPage.jsx": {
@@ -1008,9 +1008,9 @@
     "semantic_hash": ""
   },
   "frontend/src/components/ConfirmModal.jsx": {
-    "mtime": 1793106920.928872,
-    "seen": 1796050068.6839616,
-    "ast_hash": "c578943451893b770f10c76c607db827",
+    "mtime": 1796657309.2627726,
+    "seen": 1796657778.0499244,
+    "ast_hash": "bb2ce5cbcd7bc2414f2260aa14001064",
     "semantic_hash": ""
   },
   "frontend/src/components/ContabilidadPanelPage.jsx": {
@@ -1038,9 +1038,9 @@
     "semantic_hash": ""
   },
   "frontend/src/components/EditOrderPage.jsx": {
-    "mtime": 1796049776.4995253,
-    "seen": 1796050068.684,
-    "ast_hash": "8465d505cea0dacf463ed5fcc2fe92bc",
+    "mtime": 1796332390.5745776,
+    "seen": 1796332587.010226,
+    "ast_hash": "75f2bb3c848d8da43c59af44fb9faa1d",
     "semantic_hash": ""
   },
   "frontend/src/components/EstadoResultadosPage.jsx": {
@@ -1068,15 +1068,15 @@
     "semantic_hash": ""
   },
   "frontend/src/components/NewOrderPage.jsx": {
-    "mtime": 1796174027.9273448,
-    "seen": 1796174204.7662194,
-    "ast_hash": "1ab968d6f976174e6c6db003ea9d7eaa",
+    "mtime": 1796511392.8575895,
+    "seen": 1796511570.1648188,
+    "ast_hash": "0e3cdbccc48efdc98e51a22f45898ffb",
     "semantic_hash": ""
   },
   "frontend/src/components/NotasEntregaHistorialPage.jsx": {
-    "mtime": 1793106920.932992,
-    "seen": 1796050068.6840942,
-    "ast_hash": "d35275bb5312f3b2b580a78827207e15",
+    "mtime": 1796657406.4718158,
+    "seen": 1796657778.0499713,
+    "ast_hash": "76e5b708d020e9355b0b7d5c0debcb6e",
     "semantic_hash": ""
   },
   "frontend/src/components/Pagination.jsx": {
@@ -1422,9 +1422,9 @@
     "semantic_hash": ""
   },
   "backend/sevens/cierre_turno.py": {
-    "mtime": 1793994404.8512707,
-    "seen": 1796050068.6823034,
-    "ast_hash": "49ee2c53898ff24f3d9c379c9de205ab",
+    "mtime": 1796657489.8848364,
+    "seen": 1796657778.049306,
+    "ast_hash": "f5d0a5e1149aea020fd0afa547eb930c",
     "semantic_hash": ""
   },
   "backend/sevens/cierre_turno_views.py": {
@@ -1452,9 +1452,9 @@
     "semantic_hash": ""
   },
   "backend/sevens/conciliacion_bancaria.py": {
-    "mtime": 1793631030.1719177,
-    "seen": 1796050068.6823127,
-    "ast_hash": "23d8909a010c80cd408f80a414dcf695",
+    "mtime": 1796238044.7284186,
+    "seen": 1796245018.3350816,
+    "ast_hash": "bae4a309462eb1ea73d247018ba390a5",
     "semantic_hash": ""
   },
   "backend/sevens/conciliacion_bancaria_views.py": {
@@ -1512,9 +1512,9 @@
     "semantic_hash": ""
   },
   "backend/sevens/lotes_pos.py": {
-    "mtime": 1791635395.7520957,
-    "seen": 1796050068.682343,
-    "ast_hash": "3626418948b6d21dded10140f198b239",
+    "mtime": 1796657403.8412857,
+    "seen": 1796657778.04936,
+    "ast_hash": "6284e5e6e59d5dcee3bd788b08426009",
     "semantic_hash": ""
   },
   "backend/sevens/management/commands/alertas_stock_minimo.py": {
@@ -1860,9 +1860,9 @@
     "semantic_hash": ""
   },
   "backend/sevens/test_comanda_grafica.py": {
-    "mtime": 1794854937.2640872,
-    "seen": 1796050068.6834671,
-    "ast_hash": "5713e9a847a13b7f1852d89fd2259aa9",
+    "mtime": 1796655158.1785686,
+    "seen": 1796655325.200776,
+    "ast_hash": "9ee957f3f1c07fd7f6512f257fe6f136",
     "semantic_hash": ""
   },
   "backend/sevens/test_comanda_ocultas.py": {
@@ -2124,9 +2124,9 @@
     "semantic_hash": ""
   },
   "frontend/src/components/LotesPOSPage.jsx": {
-    "mtime": 1793106920.92987,
-    "seen": 1796050068.6840625,
-    "ast_hash": "2edbbc7903178e4d303c47fa1096eadc",
+    "mtime": 1796238044.8465483,
+    "seen": 1796245018.3356202,
+    "ast_hash": "35d858a5793ba4510de52152958dc6ba",
     "semantic_hash": ""
   },
   "frontend/src/components/MenuAcciones.jsx": {
@@ -2142,9 +2142,9 @@
     "semantic_hash": ""
   },
   "frontend/src/components/RacionesPorTamanoModal.jsx": {
-    "mtime": 1796137035.0967474,
-    "seen": 1796137200.2056627,
-    "ast_hash": "786f55f9edefad2eb8448c9cf39c8230",
+    "mtime": 1796333838.5684018,
+    "seen": 1796333969.3369637,
+    "ast_hash": "6f9659a2bc5dc68703f79f9de6705697",
     "semantic_hash": ""
   },
   "frontend/src/components/ReporteFlujoBancoPage.jsx": {
@@ -2445,6 +2445,60 @@
     "mtime": 1796173881.1351514,
     "seen": 1796174204.765389,
     "ast_hash": "cba14c1cde236dbb41220f767e85c48f",
+    "semantic_hash": ""
+  },
+  "backend/sevens/migrations/0095_ingresos_extra_en_lote_pos.py": {
+    "mtime": 1796238102.8913174,
+    "seen": 1796245018.3353307,
+    "ast_hash": "873f19cca22d02b2ae0525c2455e6499",
+    "semantic_hash": ""
+  },
+  "backend/sevens/test_ingresos_extra_pos.py": {
+    "mtime": 1796245067.2405517,
+    "seen": 1796245171.9269798,
+    "ast_hash": "f698bea1f54dc7e1460495ebaec81f93",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/OpcionesProductoModal.jsx": {
+    "mtime": 1796333838.5664318,
+    "seen": 1796333969.3369577,
+    "ast_hash": "90e0cd35f2d15ebacfde5516debc1544",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/__tests__/OpcionesProductoModal.test.jsx": {
+    "mtime": 1796333890.3554065,
+    "seen": 1796333969.3370163,
+    "ast_hash": "8ef0531d629e87badf09aaf0f8376fc6",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/orderFormStyles.js": {
+    "mtime": 1796332390.5351677,
+    "seen": 1796332587.0103664,
+    "ast_hash": "3e9b1ab7c31b9b1308edf1c919372e16",
+    "semantic_hash": ""
+  },
+  "backend/sevens/test_grupos_opciones.py": {
+    "mtime": 1796333941.831574,
+    "seen": 1796333969.3367746,
+    "ast_hash": "9e6240fc361d9ee17bc9d0ecfd6ccfd3",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/__tests__/NewOrderPage.test.jsx": {
+    "mtime": 1796511357.3342924,
+    "seen": 1796511570.165003,
+    "ast_hash": "457caf05999162c2396609d233dad80b",
+    "semantic_hash": ""
+  },
+  "backend/sevens/migrations/0096_anulacion_cobros_nota_entrega.py": {
+    "mtime": 1796657140.9288568,
+    "seen": 1796657778.0496068,
+    "ast_hash": "c4ec0092c05dba87f13ab6bf2d2c5634",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/__tests__/NotasEntregaHistorialPage.test.jsx": {
+    "mtime": 1796657349.5122807,
+    "seen": 1796657778.0500581,
+    "ast_hash": "524f3b9d11ae206c6ec19066b3719413",
     "semantic_hash": ""
   }
 }

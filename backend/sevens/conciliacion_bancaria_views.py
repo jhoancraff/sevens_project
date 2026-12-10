@@ -15,6 +15,7 @@ from . import conciliacion_bancaria as motor
 from .auth_helpers import _auth_response, _is_admin_user
 from .banco_excel import ExtractoInvalido, parsear_extracto
 from .banco_pdf_bnc import es_cuenta_bnc
+from .banco_xls_bnc import FORMATO_BNC_JURIDICO, es_cuenta_bnc_juridico
 from .models import (
     VGAbonoCompra, VGAbonoGasto, VGCierreConciliacion, VGConciliacionMovimiento, VGExtractoBancario, VGGasto, VGIngresoExtra,
     VGMovimientoBancario, VGPago, VGTransferenciaCuenta,
@@ -239,7 +240,7 @@ def conciliacion_importar_view(request):
         return _auth_response({'ok': False, 'message': 'Elige la cuenta bancaria del archivo.'}, status=400)
     archivo = request.FILES.get('archivo')
     if archivo is None:
-        return _auth_response({'ok': False, 'message': 'Adjunta el archivo de movimientos del banco (.xlsx, .csv o el PDF del BNC).'}, status=400)
+        return _auth_response({'ok': False, 'message': 'Adjunta el archivo de movimientos del banco.'}, status=400)
     if archivo.size > MAX_TAMANO_EXTRACTO_BYTES:
         return _auth_response({'ok': False, 'message': 'El archivo no debe superar los 5MB.'}, status=400)
 
@@ -247,6 +248,13 @@ def conciliacion_importar_view(request):
         parseado = parsear_extracto(archivo.read(), archivo.name)
     except ExtractoInvalido as exc:
         return _auth_response({'ok': False, 'message': str(exc)}, status=400)
+    if parseado.get('formato') == FORMATO_BNC_JURIDICO and (
+        not es_cuenta_bnc_juridico(cuenta) or any(m.moneda != 'VES' for m in motor.metodos_de_cuenta(cuenta))
+    ):
+        return _auth_response({
+            'ok': False,
+            'message': 'Este formato Excel (.xls o .xlsx) se importa únicamente en la cuenta BNC Jurídico en bolívares.',
+        }, status=400)
     if parseado.get('banco') == 'BNC' and not es_cuenta_bnc(cuenta):
         # Evita cargar el estado de cuenta del BNC en la cuenta de otro banco por haber elegido mal.
         return _auth_response({
@@ -263,12 +271,12 @@ def conciliacion_importar_view(request):
             cuenta_bancaria=cuenta, huella__in=[m['huella'] for m in movimientos],
         ).values_list('huella', flat=True)
     )
-    fechas = [m['fecha'].date() for m in movimientos]
+    desde, hasta = motor.rango_extracto(parseado)
     resumen = {
         'archivo': archivo.name, 'cuenta': cuenta,
         'leidos': len(movimientos), 'nuevos': len(movimientos) - len(existentes), 'ya_cargados': len(existentes),
         'repetidas_en_archivo': parseado['repetidas_en_archivo'],
-        'desde': min(fechas).isoformat(), 'hasta': max(fechas).isoformat(),
+        'desde': desde.isoformat(), 'hasta': hasta.isoformat(),
         'creditos': _money(sum((m['monto'] for m in movimientos if m['tipo'] == 'credito'), Decimal('0'))),
         'debitos': _money(sum((m['monto'] for m in movimientos if m['tipo'] == 'debito'), Decimal('0'))),
         'saltos_saldo': parseado['saltos_saldo'],

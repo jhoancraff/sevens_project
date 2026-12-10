@@ -36,6 +36,7 @@ from .lotes_pos import (
     cerrar_lote,
     mover_pago_de_lote,
     monto_bs_ingreso_extra,
+    monto_bs_pago,
     reubicar_ingreso_extra,
     reabrir_lote,
     revertir_acreditacion,
@@ -715,38 +716,39 @@ def reporte_cuadre_caja_view(request):
             return _auth_response({'ok': False, 'message': 'Selecciona una cuenta valida.'}, status=400)
 
         if tipo == 'pago':
-            try:
-                pago = VGPago.objects.select_related('metodo_pago').get(
-                    pk=registro_id, fecha_pago__date=fecha, estado='completado',
+            with transaction.atomic():
+                try:
+                    pago = VGPago.objects.select_for_update(of=('self',)).select_related('metodo_pago').get(
+                        pk=registro_id, fecha_pago__date=fecha, estado='completado',
+                    )
+                except VGPago.DoesNotExist:
+                    return _auth_response({'ok': False, 'message': 'El pago no existe en esta fecha.'}, status=404)
+
+                metodo_anterior = pago.metodo_pago
+                if metodo_nuevo.id == pago.metodo_pago_id:
+                    return _auth_response({'ok': False, 'message': 'Ya está en esa cuenta.'}, status=400)
+                if pago.cierre_turno_id and not _is_admin_user(request.user):
+                    return _auth_response({'ok': False, 'message': _mensaje_cierre_de_turno_cerrado(pago)}, status=400)
+
+                # Un cobro que ya esta en un lote POS cerrado/acreditado no se mueve de
+                # cuenta sin reabrir el lote antes (su dinero ya esta en una maquina y un banco).
+                bloqueo_lote = validar_cambio_metodo_pago(pago)
+                if bloqueo_lote:
+                    return _auth_response({'ok': False, 'message': bloqueo_lote}, status=400)
+                if metodo_nuevo.es_punto_venta and metodo_nuevo.moneda != 'VES':
+                    return _auth_response({'ok': False, 'message': 'Un metodo de punto de venta debe ser en bolivares.'}, status=400)
+
+                pago.metodo_pago = metodo_nuevo
+                pago.save(update_fields=['metodo_pago'])
+                aplicar_cambio_metodo_pago(pago, request.user)
+                VGCorreccionMetodoPago.objects.create(
+                    tipo='pago', registro_id=pago.id, metodo_anterior=metodo_anterior, metodo_nuevo=metodo_nuevo,
+                    motivo=motivo, creado_por=request.user, actualizado_por=request.user,
                 )
-            except VGPago.DoesNotExist:
-                return _auth_response({'ok': False, 'message': 'El pago no existe en esta fecha.'}, status=404)
-
-            metodo_anterior = pago.metodo_pago
-            if metodo_nuevo.id == pago.metodo_pago_id:
-                return _auth_response({'ok': False, 'message': 'Ya está en esa cuenta.'}, status=400)
-            if pago.cierre_turno_id and not _is_admin_user(request.user):
-                return _auth_response({'ok': False, 'message': _mensaje_cierre_de_turno_cerrado(pago)}, status=400)
-
-            # Un cobro que ya esta en un lote POS cerrado/acreditado no se mueve de
-            # cuenta sin reabrir el lote antes (su dinero ya esta en una maquina y un banco).
-            bloqueo_lote = validar_cambio_metodo_pago(pago)
-            if bloqueo_lote:
-                return _auth_response({'ok': False, 'message': bloqueo_lote}, status=400)
-            if metodo_nuevo.es_punto_venta and metodo_nuevo.moneda != 'VES':
-                return _auth_response({'ok': False, 'message': 'Un metodo de punto de venta debe ser en bolivares.'}, status=400)
-
-            pago.metodo_pago = metodo_nuevo
-            pago.save(update_fields=['metodo_pago'])
-            aplicar_cambio_metodo_pago(pago, request.user)
-            VGCorreccionMetodoPago.objects.create(
-                tipo='pago', registro_id=pago.id, metodo_anterior=metodo_anterior, metodo_nuevo=metodo_nuevo,
-                motivo=motivo, creado_por=request.user, actualizado_por=request.user,
-            )
-            return _auth_response({
-                'ok': True,
-                'message': f'Se movió el pago de {metodo_anterior.nombre} a {metodo_nuevo.nombre}.',
-            })
+                return _auth_response({
+                    'ok': True,
+                    'message': f'Se movió el pago de {metodo_anterior.nombre} a {metodo_nuevo.nombre}.',
+                })
 
         # tipo == 'ingreso_extra'
         try:
@@ -2260,12 +2262,12 @@ def _serialize_lote(lote, incluir_pagos=False):
     if incluir_pagos:
         pagos = []
         for pago in lote.pagos.select_related('nota_entrega__cliente', 'factura').order_by('fecha_pago'):
-            tasa = pago.tasa_cambio_referencia or (pago.nota_entrega.tasa_cambio_referencia if pago.nota_entrega_id else None)
+            monto_bs = monto_bs_pago(pago)
             pagos.append({
                 'id': pago.id,
                 'tipo_registro': 'pago',
                 'monto_usd': str(pago.monto),
-                'monto_bs': str((pago.monto * tasa).quantize(Decimal('0.01'))) if tasa else None,
+                'monto_bs': str(monto_bs) if monto_bs is not None else None,
                 'cliente': (
                     f'{pago.nota_entrega.cliente.nombre} {pago.nota_entrega.cliente.apellido}'.strip()
                     if pago.nota_entrega_id and pago.nota_entrega.cliente_id else ''

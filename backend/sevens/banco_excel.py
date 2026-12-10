@@ -1,5 +1,5 @@
 """
-Lectura del extracto del banco (el .xlsx o .csv que se exporta de la banca en linea) para la
+Lectura del extracto del banco (Excel, CSV y formatos de BNC) para la
 conciliacion bancaria por movimiento (ver conciliacion_bancaria.py y conciliacion_bancaria_views.py).
 
 Igual que ingredientes_excel.py, el .xlsx se lee solo con la libreria estandar (zipfile +
@@ -45,6 +45,7 @@ ALIAS_COLUMNAS = {
 
 FORMATOS_FECHA = ('%d/%m/%Y %H:%M:%S', '%d/%m/%Y %H:%M', '%d/%m/%Y', '%Y-%m-%d %H:%M:%S', '%Y-%m-%d %H:%M', '%Y-%m-%d')
 EXCEL_EPOCH = datetime(1899, 12, 30)
+FIRMA_XLS = bytes.fromhex('d0cf11e0a1b11ae1')
 MAX_FILAS_BUSQUEDA_ENCABEZADO = 30
 
 
@@ -52,7 +53,7 @@ MAX_FILAS_BUSQUEDA_ENCABEZADO = 30
 # Lectura cruda de celdas
 # ---------------------------------------------------------------------------
 def _celda(cell_el, shared_strings):
-    """(texto, es_numero): un numero de Excel viene con punto decimal; un texto, tal cual esta escrito."""
+    """(texto, es_numero). El segundo valor es None para las celdas de error o booleanas."""
     tipo = cell_el.get('t')
     if tipo == 's':
         valor = cell_el.find(f'{NS}v')
@@ -65,6 +66,8 @@ def _celda(cell_el, shared_strings):
         return (''.join(t.text or '' for t in is_el.iter(f'{NS}t')) if is_el is not None else ''), False
     valor = cell_el.find(f'{NS}v')
     texto = valor.text if valor is not None and valor.text is not None else ''
+    if tipo in ('e', 'b'):
+        return texto, None
     return texto, tipo in (None, 'n') and texto != ''
 
 
@@ -277,12 +280,20 @@ def parsear_extracto(contenido, nombre_archivo=''):
     """
     if not contenido:
         raise ExtractoInvalido('El archivo está vacío.')
+    if contenido.startswith(FIRMA_XLS) or nombre_archivo.lower().endswith('.xls'):
+        from .banco_xls_bnc import parsear_xls_bnc
+        return parsear_xls_bnc(contenido)
     if contenido[:5] == b'%PDF-' or nombre_archivo.lower().endswith('.pdf'):
         # Solo el estado de cuenta del BNC se admite en PDF (ver banco_pdf_bnc.py); cualquier otro se rechaza ahi.
         from .banco_pdf_bnc import parsear_estado_bnc  # import tardio: ese modulo usa utilidades de este
         return parsear_estado_bnc(contenido)
     es_xlsx = contenido[:2] == b'PK' or nombre_archivo.lower().endswith('.xlsx')
     hojas_crudas = leer_hojas_xlsx(contenido) if es_xlsx else leer_hojas_csv(contenido)
+    if es_xlsx:
+        from .banco_xls_bnc import parsear_xlsx_bnc
+        extracto_bnc = parsear_xlsx_bnc(contenido, hojas_crudas)
+        if extracto_bnc is not None:
+            return extracto_bnc
 
     movimientos, errores, hojas, omitidas = [], [], [], []
     vistas = set()
