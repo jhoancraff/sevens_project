@@ -10,6 +10,7 @@ from decimal import Decimal
 from django.db.models import Sum
 from django.utils import timezone
 
+from .lotes_pos import monto_bs_pago
 from .models import (
     VGLotePOS,
     VGAbonoCompra,
@@ -109,14 +110,9 @@ def totales_pagos_por_metodo(fecha):
         )
         entry['ventas'] += pago.monto
         if metodo.moneda == 'VES':
-            tasa_pago = (
-                pago.tasa_cambio_referencia
-                or (pago.nota_entrega.tasa_cambio_referencia if pago.nota_entrega_id else None)
-                or (pago.factura.tasa_cambio_referencia if pago.factura_id else None)
-                or tasa_fecha
-            )
-            if tasa_pago:
-                entry['ventas_bs'] += (pago.monto * tasa_pago).quantize(Decimal('0.01'))
+            monto_bs = monto_bs_pago(pago)
+            if monto_bs is not None:
+                entry['ventas_bs'] += monto_bs
             else:
                 entry['_bs_incompleto'] = True
 
@@ -865,19 +861,9 @@ def disponibilidad_por_cuenta(fecha):
             continue
         if pago.lote_pos_id:
             continue  # lote-driven: se suma abajo, por lote acreditado
-        tasa = pago.tasa_cambio_referencia
-        if tasa is None and pago.nota_entrega_id:
-            tasa = pago.nota_entrega.tasa_cambio_referencia
-        if tasa is None and pago.factura_id:
-            tasa = pago.factura.tasa_cambio_referencia
-        if tasa is None:
-            # localtime(...).date(), no .date() a secas — mismo bug que en
-            # flujo_bancario_mensual: fecha_pago se guarda en UTC, y en
-            # America/Caracas (UTC-4) un pago de la noche cae en la fecha UTC
-            # del dia siguiente, lo que buscaria la tasa BCV del dia que no es.
-            tasa = tasa_para_fecha(timezone.localtime(pago.fecha_pago).date())
-        if tasa is not None:
-            saldo_bs_por_metodo[pago.metodo_pago_id] = saldo_bs_por_metodo.get(pago.metodo_pago_id, Decimal('0')) + _monto_bs(pago.monto, tasa)
+        monto_bs = monto_bs_pago(pago)
+        if monto_bs is not None:
+            saldo_bs_por_metodo[pago.metodo_pago_id] = saldo_bs_por_metodo.get(pago.metodo_pago_id, Decimal('0')) + monto_bs
         else:
             saldo_bs_incompleto.add(pago.metodo_pago_id)
 

@@ -16,7 +16,7 @@ function ConfirmModal({
 
   return (
     <div style={backdropStyle} onClick={busy ? undefined : onCancel}>
-      <div style={cardStyle} onClick={(event) => event.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label={title} style={cardStyle} onClick={(event) => event.stopPropagation()}>
         <div style={titleStyle}>{title}</div>
         {/* `message` puede ser texto o un bloque con el resumen de lo que se va a guardar. */}
         <div style={textStyle}>{message}</div>

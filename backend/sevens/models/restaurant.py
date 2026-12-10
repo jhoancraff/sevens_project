@@ -1705,6 +1705,7 @@ class VGPago(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
     )
     tasa_cambio_referencia = models.DecimalField(max_digits=12, decimal_places=4, null=True, blank=True)
+    monto_bs_original = models.DecimalField(max_digits=18, decimal_places=2, null=True, blank=True)
     numero_cobro = models.PositiveIntegerField(
         null=True, blank=True, unique=True,
         help_text="Correlativo de la 'nota de cobro' (serie NOTA_COBRO). Visible como COB-000001.",
@@ -1720,6 +1721,9 @@ class VGPago(models.Model):
     liquidacion_cashea = models.ForeignKey(
         "sevens.VGLiquidacionCashea", on_delete=models.PROTECT, null=True, blank=True, related_name="pagos",
         help_text="Liquidación semanal de Cashea que cobró este pago (solo si su metodo_pago es_cashea). Null = Cashea aún nos lo debe.",
+    )
+    inicial_cashea = models.OneToOneField(
+        "self", on_delete=models.SET_NULL, null=True, blank=True, related_name="financiamiento_cashea",
     )
     nota_correccion = models.TextField(
         blank=True, default="",

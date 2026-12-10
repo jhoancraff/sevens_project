@@ -493,7 +493,11 @@ def _ticket_nota_cobro(pago, es_reimpresion=False):
         ticket.campo('Referencia:', pago.referencia)
     ticket.separador()
     ticket.fila('Total nota:', monto(nota.total))
-    ticket.fila('MONTO COBRADO:', monto(pago.monto), negrita=True)
+    monto_cobrado = (
+        f'Bs. {_formatear_bs(pago.monto_bs_original)}'
+        if es_bs and pago.monto_bs_original is not None else monto(pago.monto)
+    )
+    ticket.fila('MONTO COBRADO:', monto_cobrado, negrita=True)
     if saldo is not None and saldo > Decimal('0.005'):
         ticket.fila('Saldo pendiente:', monto(saldo))
     else:
@@ -750,7 +754,7 @@ def _build_cierre_lote_pos_bytes(lote, es_reimpresion=False):
     registro el sistema contra el cierre de lote que imprime el punto fisico. Los
     montos en Bs usan la tasa congelada de cada cobro (nunca la de hoy).
     """
-    from .lotes_pos import _tasa_de_pago, monto_bs_ingreso_extra
+    from .lotes_pos import monto_bs_ingreso_extra, monto_bs_pago
 
     datos_fiscales = VGDatosFiscalesEmisor.objects.first()
     pagos = (
@@ -760,8 +764,7 @@ def _build_cierre_lote_pos_bytes(lote, es_reimpresion=False):
     )
     filas = []
     for pago in pagos:
-        tasa = _tasa_de_pago(pago)
-        monto_bs = (pago.monto * tasa).quantize(Decimal('0.01')) if tasa else None
+        monto_bs = monto_bs_pago(pago)
         detalle = _cliente_pago_corto(pago)
         referencia = pago.referencia if pago.referencia and not pago.referencia.startswith('ABONO-') else ''
         if referencia:
