@@ -7,7 +7,7 @@ import calendar
 from datetime import date, time, timedelta
 from decimal import Decimal
 
-from django.db.models import Q, Sum
+from django.db.models import F, OuterRef, Q, Subquery, Sum
 from django.utils import timezone
 
 from .lotes_pos import monto_bs_pago
@@ -20,6 +20,7 @@ from .models import (
     VGCierreCaja,
     VGConsignacionCaja,
     VGIngresoExtra,
+    VGLiquidacionCashea,
     VGMetodoPago,
     VGNotaCredito,
     VGNotaEntrega,
@@ -994,11 +995,25 @@ def disponibilidad_por_cuenta(fecha):
             .values('cuenta_destino_id').annotate(total=Sum('monto_usd'))
         )
     }
+    # La transferencia conserva el importe del reporte y los Bs depositados.
+    # Si la liquidación quedó sin comisión, el débito al saldo de Cashea usa
+    # lo financiado exacto, descontando el ajuste por cancelaciones.
+    redondeo_cashea = (
+        VGLiquidacionCashea.objects.filter(
+            transferencia_id=OuterRef('pk'), estado='registrada', comision_usd=0,
+        )
+        .order_by()
+        .values('transferencia_id')
+        .annotate(ajuste=Sum(F('monto_financiado_usd') - F('ajuste_cancelaciones_usd') - F('neto_usd')))
+        .values('ajuste')
+    )
     transferencias_salientes_por_metodo = {
-        fila['cuenta_origen_id']: fila['total']
+        fila['cuenta_origen_id']: (
+            fila['total'] + fila['ajuste'].quantize(Decimal('0.000001')) if fila['ajuste'] else fila['total']
+        )
         for fila in (
             VGTransferenciaCuenta.objects.filter(fecha__lte=fecha)
-            .values('cuenta_origen_id').annotate(total=Sum('monto_usd'))
+            .values('cuenta_origen_id').annotate(total=Sum('monto_usd'), ajuste=Sum(Subquery(redondeo_cashea)))
         )
     }
 

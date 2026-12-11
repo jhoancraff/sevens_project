@@ -7,6 +7,15 @@ import MoneyInput from './MoneyInput';
 import useToast from '../hooks/useToast';
 import { formatFecha, formatMonto } from '../utils/lotesPos';
 
+// Los cobros guardan seis decimales. El redondeo a centavos coincide con Decimal en el servidor.
+function centavosDesdeMillonesimas(valor) {
+  const absoluto = Math.abs(valor);
+  const centavos = Math.floor(absoluto / 10000);
+  const resto = absoluto % 10000;
+  const sube = resto > 5000 || (resto === 5000 && centavos % 2 === 1);
+  return Math.sign(valor) * (centavos + Number(sube));
+}
+
 function isoLocal(fecha) {
   const local = new Date(fecha.getTime() - fecha.getTimezoneOffset() * 60000);
   return local.toISOString().slice(0, 10);
@@ -115,18 +124,27 @@ function CasheaPage({ isMobile, onBack }) {
   );
   const fueraDeLaSemana = todos.length - deLaSemana.length;
   const incluidos = deLaSemana.filter((item) => !excluidos.has(item.pago_id));
-  const sumaSevens = incluidos.reduce((acc, item) => acc + Number(item.monto_usd), 0);
+  const financiadoEnMillonesimas = incluidos.reduce(
+    (acc, item) => acc + Math.round(Number(item.monto_usd_exacto ?? item.monto_usd) * 1000000),
+    0,
+  );
+  const financiadoEnCentavos = centavosDesdeMillonesimas(financiadoEnMillonesimas);
+  const sumaSevens = financiadoEnCentavos / 100;
   const sumaBsRegistro = incluidos.reduce((acc, item) => acc + Number(item.monto_bs_registro || 0), 0);
   const sumaBsActual = incluidos.reduce((acc, item) => acc + Number(item.monto_bs_actual || 0), 0);
   const tasaActual = Number(pendientes?.tasa_actual) || null;
 
   const reporteNum = Number(financiadoReporte) || 0;
-  const diferencia = reporteNum - sumaSevens;
-  const cuadra = reporteNum > 0 && Math.abs(diferencia) <= 0.01;
+  const diferenciaEnCentavos = Math.round(reporteNum * 100) - financiadoEnCentavos;
+  const diferencia = diferenciaEnCentavos / 100;
+  const cuadra = reporteNum > 0 && Math.abs(diferenciaEnCentavos) <= 1;
   const totalNum = Number(totalPagar) || 0;
   const depositoNum = Number(depositoBs) || 0;
   const tasaImplicita = totalNum > 0 && depositoNum > 0 ? depositoNum / totalNum : null;
-  const comision = totalNum > 0 ? sumaSevens - Number(ajuste || 0) - totalNum : null;
+  const financiadoNetoEnCentavos = centavosDesdeMillonesimas(
+    financiadoEnMillonesimas - Math.round(Number(ajuste || 0) * 1000000),
+  );
+  const comision = totalNum > 0 ? (financiadoNetoEnCentavos - Math.round(totalNum * 100)) / 100 : null;
 
   const alternar = (pagoId) => {
     setExcluidos((actual) => {
@@ -524,7 +542,10 @@ function CasheaPage({ isMobile, onBack }) {
         title="¿Registrar el pago de Cashea?"
         message={(
           <div style={{ display: 'grid', gap: 6 }}>
-            <span>Revisa que todo coincida con el reporte de Cashea. Esto sube el banco y registra la comisión como gasto.</span>
+            <span>
+              Revisa que todo coincida con el reporte de Cashea. Esto abona el depósito en la cuenta seleccionada
+              {comision > 0 ? ' y registra la comisión como gasto.' : '.'}
+            </span>
             <div style={resumenModalStyle}>
               <span>Del {etiquetaRango}: <strong>{incluidos.length} cobro(s)</strong></span>
               <span>Financiado: <strong>${formatMonto(sumaSevens)}</strong> (el reporte dice ${formatMonto(reporteNum)})</span>

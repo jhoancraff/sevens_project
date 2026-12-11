@@ -83,6 +83,7 @@ def _serialize_pendiente(pago, hoy, tasa_actual=None):
         'fecha': fecha.isoformat(),
         'dias': (hoy - fecha).days,
         'monto_usd': str(pago.monto.quantize(CENTIMOS)),
+        'monto_usd_exacto': str(pago.monto),
         'nota_id': nota.id if nota is not None else None,
         'nota_codigo': nota.codigo if nota is not None else '',
         'nota_estado': nota.estado if nota is not None else '',
@@ -324,12 +325,12 @@ def _registrar_liquidacion(request, data):
                 ),
                 'diferencia_usd': str(diferencia),
             }, status=400)
-        # El neto es el «Total a pagar» del reporte; VGTransferenciaCuenta.monto_usd
-        # va en 2 decimales y la comision absorbe cualquier resto para que la
-        # cuenta Cashea quede exactamente en cero.
+        # El reporte paga en centavos. Lo financiado en Seven guarda seis
+        # decimales para conservar la precisión de los cobros en bolívares.
         neto_usd = total_pagar
-        comision = (financiado - ajuste - neto_usd).quantize(SEIS_DECIMALES)
-        if comision < 0:
+        financiado_neto = financiado - ajuste
+        financiado_neto_centimos = financiado_neto.quantize(CENTIMOS)
+        if neto_usd > financiado_neto_centimos:
             return _auth_response({
                 'ok': False,
                 'message': (
@@ -339,6 +340,10 @@ def _registrar_liquidacion(request, data):
             }, status=400)
         if neto_usd < CENTIMOS:
             return _auth_response({'ok': False, 'message': 'El depósito es demasiado pequeño.'}, status=400)
+
+        # Cuando ambos importes coinciden en centavos, la fracción es redondeo.
+        # Disponibilidad aplica esa diferencia solo del lado de la cuenta Cashea.
+        comision = Decimal('0') if neto_usd == financiado_neto_centimos else financiado_neto - neto_usd
 
         numero = VGCorrelativoFiscal.siguiente(SERIE_LIQUIDACION)
         codigo = f'CAS-{numero:06d}'
