@@ -31,7 +31,7 @@ function formatItemLabel(item) {
   return `${item.cantidad}x`;
 }
 
-function PedidoConfirmacionPage({ isMobile, pedidoId, onBack, onIrACaja }) {
+function PedidoConfirmacionPage({ isMobile, pedidoId, onBack, onIrACaja, backLabel = 'Volver' }) {
   const tasaCambio = useExchangeRate();
   const { toast, showSuccess, showError, hideToast } = useToast();
   const [pedido, setPedido] = useState(null);
@@ -126,7 +126,7 @@ function PedidoConfirmacionPage({ isMobile, pedidoId, onBack, onIrACaja }) {
     <section style={containerStyle(isMobile)}>
       <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
         <button type="button" onClick={onBack} style={backButtonStyle}>
-          ← Volver
+          ← {backLabel}
         </button>
       </div>
 
@@ -233,15 +233,17 @@ function PedidoConfirmacionPage({ isMobile, pedidoId, onBack, onIrACaja }) {
                   {reimprimiendo ? 'Reimprimiendo...' : 'Reimprimir comanda'}
                 </button>
               )}
-              <button
-                type="button"
-                onClick={onIrACaja}
-                disabled={!esFacturable}
-                style={esFacturable ? primaryButtonStyle : disabledButtonStyle}
-                title={esFacturable ? '' : 'Confirma el pedido antes de ir a Caja.'}
-              >
-                Ir a Caja →
-              </button>
+              {onIrACaja ? (
+                <button
+                  type="button"
+                  onClick={onIrACaja}
+                  disabled={!esFacturable}
+                  style={esFacturable ? primaryButtonStyle : disabledButtonStyle}
+                  title={esFacturable ? '' : 'Confirma el pedido antes de ir a Caja.'}
+                >
+                  Ir a Caja →
+                </button>
+              ) : null}
             </div>
           </section>
         </>

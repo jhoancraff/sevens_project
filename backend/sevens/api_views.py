@@ -1976,6 +1976,12 @@ def _resolve_or_create_cliente(nombre, cedula, telefono):
     return cliente
 
 
+def _pedidos_visibles_para(usuario, pedidos):
+    if _is_mesero_user(usuario):
+        return pedidos.filter(Q(usuario=usuario) | ~Q(tipo_pedido__in=('llevar', 'delivery')))
+    return pedidos
+
+
 @csrf_exempt
 def pedido_create_view(request):
     if request.method != 'POST':
@@ -2021,7 +2027,9 @@ def pedido_create_view(request):
     grupo_pedido_id_raw = data.get('grupo_pedido_id')
     if grupo_pedido_id_raw not in (None, ''):
         try:
-            pedido_ancla = VGPedido.objects.get(pk=int(grupo_pedido_id_raw))
+            pedido_ancla = _pedidos_visibles_para(request.user, VGPedido.objects).get(
+                pk=int(grupo_pedido_id_raw),
+            )
         except (TypeError, ValueError, VGPedido.DoesNotExist):
             return _auth_response({'ok': False, 'message': 'El pedido original de esta ronda ya no existe.'}, status=400)
         grupo_pedido = pedido_ancla.grupo_pedido or pedido_ancla
@@ -2266,7 +2274,7 @@ def pedido_detail_view(request, pedido_id):
 
     try:
         pedido = (
-            VGPedido.objects
+            _pedidos_visibles_para(request.user, VGPedido.objects)
             .select_related('mesa', 'cliente')
             .prefetch_related('detalles__producto', 'detalles__adicionales__preparacion', 'detalles__opciones__preparacion', 'detalles__opciones__producto', 'detalles__opciones__grupo')
             .get(pk=pedido_id)
@@ -2299,7 +2307,7 @@ def pedido_update_view(request, pedido_id):
 
     with transaction.atomic():
         try:
-            pedido = VGPedido.objects.select_for_update().get(pk=pedido_id)
+            pedido = _pedidos_visibles_para(request.user, VGPedido.objects.select_for_update()).get(pk=pedido_id)
         except VGPedido.DoesNotExist:
             return _auth_response({'ok': False, 'message': 'El pedido no existe.'}, status=404)
 
@@ -2776,7 +2784,9 @@ def pedido_detalle_reimprimir_view(request, pedido_id, detalle_id):
         return _auth_response({'ok': False, 'message': 'Debes iniciar sesion.'}, status=401)
 
     try:
-        pedido = VGPedido.objects.select_related('mesa', 'cliente').get(pk=pedido_id)
+        pedido = _pedidos_visibles_para(request.user, VGPedido.objects).select_related(
+            'mesa', 'cliente',
+        ).get(pk=pedido_id)
     except VGPedido.DoesNotExist:
         return _auth_response({'ok': False, 'message': 'El pedido no existe.'}, status=404)
 
@@ -6860,23 +6870,14 @@ def mesas_atendidas_view(request):
 
 def pedidos_delivery_view(request):
     """
-    Equivalente a mesas_atendidas_view pero para pedidos 'llevar'/'delivery' —
-    estos no tienen mesa (ver NewOrderPage.jsx), así que mesas_atendidas_view
-    (mesa__isnull=False) los deja invisibles: sin esta vista no había forma de
-    verlos para agregarles una ronda si el cliente pide algo más antes de que
-    salga el pedido. Se agrupan por cliente (en vez de por mesa) porque es lo
-    unico estable que comparten varios pedidos de un mismo cliente — ver
-    _resolve_or_create_cliente, que ya reutiliza el mismo VGCliente cuando se
-    repite la cedula (o el nombre exacto, sin cedula).
-
-    Reservada a cajera/admin/contador (_is_admin_user ya cubre contador, ver su
-    docstring en auth_helpers.py) — un mesero no gestiona pedidos para llevar
-    o delivery, solo los de su propia mesa.
+    Pedidos abiertos de hoy para llevar y delivery, agrupados por pedido original.
+    Cada mesero ve sus pedidos. Caja y administración pueden ver todos los grupos.
     """
     if request.method != 'GET':
         return _auth_response({'ok': False, 'message': 'Metodo no permitido.'}, status=405)
 
-    if not (_is_admin_user(request.user) or _is_cajera_user(request.user)):
+    es_mesero = _is_mesero_user(request.user)
+    if not (es_mesero or _is_admin_user(request.user) or _is_cajera_user(request.user)):
         return _auth_response({'ok': False, 'message': 'No tienes permiso para ver esta seccion.'}, status=401)
 
     _avanzar_pedidos_en_preparacion_vencidos(request.user)
@@ -6885,7 +6886,7 @@ def pedidos_delivery_view(request):
 
     hoy = timezone.localdate()
     pedidos = (
-        VGPedido.objects.filter(
+        _pedidos_visibles_para(request.user, VGPedido.objects).filter(
             mesa__isnull=True, tipo_pedido__in=['llevar', 'delivery'],
             fecha_creacion__date=hoy, estado__in=MESA_ABIERTA_ORDER_STATES,
             nota_credito_origen__isnull=True,  # ya pagado por la devolución que lo originó — ver pedido_create_view
@@ -6925,8 +6926,11 @@ def pedidos_delivery_view(request):
     for entry in grupos_por_ancla.values():
         pedidos_grupo = entry['pedidos']
         total = sum((p.total for p in pedidos_grupo), Decimal('0.00'))
+        # Si caja armó el pedido original, la ronda se agrega desde un pedido
+        # visible del mismo grupo para ese mesero.
+        grupo_visible_id = pedidos_grupo[0].id if es_mesero else entry['grupo_id']
         grupos_payload.append({
-            'grupo_id': entry['grupo_id'],
+            'grupo_id': grupo_visible_id,
             'cliente_id': entry['cliente_id'],
             'cliente_nombre': entry['cliente_nombre'],
             'cliente_telefono': entry['cliente_telefono'],
@@ -7103,7 +7107,9 @@ def kitchen_order_status_update_view(request, pedido_id):
 
     with transaction.atomic():
         try:
-            pedido = VGPedido.objects.select_for_update().prefetch_related('detalles').get(pk=pedido_id)
+            pedido = _pedidos_visibles_para(request.user, VGPedido.objects.select_for_update()).prefetch_related(
+                'detalles',
+            ).get(pk=pedido_id)
         except VGPedido.DoesNotExist:
             return _auth_response({'ok': False, 'message': 'El pedido no existe.'}, status=404)
 
@@ -7188,7 +7194,7 @@ def pedido_reimprimir_comanda_view(request, pedido_id):
         return _auth_response({'ok': False, 'message': 'Debes iniciar sesion para reimprimir comandas.'}, status=401)
 
     try:
-        pedido = VGPedido.objects.prefetch_related('detalles').get(pk=pedido_id)
+        pedido = _pedidos_visibles_para(request.user, VGPedido.objects).prefetch_related('detalles').get(pk=pedido_id)
     except VGPedido.DoesNotExist:
         return _auth_response({'ok': False, 'message': 'El pedido no existe.'}, status=404)
 

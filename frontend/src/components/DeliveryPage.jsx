@@ -35,7 +35,10 @@ function getCookie(name) {
 // ver pedidos_delivery_view en el backend) — mismo patrón de tarjeta → detalle,
 // pero agrupado por cliente en vez de por mesa, y sin "cambiar de mesa" (no
 // aplica) ni "mover item a otra mesa" (acá solo se puede quitar).
-function DeliveryPage({ isMobile, onBack, onAddRoundToDelivery, onNuevoPedido, onEditOrder, sidebarOffset = '0px' }) {
+function DeliveryPage({
+  isMobile, onBack, onAddRoundToDelivery, onNuevoPedido, onEditOrder,
+  misPedidos = false, canGestionarItems = false, sidebarOffset = '0px',
+}) {
   const tasaCambio = useExchangeRate();
   const [grupos, setGrupos] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -256,7 +259,8 @@ function DeliveryPage({ isMobile, onBack, onAddRoundToDelivery, onNuevoPedido, o
             {selectedGrupo.pedidos.map((pedido) => {
               const impreso = pedido.estado !== 'pendiente';
               const items = pedido.detalles || [];
-              const puedeAjustarItems = pedido.estado !== 'pagado' && pedido.estado !== 'cancelado' && items.length > 1;
+              const puedeAjustarItems = canGestionarItems
+                && pedido.estado !== 'pagado' && pedido.estado !== 'cancelado' && items.length > 1;
 
               return (
                 <div key={pedido.id} style={pedidoCardStyle}>
@@ -404,7 +408,9 @@ function DeliveryPage({ isMobile, onBack, onAddRoundToDelivery, onNuevoPedido, o
       <div style={headerWrapStyle}>
         <div>
           <div style={eyebrowStyle}>Delivery / Para llevar</div>
-          <h2 style={titleStyle(isMobile)}>Pedidos para llevar y delivery</h2>
+          <h2 style={titleStyle(isMobile)}>
+            {misPedidos ? 'Mis pedidos para llevar y delivery' : 'Pedidos para llevar y delivery'}
+          </h2>
         </div>
         <div style={headerActionsStyle(isMobile)}>
           {onNuevoPedido ? (

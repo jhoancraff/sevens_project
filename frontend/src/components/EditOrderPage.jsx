@@ -560,7 +560,7 @@ function EditOrderPage({ isMobile, mesas, products, adicionales = [], loadingDat
       markClean({ cartItems, orderHeader });
 
       if (onSubmitSuccess) {
-        onSubmitSuccess(data.pedido.id, data.pedido.mesa_id);
+        onSubmitSuccess(data.pedido.id, data.pedido.mesa_id, data.pedido.tipo_pedido);
       }
     } catch (error) {
       showError('Error de conexion al actualizar el pedido. Verifica la red e intenta otra vez.');

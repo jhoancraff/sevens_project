@@ -145,8 +145,8 @@ function WelcomeScreen({ name, role, isAdmin, isOwner, onBack }) {
   const [newOrderPreset, setNewOrderPreset] = useState(null);
   const [mesaAutoAbrir, setMesaAutoAbrir] = useState(null);
 
-  const handleNuevoPedido = ({ mesaId } = {}) => {
-    setNewOrderPreset(mesaId ? { mesaId, token: Date.now() } : null);
+  const handleNuevoPedido = ({ mesaId, tipoPedido } = {}) => {
+    setNewOrderPreset(mesaId || tipoPedido ? { mesaId, tipoPedido, token: Date.now() } : null);
     goToView('orders');
     if (isSidebarOverlayMode) {
       setIsSidebarOpen(false);
@@ -214,7 +214,11 @@ function WelcomeScreen({ name, role, isAdmin, isOwner, onBack }) {
     goToView('mesas-atendidas');
   };
 
-  const handleOrderUpdated = (pedidoId, mesaId) => {
+  const handleOrderUpdated = (pedidoId, mesaId, tipoPedido) => {
+    if (tipoPedido === 'llevar' || tipoPedido === 'delivery') {
+      goToView('pedidos-delivery');
+      return;
+    }
     setMesaAutoAbrir({ mesaId, token: Date.now(), flashMessage: `Pedido #${pedidoId} actualizado con éxito.` });
     goToView('mesas-atendidas');
   };
@@ -746,7 +750,7 @@ function WelcomeScreen({ name, role, isAdmin, isOwner, onBack }) {
           <span style={{ flex: 1, textAlign: 'left' }}>Mesas atendidas</span>
         </button>
 
-        {(isCajera || isAdmin) ? (
+        {(isMesero || isCajera || isAdmin) ? (
           <button
             type="button"
             onClick={() => {
@@ -766,10 +770,9 @@ function WelcomeScreen({ name, role, isAdmin, isOwner, onBack }) {
                 <circle cx="16.5" cy="17.5" r="1.5" />
               </svg>
             </span>
-            {/* Reservada a cajera/admin/contador (isAdmin ya cubre contador, ver
-                _is_admin_user en el backend) — un mesero no gestiona pedidos para
-                llevar/delivery, solo los de su propia mesa (ver pedidos_delivery_view). */}
-            <span style={{ flex: 1, textAlign: 'left' }}>Delivery / Para llevar</span>
+            <span style={{ flex: 1, textAlign: 'left' }}>
+              {isMesero ? 'Mis pedidos para llevar y delivery' : 'Delivery / Para llevar'}
+            </span>
           </button>
         ) : null}
 
@@ -1133,8 +1136,9 @@ function WelcomeScreen({ name, role, isAdmin, isOwner, onBack }) {
           <PedidoConfirmacionPage
             isMobile={isMobile}
             pedidoId={activeView.split(':')[1] || ''}
-            onBack={goBackView}
-            onIrACaja={() => goToView('checkout')}
+            onBack={isMesero ? () => goToView('pedidos-delivery') : goBackView}
+            backLabel={isMesero ? 'Ver mis pedidos' : undefined}
+            onIrACaja={puedeVerCobro ? () => goToView('checkout') : undefined}
           />
         ) : activeView === 'mesas-atendidas' ? (
           <MesasAtendidasPage
@@ -1154,8 +1158,10 @@ function WelcomeScreen({ name, role, isAdmin, isOwner, onBack }) {
             isMobile={isMobile}
             onBack={goBackView}
             onAddRoundToDelivery={handleAddRoundToDelivery}
-            onNuevoPedido={handleNuevoPedido}
+            onNuevoPedido={() => handleNuevoPedido({ tipoPedido: 'llevar' })}
             onEditOrder={(orderId) => goToView(`orders-edit:${orderId}`)}
+            misPedidos={isMesero}
+            canGestionarItems={isAdmin || isCajera}
             sidebarOffset={desktopContentOffset}
           />
         ) : activeView.startsWith('orders-edit:') ? (
