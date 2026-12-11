@@ -7,13 +7,15 @@ import calendar
 from datetime import date, time, timedelta
 from decimal import Decimal
 
-from django.db.models import Sum
+from django.db.models import Q, Sum
 from django.utils import timezone
 
 from .lotes_pos import monto_bs_pago
 from .models import (
     VGLotePOS,
     VGAbonoCompra,
+    VGAdelantoCompra,
+    VGReintegroAdelantoCompra,
     VGAbonoGasto,
     VGCierreCaja,
     VGConsignacionCaja,
@@ -456,6 +458,18 @@ def cashea_por_cobrar_total():
     return {'total_usd': total.quantize(Decimal('0.01')), 'cantidad': pendientes.count()}
 
 
+def _movimientos_adelantos(fecha_inicio=None, fecha_fin=None):
+    adelantos = VGAdelantoCompra.objects.exclude(estado='anulado')
+    reintegros = VGReintegroAdelantoCompra.objects.all()
+    if fecha_inicio is not None:
+        adelantos = adelantos.filter(fecha_pago__gte=fecha_inicio)
+        reintegros = reintegros.filter(fecha_pago__gte=fecha_inicio)
+    if fecha_fin is not None:
+        adelantos = adelantos.filter(fecha_pago__lte=fecha_fin)
+        reintegros = reintegros.filter(fecha_pago__lte=fecha_fin)
+    return (('salida', adelantos), ('entrada', reintegros))
+
+
 def gastos_efectivo_dia(fecha):
     """Suma de VGAbonoGasto pagados en `fecha` (fecha_abono, el dia real del pago) con un metodo que cuenta como efectivo fisico."""
     total = (
@@ -488,7 +502,13 @@ def efectivo_esperado_dia(fecha):
         .aggregate(total=Sum('monto'))
         .get('total')
     ) or Decimal('0')
-    return ingresos + ingresos_extra - gastos_efectivo_dia(fecha)
+    efecto_adelantos = sum(
+        (1 if tipo == 'entrada' else -1) * (
+            movimientos.filter(metodo_pago__es_efectivo=True).aggregate(total=Sum('monto'))['total'] or Decimal('0')
+        )
+        for tipo, movimientos in _movimientos_adelantos(fecha, fecha)
+    )
+    return ingresos + ingresos_extra - gastos_efectivo_dia(fecha) + efecto_adelantos
 
 
 def efectivo_esperado_por_moneda(fecha):
@@ -541,6 +561,15 @@ def efectivo_esperado_por_moneda(fecha):
         else:
             usd -= abono.monto
             gastos_usd += abono.monto
+
+    for tipo, movimientos in _movimientos_adelantos(fecha, fecha):
+        signo = 1 if tipo == 'entrada' else -1
+        for movimiento in movimientos.filter(metodo_pago__es_efectivo=True):
+            if movimiento.moneda == 'VES':
+                bs += signo * movimiento.importe
+                bs_en_usd += signo * movimiento.monto
+            else:
+                usd += signo * movimiento.monto
 
     return {
         'usd': usd,
@@ -937,6 +966,18 @@ def disponibilidad_por_cuenta(fecha):
     compras_por_metodo = _totales_por_metodo(
         VGAbonoCompra.objects.filter(fecha_abono__lte=fecha).exclude(compra__estado='cancelado')
     )
+    for tipo, movimientos in _movimientos_adelantos(fecha_fin=fecha):
+        signo = 1 if tipo == 'entrada' else -1
+        totales = ingresos_extra_por_metodo if tipo == 'entrada' else compras_por_metodo
+        por_metodo = movimientos.values('metodo_pago_id').annotate(
+            total_usd=Sum('monto'), total_bs=Sum('importe', filter=Q(moneda='VES')),
+        )
+        for fila in por_metodo:
+            metodo_id = fila['metodo_pago_id']
+            totales[metodo_id] = totales.get(metodo_id, Decimal('0')) + fila['total_usd']
+            if fila['total_bs'] is not None:
+                saldo_bs_por_metodo[metodo_id] = saldo_bs_por_metodo.get(metodo_id, Decimal('0')) + signo * fila['total_bs']
+
     consignado_acumulado = (
         VGConsignacionCaja.objects
         .filter(fecha__lte=fecha)
@@ -1227,6 +1268,24 @@ def _movimientos_banco_mes(anio, mes, metodo_pago_ids):
             'documento_codigo': f'Lote #{abono.compra_id}',
             'referencia': abono.referencia,
         })
+
+    for tipo, registros in _movimientos_adelantos(desde, hasta):
+        registros = registros.filter(metodo_pago_id__in=ids).select_related('metodo_pago')
+        if tipo == 'entrada':
+            registros = registros.select_related('adelanto')
+        for registro in registros:
+            adelanto = registro.adelanto if tipo == 'entrada' else registro
+            etiqueta = 'Reintegro de adelanto' if tipo == 'entrada' else 'Adelanto a proveedor'
+            registrado = timezone.localtime(registro.fecha_creacion)
+            tasa = registro.tasa_cambio_referencia
+            local = registro.importe if registro.moneda == 'VES' else (registro.monto * tasa if tasa else None)
+            movimientos.append({
+                'fecha': registro.fecha_pago, 'tipo': tipo,
+                'hora': registrado.time() if registrado.date() == registro.fecha_pago else None,
+                'monto_usd': registro.monto, 'monto_local': local, 'metodo_pago': registro.metodo_pago.nombre,
+                'origen': f'{etiqueta}: {adelanto.proveedor_nombre}',
+                'documento_codigo': f'Adelanto #{adelanto.pk}', 'referencia': registro.referencia,
+            })
 
     for transferencia in (
         VGTransferenciaCuenta.objects

@@ -155,6 +155,7 @@ const analystSections = [
   { id: 'admin-servicios-adicionales', title: 'Servicios adicionales', icon: ServicesIcon },
   { id: 'admin-datos-fiscales', title: 'Datos fiscales', icon: FiscalDataIcon },
   { id: 'admin-compras', title: 'Compras', icon: PurchasesIcon },
+  { id: 'admin-compras-adelantos', title: 'Adelantos a proveedores', icon: PurchasesIcon },
   { id: 'admin-comida-empleados', title: 'Comida de empleados', icon: MealsIcon },
 ];
 
@@ -179,7 +180,7 @@ const analystGroups = [
   {
     id: 'pagos-administracion',
     title: 'Pagos & Administración',
-    ids: ['admin-payment-methods', 'admin-compras', 'admin-datos-fiscales'],
+    ids: ['admin-payment-methods', 'admin-compras', 'admin-compras-adelantos', 'admin-datos-fiscales'],
   },
 ];
 

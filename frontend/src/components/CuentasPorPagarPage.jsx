@@ -1,3 +1,4 @@
+import { montoAdelanto } from './SelectorAdelantoCompra';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import useConfirmacionesFecha, { postConAdvertencias } from '../hooks/useConfirmacionesFecha';
 import useExchangeRate from '../hooks/useExchangeRate';
@@ -905,10 +906,14 @@ function CuentasPorPagarPage({ isMobile, onBack, onVerComprobante }) {
                     </div>
 
                     {detalleTab === 'abonos' ? (
-                      detalle.abonos.length === 0 ? (
+                      detalle.abonos.length === 0 && !detalle.adelanto ? (
                         <div style={mutedStyle}>Todavía no hay abonos.</div>
                       ) : (
                         <div style={listaDetalleStyle}>
+                          {detalle.adelanto && <div style={lineaStyle}>
+                            <span>Adelanto #{detalle.adelanto.id} · {detalle.adelanto.metodo_pago}</span>
+                            <strong>{montoAdelanto(detalle.adelanto.importe_aplicado, detalle.adelanto.moneda_factura)}</strong>
+                          </div>}
                           {detalle.abonos.map((abono) => (
                             <div key={abono.id} style={lineaStyle}>
                               <div style={{ display: 'grid', gap: 2, minWidth: 0 }}>

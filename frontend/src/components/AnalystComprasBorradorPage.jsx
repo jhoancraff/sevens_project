@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import ConfirmModal from './ConfirmModal';
+import SelectorAdelantoCompra, { evaluarAdelanto, montoAdelanto, nuevaSeleccionAdelanto } from './SelectorAdelantoCompra';
 import Toast from './Toast';
 import UnsavedChangesModal from './UnsavedChangesModal';
 import useToast from '../hooks/useToast';
@@ -10,7 +11,7 @@ import { guardarSugeridos, leerSugeridos, limpiarSugeridos } from '../utils/comp
 
 const emptyItemForm = { nombre: '', unidad: 'g', cantidad: '', precio_total: '' };
 // fecha_factura: el dia en que de verdad se hizo la compra (hoy por defecto; se puede cambiar si se cargo con atraso).
-const nuevoLote = () => ({ proveedor_nombre: '', numero_factura_proveedor: '', total_a_pagar: '', fecha_factura: hoyIso() });
+const nuevoLote = () => ({ proveedor_nombre: '', numero_factura_proveedor: '', total_a_pagar: '', fecha_factura: hoyIso(), adelanto: nuevaSeleccionAdelanto() });
 
 function toNumeroOrNull(value) {
   if (value === '' || value === null || value === undefined) {
@@ -237,6 +238,8 @@ function AnalystComprasBorradorPage({ isMobile, onBack }) {
   const totalAPagarNum = toNumeroOrNull(totalAPagarTrim);
   const totalAPagarValido = totalAPagarTrim !== '' && totalAPagarNum !== null && totalAPagarNum >= 0;
 
+  const aplicacion = evaluarAdelanto(lote.adelanto, lote.proveedor_nombre, monedaTotal, totalAPagarTrim);
+
   const handleConfirmClick = async (event) => {
     event.preventDefault();
     if (!lote.proveedor_nombre.trim()) {
@@ -246,6 +249,10 @@ function AnalystComprasBorradorPage({ isMobile, onBack }) {
     if (!totalAPagarValido) {
       hideToast();
       showMontoError('Debes agregar un monto para el total a pagar (usa 0 si es una cortesía sin costo).');
+      return;
+    }
+    if (aplicacion.error) {
+      showError(aplicacion.error);
       return;
     }
     if (!lote.fecha_factura) {
@@ -262,7 +269,7 @@ function AnalystComprasBorradorPage({ isMobile, onBack }) {
   const handleConfirmSubmit = async () => {
     setConfirming(true);
     try {
-      const { total_a_pagar, ...resto } = lote;
+      const { proveedor_nombre, numero_factura_proveedor, fecha_factura, total_a_pagar } = lote;
       const totalField = monedaTotal === 'VES'
         ? { total_a_pagar_bs: total_a_pagar }
         : { total_a_pagar };
@@ -270,7 +277,7 @@ function AnalystComprasBorradorPage({ isMobile, onBack }) {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...resto, ...totalField }),
+        body: JSON.stringify({ proveedor_nombre, numero_factura_proveedor, fecha_factura, ...totalField, ...aplicacion.payload }),
       });
       const data = await response.json();
       if (!response.ok || !data.ok) {
@@ -483,10 +490,10 @@ function AnalystComprasBorradorPage({ isMobile, onBack }) {
           {hasItems ? (
             <section style={panelStyle}>
               <div style={sectionTitleStyle}>Confirmar carga</div>
-              <form onSubmit={handleConfirmClick} style={loteFormStyle(isMobile)}>
+              <form id="confirmar-compra-manual" onSubmit={handleConfirmClick} style={loteFormStyle(isMobile)}>
                 <input
                   value={lote.proveedor_nombre}
-                  onChange={(event) => setLote((c) => ({ ...c, proveedor_nombre: event.target.value }))}
+                  onChange={(event) => setLote((c) => ({ ...c, proveedor_nombre: event.target.value, adelanto: { ...c.adelanto, registro: null, tasa: '' } }))}
                   style={inputStyle}
                   placeholder="Proveedor"
                   required
@@ -508,12 +515,9 @@ function AnalystComprasBorradorPage({ isMobile, onBack }) {
                     required
                   />
                 </label>
-                <button type="submit" style={primaryButtonStyle} disabled={confirming}>
-                  {confirming ? 'Confirmando...' : 'Confirmar y generar cuenta por pagar'}
-                </button>
               </form>
               <div style={{ ...fieldStyle, maxWidth: 320 }}>
-                <span style={labelStyle}>Total a pagar (cuenta por pagar) — obligatorio</span>
+                <span style={labelStyle}>Total de la factura</span>
                 <div style={monedaToggleStyle}>
                   <button type="button" onClick={() => setMonedaTotal('USD')} style={monedaToggleButtonStyle(monedaTotal === 'USD')}>$</button>
                   <button type="button" onClick={() => setMonedaTotal('VES')} style={monedaToggleButtonStyle(monedaTotal === 'VES')}>Bs</button>
@@ -529,6 +533,12 @@ function AnalystComprasBorradorPage({ isMobile, onBack }) {
                   required
                 />
               </div>
+              <SelectorAdelantoCompra seleccion={lote.adelanto} proveedor={lote.proveedor_nombre}
+                moneda={monedaTotal} total={totalAPagarTrim} inputStyle={inputStyle}
+                onChange={(adelanto) => setLote((c) => ({ ...c, adelanto }))} />
+                <button type="submit" form="confirmar-compra-manual" style={primaryButtonStyle} disabled={confirming}>
+                  {confirming ? 'Confirmando...' : 'Confirmar y generar cuenta por pagar'}
+                </button>
               <p style={hintStyle}>Suma de las líneas: ${borrador.total}</p>
               <button type="button" onClick={handleDiscard} style={secondaryButtonStyle} disabled={discarding}>
                 {discarding ? 'Descartando...' : 'Descartar borrador'}
@@ -541,11 +551,8 @@ function AnalystComprasBorradorPage({ isMobile, onBack }) {
           <ConfirmModal
             open={confirmModalOpen}
             title="Confirmar carga"
-            message={
-              `Vas a registrar este lote del ${formatearFecha(lote.fecha_factura)} por ${monedaTotal === 'VES' ? 'Bs' : '$'} `
-              + `${totalAPagarNum !== null ? totalAPagarNum.toFixed(2) : totalAPagarTrim} como la deuda con el `
-              + 'proveedor (cuenta por pagar). ¿Confirmas que es correcto?'
-            }
+            message={'Factura por ' + montoAdelanto(totalAPagarNum, monedaTotal)
+              + '. Saldo pendiente ' + (aplicacion.saldo || montoAdelanto(totalAPagarNum, monedaTotal)) + '. ¿Confirmas la compra?'}
             confirmLabel="Sí, confirmar carga"
             cancelLabel="Revisar de nuevo"
             onConfirm={handleConfirmSubmit}
@@ -557,8 +564,11 @@ function AnalystComprasBorradorPage({ isMobile, onBack }) {
             <section style={panelStyle}>
               <div style={sectionTitleStyle}>Compra registrada</div>
               <p style={{ color: 'var(--vg-f-d2c3c3)', margin: 0 }}>
-                Lote #{summary.id} — {summary.proveedor_nombre} — Total ${summary.total}. Cuenta por pagar generada con
-                saldo pendiente de ${summary.saldo_pendiente}.
+                Lote #{summary.id} · {summary.proveedor_nombre}
+                {summary.adelanto && ' · Adelanto #' + summary.adelanto.id + ' aplicado'}
+                {' · Saldo pendiente '}
+                {summary.moneda_origen === 'VES' ? montoAdelanto(summary.saldo_pendiente_bs, 'VES')
+                  : montoAdelanto(summary.saldo_pendiente, 'USD')}
               </p>
             </section>
           ) : null}
@@ -599,7 +609,7 @@ const headStyle = { color: 'var(--vg-f-f0b4b4)', fontSize: 11.5, fontWeight: 800
 const cellStyle = { color: 'var(--vg-text-strong)', fontSize: 13, padding: '6px 2px', borderBottom: '1px solid rgba(var(--vg-ink), 0.06)' };
 const cellPrimaryStyle = { ...cellStyle, fontWeight: 700 };
 
-const loteFormStyle = (isMobile) => ({ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1.4fr 1.4fr 1fr auto', gap: 10, alignItems: 'end' });
+const loteFormStyle = (isMobile) => ({ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1.4fr 1.4fr 1fr', gap: 10, alignItems: 'end' });
 
 const primaryButtonStyle = { border: 'none', borderRadius: 999, padding: '10px 16px', background: 'linear-gradient(90deg, #bf1f1f 0%, var(--vg-accent-primary) 100%)', color: '#fff', fontWeight: 700, cursor: 'pointer' };
 const secondaryButtonStyle = { border: '1px solid rgba(var(--vg-ink), 0.14)', borderRadius: 999, padding: '10px 16px', background: 'rgba(var(--vg-ink), 0.04)', color: 'var(--vg-text-strong)', fontWeight: 700, cursor: 'pointer', width: 'fit-content' };

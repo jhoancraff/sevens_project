@@ -16,6 +16,8 @@ borrador) nunca chocan con las rutas parametrizadas.
 """
 from django.urls import path
 
+from .adelantos_compra_views import adelantos_compra_view
+
 from .api_views import (
     LoginView,
     LogoutView,
@@ -115,7 +117,7 @@ from .categorias_inventario_views import admin_categorias_inventario_view
 from .merma_ingredientes_views import admin_merma_ingredientes_view
 from .stock_minimo_views import admin_stock_minimo_view
 from .categorias_productos_views import admin_categorias_productos_view
-from .inventario_movimientos_views import admin_inventario_movimientos_view
+from .inventario_movimientos_views import admin_inventario_movimiento_origen_view, admin_inventario_movimientos_view
 from .conciliacion_bancaria_views import (
     conciliacion_candidatos_view,
     conciliacion_cerrar_dia_view,
@@ -251,6 +253,8 @@ urlpatterns = [
     path('admin/categorias-activos/', admin_categorias_activos_view, name='admin_categorias_activos'),
     path('admin/inventario-general/', admin_inventario_general_view, name='admin_inventario_general'),
     path('admin/inventario-movimientos/', admin_inventario_movimientos_view, name='admin_inventario_movimientos'),
+    path('admin/inventario-movimientos/origen/<str:tipo>/<int:origen_id>/', admin_inventario_movimiento_origen_view,
+         name='admin_inventario_movimiento_origen'),
     path('admin/activos/entregas/<int:movimiento_id>/comprobante-pdf/', comprobante_entrega_activo_pdf_view,
          name='comprobante_entrega_activo_pdf'),
     path('admin/configuracion-costeo/', admin_configuracion_costeo_view, name='admin_configuracion_costeo'),
@@ -267,6 +271,8 @@ urlpatterns = [
     path('admin/mesas/', admin_mesas_view, name='admin_mesas'),
 
     # --- Administracion: compras -------------------------------------------
+    path('admin/compras/adelantos/', adelantos_compra_view, name='admin_adelantos_compra'),
+    path('admin/compras/adelantos/<int:adelanto_id>/', adelantos_compra_view, name='admin_adelanto_compra'),
     path('admin/compras/borrador/agregar/', admin_compra_borrador_agregar_view, name='admin_compra_borrador_agregar'),
     path('admin/compras/borrador/editar/', admin_compra_borrador_editar_view, name='admin_compra_borrador_editar'),
     path('admin/compras/borrador/quitar/', admin_compra_borrador_quitar_view, name='admin_compra_borrador_quitar'),

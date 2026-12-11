@@ -23,7 +23,7 @@ from .api_views import (
     _serialize_compra,
     _serialize_nota_credito_compra,
 )
-from . import compras_anulacion, fechas_registro
+from . import adelantos_compra, compras_anulacion, fechas_registro
 from .costos_historial import costo_efectivo, origen_costo, supera_umbral, umbral_alerta, variacion_pct
 from .auth_helpers import _auth_response, _is_admin_user
 from .gastos_views import _serialize_gasto
@@ -385,76 +385,85 @@ def admin_compra_borrador_confirmar_view(request):
     if borrador is None or not borrador.detalles.exists():
         return _auth_response({'ok': False, 'message': 'El borrador esta vacio, agrega al menos un ingrediente.'}, status=400)
 
-    with transaction.atomic():
-        compra = VGCompra.objects.create(
-            proveedor_nombre=proveedor_nombre,
-            numero_factura_proveedor=numero_factura_proveedor,
-            fecha_factura=fecha_factura,
-            estado='recibido',
-            tasa_cambio_referencia=tasa_cambio_para_registro(data.get('tasa_cambio_referencia')),
-            creado_por=request.user,
-            actualizado_por=request.user,
-        )
-
-        for detalle in borrador.detalles.all():
-            # Se relee y bloquea el ingrediente en cada linea: si el mismo ingrediente viene en dos lineas del
-            # lote, la segunda parte del stock y del costo que dejo la primera (no de una copia vieja).
-            ingrediente = VGIngrediente.objects.select_for_update().get(pk=detalle.ingrediente_id)
-            costo_unitario = _costo_unitario_por_compra(detalle.precio_total, detalle.cantidad, ingrediente)
-            ingrediente.stock_actual = Decimal(str(ingrediente.stock_actual)) + detalle.cantidad
-            ingrediente.costo_unitario = costo_unitario
-            ingrediente.ultimo_proveedor = proveedor_nombre
-            ingrediente.actualizado_por = request.user
-            campos = ['stock_actual', 'costo_unitario', 'ultimo_proveedor', 'actualizado_por', 'fecha_actualizacion']
-            if ingrediente.contenido_envase and ingrediente.peso_real:
-                # Los reportes de costos y las recetas toman precio_compra / peso_real cuando el ingrediente los
-                # tiene cargados (ver _costo_unitario_efectivo) e ignoran costo_unitario. Para que esta compra
-                # cambie de verdad el costo, el precio del envase se deja en lo que esta factura implica:
-                # costo por unidad util x peso real (= precio pagado por cada envase de contenido_envase).
-                ingrediente.precio_compra = (costo_unitario * ingrediente.peso_real).quantize(Decimal('0.01'))
-                campos.append('precio_compra')
-            with origen_costo('Carga de lote manual', compra=compra):
-                ingrediente.save(update_fields=campos)
-
-            VGDetalleCompra.objects.create(
-                compra=compra, ingrediente=ingrediente, cantidad=detalle.cantidad, costo_unitario=costo_unitario,
-            )
-            VGMovimientoInventario.objects.create(
-                ingrediente=ingrediente,
-                tipo_movimiento='entrada',
-                cantidad=detalle.cantidad,
-                motivo=f'Carga manual por lote — Compra #{compra.id}',
-                compra=compra,
+    try:
+        elegido = adelantos_compra.seleccion(data)
+        with transaction.atomic():
+            borrador = VGCompraBorrador.objects.select_for_update().filter(pk=borrador.pk).first()
+            if borrador is None or not borrador.detalles.exists():
+                raise adelantos_compra.AdelantoBloqueado('El borrador ya fue procesado o está vacío.')
+            compra = VGCompra.objects.create(
+                proveedor_nombre=proveedor_nombre,
+                numero_factura_proveedor=numero_factura_proveedor,
+                fecha_factura=fecha_factura,
+                estado='recibido',
+                tasa_cambio_referencia=tasa_cambio_para_registro(data.get('tasa_cambio_referencia')),
                 creado_por=request.user,
+                actualizado_por=request.user,
             )
 
-        if total_a_pagar_bs_override is not None:
-            if not compra.tasa_cambio_referencia or compra.tasa_cambio_referencia <= 0:
-                return _auth_response({
-                    'ok': False,
-                    'message': 'No hay tasa de cambio disponible para convertir el total a dólares.',
-                }, status=400)
-            # 6 decimales, no 2 (ver el comentario en VGCompra.total): redondear
-            # a centavos aquí desalineaba saldo_pendiente de total_bs_factura y
-            # dejaba un residuo al pagar exactamente ese monto en bolívares.
-            compra.total = (total_a_pagar_bs_override / compra.tasa_cambio_referencia).quantize(Decimal('0.000001'))
-            compra.total_bs_factura = total_a_pagar_bs_override.quantize(Decimal('0.01'))
-            compra.moneda_origen = 'VES'
-            compra.save(update_fields=['total', 'total_bs_factura', 'moneda_origen'])
-        else:
-            # 6 decimales, no 2 (ver el comentario en VGCompra.total).
-            compra.total = total_a_pagar_override.quantize(Decimal('0.000001'))
-            # La deuda real de este lote es en dólares (lo que el analista
-            # escribió) — el equivalente en bolívares que se le muestre
-            # después se recalcula con la tasa BCV vigente en cada momento, no
-            # con la tasa del día en que se cargó (ver moneda_origen en el
-            # modelo y _serialize_compra/compra_abono_view), igual que ya se
-            # hace para la importación por Excel.
-            compra.moneda_origen = 'USD'
-            compra.save(update_fields=['total', 'moneda_origen'])
-        _finalizar_estado_pago_compra(compra)
+            for detalle in borrador.detalles.all():
+                # Se relee y bloquea el ingrediente en cada linea: si el mismo ingrediente viene en dos lineas del
+                # lote, la segunda parte del stock y del costo que dejo la primera (no de una copia vieja).
+                ingrediente = VGIngrediente.objects.select_for_update().get(pk=detalle.ingrediente_id)
+                costo_unitario = _costo_unitario_por_compra(detalle.precio_total, detalle.cantidad, ingrediente)
+                ingrediente.stock_actual = Decimal(str(ingrediente.stock_actual)) + detalle.cantidad
+                ingrediente.costo_unitario = costo_unitario
+                ingrediente.ultimo_proveedor = proveedor_nombre
+                ingrediente.actualizado_por = request.user
+                campos = ['stock_actual', 'costo_unitario', 'ultimo_proveedor', 'actualizado_por', 'fecha_actualizacion']
+                if ingrediente.contenido_envase and ingrediente.peso_real:
+                    # Los reportes de costos y las recetas toman precio_compra / peso_real cuando el ingrediente los
+                    # tiene cargados (ver _costo_unitario_efectivo) e ignoran costo_unitario. Para que esta compra
+                    # cambie de verdad el costo, el precio del envase se deja en lo que esta factura implica:
+                    # costo por unidad util x peso real (= precio pagado por cada envase de contenido_envase).
+                    ingrediente.precio_compra = (costo_unitario * ingrediente.peso_real).quantize(Decimal('0.01'))
+                    campos.append('precio_compra')
+                with origen_costo('Carga de lote manual', compra=compra):
+                    ingrediente.save(update_fields=campos)
 
-        borrador.delete()
+                VGDetalleCompra.objects.create(
+                    compra=compra, ingrediente=ingrediente, cantidad=detalle.cantidad, costo_unitario=costo_unitario,
+                )
+                VGMovimientoInventario.objects.create(
+                    ingrediente=ingrediente,
+                    tipo_movimiento='entrada',
+                    cantidad=detalle.cantidad,
+                    motivo=f'Carga manual por lote — Compra #{compra.id}',
+                    compra=compra,
+                    creado_por=request.user,
+                )
+
+            if total_a_pagar_bs_override is not None:
+                if not compra.tasa_cambio_referencia or compra.tasa_cambio_referencia <= 0:
+                    raise adelantos_compra.AdelantoInvalido(
+                        'No hay tasa de cambio disponible para convertir el total a dólares.'
+                    )
+                # 6 decimales, no 2 (ver el comentario en VGCompra.total): redondear
+                # a centavos aquí desalineaba saldo_pendiente de total_bs_factura y
+                # dejaba un residuo al pagar exactamente ese monto en bolívares.
+                compra.total = (total_a_pagar_bs_override / compra.tasa_cambio_referencia).quantize(Decimal('0.000001'))
+                compra.total_bs_factura = total_a_pagar_bs_override.quantize(Decimal('0.01'))
+                compra.moneda_origen = 'VES'
+                compra.save(update_fields=['total', 'total_bs_factura', 'moneda_origen'])
+            else:
+                # 6 decimales, no 2 (ver el comentario en VGCompra.total).
+                compra.total = total_a_pagar_override.quantize(Decimal('0.000001'))
+                # La deuda real de este lote es en dólares (lo que el analista
+                # escribió) — el equivalente en bolívares que se le muestre
+                # después se recalcula con la tasa BCV vigente en cada momento, no
+                # con la tasa del día en que se cargó (ver moneda_origen en el
+                # modelo y _serialize_compra/compra_abono_view), igual que ya se
+                # hace para la importación por Excel.
+                compra.moneda_origen = 'USD'
+                compra.save(update_fields=['total', 'moneda_origen'])
+            _finalizar_estado_pago_compra(compra)
+            adelantos_compra.aplicar(compra, elegido, request.user)
+
+            borrador.delete()
+    except adelantos_compra.AdelantoBloqueado as exc:
+        return _auth_response({'ok': False, 'message': str(exc)}, status=409)
+    except adelantos_compra.AdelantoInvalido as exc:
+        return _auth_response({'ok': False, 'message': str(exc)}, status=400)
 
     return _auth_response({
         'ok': True,
@@ -711,7 +720,7 @@ def compra_abono_view(request, compra_id):
             )
             # El residuo se compara en DÓLARES (no en bolívares) para decidir
             # si se perdona.
-            saldo_bs = deuda_bs - abonado_bs
+            saldo_bs = deuda_bs - abonado_bs - adelantos_compra.abonado_bs(compra)
             saldo_equivalente_usd = saldo_bs / compra.tasa_cambio_referencia
             if saldo_equivalente_usd <= TOLERANCIA_CIERRE_ABONO:
                 compra.saldo_pendiente = Decimal('0.00')
@@ -787,14 +796,16 @@ def _estado_pago_de_compra(compra):
     """pagada / abonada_parcial / pendiente segun el saldo y lo ya abonado."""
     if compra.saldo_pendiente <= 0:
         return 'pagada'
-    if compra.abonos.exists():
+    if getattr(compra, 'adelanto_aplicado', None) or compra.abonos.exists():
         return 'abonada_parcial'
     return 'pendiente'
 
 
 def _abonado_bs_de_compra(compra):
     """Bolivares ya pagados a esta compra, cada abono con SU tasa congelada (None si algun abono no la tiene)."""
-    total = Decimal('0')
+    total = adelantos_compra.abonado_bs(compra)
+    if total is None:
+        return None
     for abono in compra.abonos.all():
         if abono.tasa_cambio_referencia is None:
             return None
@@ -909,7 +920,9 @@ def compra_nota_credito_view(request, compra_id):
         if saldo_restante <= TOLERANCIA_CIERRE_ABONO:
             # La nota salda la deuda: el total queda exactamente en lo ya abonado.
             saldo_restante = Decimal('0')
-            total_nuevo = sum((abono.monto for abono in compra.abonos.all()), Decimal('0')).quantize(Decimal('0.000001'))
+            total_nuevo = sum(
+                (abono.monto for abono in compra.abonos.all()), adelantos_compra.abonado_usd(compra),
+            ).quantize(Decimal('0.000001'))
         else:
             total_nuevo = max((total_anterior - monto).quantize(Decimal('0.000001')), Decimal('0'))
         monto_efectivo = (total_anterior - total_nuevo).quantize(Decimal('0.000001'))

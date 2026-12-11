@@ -43,7 +43,7 @@ from django.utils import timezone
 
 from .banco_xls_bnc import es_cuenta_bnc_juridico
 from .models import (
-    VGAbonoCompra, VGAbonoGasto, VGCierreConciliacion, VGConciliacionMovimiento, VGExtractoBancario, VGGasto, VGIngresoExtra, VGLotePOS,
+    VGAbonoCompra, VGAbonoGasto, VGAdelantoCompra, VGReintegroAdelantoCompra, VGCierreConciliacion, VGConciliacionMovimiento, VGExtractoBancario, VGGasto, VGIngresoExtra, VGLotePOS,
     VGMetodoPago, VGMovimientoBancario, VGPago, VGTransferenciaCuenta,
 )
 
@@ -270,7 +270,21 @@ def _cargar_pool(cuenta, desde, hasta, es_credito):
     ids_metodos = [m.id for m in metodos]
     ids_sin_efectivo = [m.id for m in metodos if not m.es_efectivo]
     ids_sin_pos = [m.id for m in metodos if not m.es_efectivo and not m.es_punto_venta]
+    filtros = {'metodo_pago_id__in': ids_sin_efectivo, 'fecha_pago__range': (desde, hasta), 'moneda': 'VES'}
+    if es_credito:
+        adelantos = VGReintegroAdelantoCompra.objects.filter(**filtros).select_related('adelanto')
+        origen, etiqueta = 'reintegro_adelanto', 'Reintegro de adelanto'
+    else:
+        adelantos = VGAdelantoCompra.objects.filter(**filtros).exclude(estado='anulado')
+        origen, etiqueta = 'adelanto_compra', 'Adelanto a proveedor'
     candidatos = []
+    for registro in adelantos:
+        adelanto = registro.adelanto if es_credito else registro
+        candidatos.append(Candidato(
+            origen, registro.pk, registro.fecha_pago, registro.importe, _referencia_bancaria(registro.referencia),
+            f'{etiqueta}: {adelanto.proveedor_nombre}', texto=adelanto.proveedor_nombre,
+            extra={'referencia_original': registro.referencia, 'adelanto_id': adelanto.pk},
+        ))
 
     if es_credito:
         usar_monto_bs_original = es_cuenta_bnc_juridico(cuenta)

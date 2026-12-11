@@ -1848,3 +1848,47 @@ class VGConfiguracionCosteo(VGAuditoria):
         if config is None:
             config = cls.objects.create()
         return config
+
+
+class VGMovimientoAdelantoCompra(VGAuditoria):
+    metodo_pago = models.ForeignKey(VGMetodoPago, on_delete=models.PROTECT)
+    fecha_pago = models.DateField(default=hoy_local)
+    moneda = models.CharField(max_length=3, choices=VGMetodoPago.MONEDAS)
+    importe = models.DecimalField(max_digits=14, decimal_places=2)
+    monto = models.DecimalField(max_digits=14, decimal_places=6)
+    tasa_cambio_referencia = models.DecimalField(max_digits=12, decimal_places=4, null=True, blank=True)
+    referencia = models.CharField(max_length=100, blank=True)
+
+    class Meta:
+        abstract = True
+
+
+class VGAdelantoCompra(VGMovimientoAdelantoCompra):
+    ESTADOS = [
+        ('pendiente', 'Pendiente'), ('aplicado', 'Aplicado'),
+        ('anulado', 'Anulado por error'), ('reintegrado', 'Reintegrado'),
+    ]
+    proveedor_nombre = models.CharField(max_length=150)
+    proveedor_clave = models.CharField(max_length=450, db_index=True, editable=False)
+    observacion = models.CharField(max_length=255, blank=True)
+    estado = models.CharField(max_length=15, choices=ESTADOS, default='pendiente')
+    compra = models.OneToOneField(
+        VGCompra, on_delete=models.PROTECT, related_name='adelanto_aplicado', null=True, blank=True,
+    )
+    tasa_aplicacion = models.DecimalField(max_digits=12, decimal_places=4, null=True, blank=True)
+    importe_aplicado = models.DecimalField(max_digits=18, decimal_places=6, null=True, blank=True)
+    monto_aplicado_usd = models.DecimalField(max_digits=14, decimal_places=6, null=True, blank=True)
+    historial = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        db_table = 'vg_adelantos_compra'
+        ordering = ['-fecha_pago', '-id']
+        indexes = [models.Index(fields=['metodo_pago', 'fecha_pago'], name='idx_adelanto_cuenta_fecha')]
+
+
+class VGReintegroAdelantoCompra(VGMovimientoAdelantoCompra):
+    adelanto = models.OneToOneField(VGAdelantoCompra, on_delete=models.PROTECT, related_name='reintegro')
+
+    class Meta:
+        db_table = 'vg_reintegros_adelanto_compra'
+        indexes = [models.Index(fields=['metodo_pago', 'fecha_pago'], name='idx_reintegro_cuenta_fecha')]

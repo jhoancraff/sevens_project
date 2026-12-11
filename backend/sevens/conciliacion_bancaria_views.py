@@ -17,7 +17,7 @@ from .banco_excel import ExtractoInvalido, parsear_extracto
 from .banco_pdf_bnc import es_cuenta_bnc
 from .banco_xls_bnc import FORMATO_BNC_JURIDICO, es_cuenta_bnc_juridico
 from .models import (
-    VGAbonoCompra, VGAbonoGasto, VGCierreConciliacion, VGConciliacionMovimiento, VGExtractoBancario, VGGasto, VGIngresoExtra,
+    VGAbonoCompra, VGAbonoGasto, VGAdelantoCompra, VGReintegroAdelantoCompra, VGCierreConciliacion, VGConciliacionMovimiento, VGExtractoBancario, VGGasto, VGIngresoExtra,
     VGMovimientoBancario, VGPago, VGTransferenciaCuenta,
 )
 
@@ -86,6 +86,10 @@ def _etiquetas_origenes(vinculos):
         etiquetas[('abono_gasto', a.id)] = f'Gasto: {a.gasto.descripcion}'
     for a in VGAbonoCompra.objects.filter(id__in=ids['abono_compra']).select_related('compra'):
         etiquetas[('abono_compra', a.id)] = f'Compra: {a.compra.proveedor_nombre}'
+    for a in VGAdelantoCompra.objects.filter(id__in=ids['adelanto_compra']):
+        etiquetas[('adelanto_compra', a.pk)] = f'Adelanto a proveedor: {a.proveedor_nombre}'
+    for r in VGReintegroAdelantoCompra.objects.filter(id__in=ids['reintegro_adelanto']).select_related('adelanto'):
+        etiquetas[('reintegro_adelanto', r.pk)] = f'Reintegro de adelanto: {r.adelanto.proveedor_nombre}'
     for g in VGGasto.objects.filter(id__in=ids['gasto']):
         etiquetas[('gasto', g.id)] = f'Gasto: {g.descripcion}'
     for t in VGTransferenciaCuenta.objects.filter(id__in=ids['transferencia']):

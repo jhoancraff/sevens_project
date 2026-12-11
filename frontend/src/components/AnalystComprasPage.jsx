@@ -1,3 +1,4 @@
+import { montoAdelanto } from './SelectorAdelantoCompra';
 import { useEffect, useState } from 'react';
 
 function AnalystComprasPage({ isMobile, onBack }) {
@@ -70,6 +71,10 @@ function AnalystComprasPage({ isMobile, onBack }) {
 
                 {isExpanded ? (
                   <div style={detailWrapStyle}>
+                    {compra.adelanto && <div style={lineaRowStyle}>
+                      <span>Adelanto aplicado #{compra.adelanto.id}</span>
+                      <span>{montoAdelanto(compra.adelanto.importe_aplicado, compra.adelanto.moneda_factura)}</span>
+                    </div>}
                     {compra.anulacion ? (
                       <div style={{ color: 'var(--vg-f-ffd8d8)', fontSize: 13 }}>
                         Anulada el {new Date(compra.anulacion.fecha).toLocaleString('es-VE')} por {compra.anulacion.por || '—'}: {compra.anulacion.motivo}

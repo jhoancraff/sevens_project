@@ -67,7 +67,7 @@ from .auth_helpers import (
     _is_owner_or_contador_user,
     _is_owner_user,
 )
-from . import compras_anulacion, fechas_registro
+from . import adelantos_compra, compras_anulacion, fechas_registro
 from .costos_historial import con_origen, costo_efectivo, supera_umbral, umbral_alerta, variacion_pct
 from .delivery import CargoDeliveryInvalido, aplicar_cargo, resolver_cargo_delivery
 from .servicios_adicionales import ServiciosInvalidos, aplicar_servicios, resolver_servicios, serializar_lineas
@@ -4020,7 +4020,7 @@ def _preview_ingrediente_row(row, umbral=None):
 
 def _importar_ingredientes(
     items, operator, proveedor_nombre='', numero_factura_proveedor='', fecha_factura=None,
-    factura_total_bs=None, factura_total_usd=None,
+    factura_total_bs=None, factura_total_usd=None, adelanto_elegido=None,
 ):
     """
     Aplica la carga de ingredientes ya revisada/editada por el analista (ver
@@ -4241,10 +4241,10 @@ def _importar_ingredientes(
             # de los dos, en dólares o en bolívares — acá solo se aplica el que haya.
             if factura_total_bs is not None:
                 if not compra.tasa_cambio_referencia or compra.tasa_cambio_referencia <= 0:
-                    errores.append(
-                        'No se pudo registrar el total de la factura en bolívares: '
-                        'este lote no quedó con una tasa de cambio de referencia.'
-                    )
+                    mensaje = 'No se pudo registrar el total en bolívares sin una tasa de referencia.'
+                    if adelanto_elegido is not None:
+                        raise adelantos_compra.AdelantoInvalido(mensaje)
+                    errores.append(mensaje)
                 else:
                     # 6 decimales, no 2 (ver el comentario en VGCompra.total sobre por
                     # qué total/saldo_pendiente ahora tienen esa precisión) — redondear
@@ -4261,11 +4261,15 @@ def _importar_ingredientes(
                 compra.moneda_origen = 'USD'
                 compra.save(update_fields=['total', 'moneda_origen'])
             _finalizar_estado_pago_compra(compra)
+            adelantos_compra.aplicar(compra, adelanto_elegido, operator)
+        elif adelanto_elegido is not None:
+            raise adelantos_compra.AdelantoInvalido('El adelanto requiere una compra con mercancía recibida.')
 
     return {
         'creados': creados, 'actualizados': actualizados, 'ignorados': ignorados, 'errores': errores,
         'compra_id': compra.id if compra else None,
         'compra_total': str(compra.total) if compra else None,
+        'compra': _serialize_compra(compra) if compra else None,
     }
 
 
@@ -4363,14 +4367,20 @@ def admin_ingredientes_import_view(request):
             if factura_total_usd < 0:
                 return _auth_response({'ok': False, 'message': 'El monto de la factura en dólares no puede ser negativo.'}, status=400)
 
-        resumen = _importar_ingredientes(
-            items, request.user,
-            proveedor_nombre=proveedor_nombre,
-            numero_factura_proveedor=numero_factura_proveedor,
-            fecha_factura=fecha_factura,
-            factura_total_bs=factura_total_bs,
-            factura_total_usd=factura_total_usd,
-        )
+        try:
+            resumen = _importar_ingredientes(
+                items, request.user,
+                proveedor_nombre=proveedor_nombre,
+                numero_factura_proveedor=numero_factura_proveedor,
+                fecha_factura=fecha_factura,
+                factura_total_bs=factura_total_bs,
+                factura_total_usd=factura_total_usd,
+                adelanto_elegido=adelantos_compra.seleccion(data),
+            )
+        except adelantos_compra.AdelantoBloqueado as exc:
+            return _auth_response({'ok': False, 'message': str(exc)}, status=409)
+        except adelantos_compra.AdelantoInvalido as exc:
+            return _auth_response({'ok': False, 'message': str(exc)}, status=400)
         return _auth_response({'ok': True, **resumen})
 
     return _auth_response({'ok': False, 'message': 'Accion invalida.'}, status=400)
@@ -4556,7 +4566,7 @@ def _serialize_compra(compra, incluir_detalle=False):
         total_bs = compra.total_bs_factura
         abonado_bs = sum(
             (abono.monto * abono.tasa_cambio_referencia for abono in compra.abonos.all() if abono.tasa_cambio_referencia),
-            Decimal('0'),
+            adelantos_compra.abonado_bs(compra) or Decimal('0'),
         )
         saldo_pendiente_bs = (total_bs - abonado_bs).quantize(Decimal('0.01'))
         if saldo_pendiente_bs <= Decimal('0.00'):
@@ -4580,7 +4590,7 @@ def _serialize_compra(compra, incluir_detalle=False):
         if tasa_para_bs:
             abonado_bs = sum(
                 (abono.monto * (abono.tasa_cambio_referencia or tasa_para_bs) for abono in compra.abonos.all()),
-                Decimal('0'),
+                adelantos_compra.abonado_bs(compra, tasa_para_bs) or Decimal('0'),
             )
             saldo_pendiente_bs = (
                 Decimal('0.00') if compra.estado_pago == 'pagada'
@@ -4608,7 +4618,7 @@ def _serialize_compra(compra, incluir_detalle=False):
         if tasa_saldo:
             abonado_bs = sum(
                 (abono.monto * abono.tasa_cambio_referencia for abono in compra.abonos.all() if abono.tasa_cambio_referencia),
-                Decimal('0'),
+                adelantos_compra.abonado_bs(compra, tasa_saldo) or Decimal('0'),
             )
             saldo_pendiente_bs = (
                 Decimal('0.00') if compra.estado_pago == 'pagada'
@@ -4616,8 +4626,10 @@ def _serialize_compra(compra, incluir_detalle=False):
             )
             total_bs = (abonado_bs + saldo_pendiente_bs).quantize(Decimal('0.01'))
 
+    adelanto = getattr(compra, 'adelanto_aplicado', None)
     data = {
         'id': compra.id,
+        'adelanto': adelantos_compra.serializar(adelanto) if adelanto else None,
         'proveedor_nombre': compra.proveedor_nombre,
         'numero_factura_proveedor': compra.numero_factura_proveedor,
         'fecha_factura': compra.fecha_factura.isoformat() if compra.fecha_factura else None,

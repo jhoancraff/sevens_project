@@ -602,6 +602,8 @@ class VGConciliacionMovimiento(VGAuditoria):
         ("pago", "Pago de cobro"),
         ("abono_gasto", "Abono de gasto"),
         ("abono_compra", "Abono de compra"),
+        ("adelanto_compra", "Adelanto a proveedor"),
+        ("reintegro_adelanto", "Reintegro de adelanto"),
         ("transferencia", "Transferencia entre cuentas"),
         ("ingreso_extra", "Ingreso extra"),
         ("gasto", "Gasto"),
