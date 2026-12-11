@@ -29,15 +29,16 @@ from .inventario_movimientos_views import (
 )
 from .models import (
     VGCategoriaActivo, VGCategoriaIngrediente, VGCompra, VGConciliacionMovimiento, VGGasto, VGIngrediente,
-    VGMovimientoActivo, VGMovimientoBancario, VGNotaEntrega, VGPago,
+    VGMetodoPago, VGMovimientoActivo, VGMovimientoBancario, VGNotaEntrega, VGPago,
 )
 from .cashea_views import _cuenta_cashea, _serialize_pendiente
 from .pdf_reportes import (
     generar_pdf_conciliacion_bancaria, generar_pdf_cashea_por_cobrar, generar_pdf_comprobante_entrega, generar_pdf_cuentas_por_cobrar,
     generar_pdf_inventario_general, generar_pdf_inventario_movimientos, generar_pdf_cuentas_por_pagar, generar_pdf_facturado, generar_pdf_gastos,
     generar_pdf_inventario, generar_pdf_margen_por_plato,
+    generar_pdf_flujo_banco,
 )
-from .reportes import detalle_ventas_rango
+from .reportes import detalle_ventas_rango, flujo_banco_rango
 from .tasa_cambio import obtener_tasa_actual
 
 
@@ -75,6 +76,33 @@ def responder_pdf(pdf, nombre_base, fecha=None, con_fecha=True):
     respuesta['Content-Disposition'] = f'attachment; filename="{nombre}.pdf"'
     respuesta['Cache-Control'] = 'no-store'
     return respuesta
+
+
+@pdf_solo_admin
+def reporte_flujo_banco_pdf_view(request):
+    try:
+        desde = date.fromisoformat(request.GET.get('desde', ''))
+        hasta = date.fromisoformat(request.GET.get('hasta', ''))
+        metodo_id = int(request.GET.get('metodo_pago_id', ''))
+    except ValueError:
+        return _auth_response({'ok': False, 'message': 'Selecciona un banco y un rango de fechas válido.'}, status=400)
+    if desde > hasta:
+        return _auth_response({'ok': False, 'message': 'La fecha Desde no puede ser posterior a Hasta.'}, status=400)
+
+    cuentas = VGMetodoPago.objects.filter(activo=True, moneda='VES', es_efectivo=False, es_cashea=False)
+    metodo = cuentas.filter(pk=metodo_id).first()
+    if metodo is None:
+        return _auth_response({'ok': False, 'message': 'Selecciona una cuenta bancaria activa en bolívares.'}, status=400)
+    if metodo.cuenta_bancaria:
+        ids = list(cuentas.filter(cuenta_bancaria=metodo.cuenta_bancaria).values_list('id', flat=True))
+    else:
+        ids = [metodo.id]
+    nombre = metodo.cuenta_bancaria or metodo.nombre
+    generado_en = timezone.localtime()
+    flujo = flujo_banco_rango(desde, hasta, ids)
+    pdf = generar_pdf_flujo_banco(nombre, desde, hasta, flujo, generado_en, timezone.get_current_timezone_name())
+    base = slugify(nombre) or str(metodo.id)
+    return responder_pdf(pdf, f'flujo-bancario-{base}-{desde:%Y-%m-%d}-al-{hasta:%Y-%m-%d}', con_fecha=False)
 
 
 @pdf_solo_admin

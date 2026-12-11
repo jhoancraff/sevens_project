@@ -4,7 +4,7 @@ import { descargarPdf } from '../utils/descargarPdf';
 // Boton "Descargar PDF" de cualquier reporte:
 //   <BotonDescargarPdf url="/api/admin/reportes/inventario-pdf/" params={{ desde, hasta }} onError={showError} />
 // Mientras genera queda deshabilitado (evita el doble clic) y avisa por onError si falla.
-function BotonDescargarPdf({ url, params, onError, style, children = 'Descargar PDF' }) {
+function BotonDescargarPdf({ url, params, onError, style, disabled = false, children = 'Descargar PDF' }) {
   const [generando, setGenerando] = useState(false);
 
   const handleClick = async () => {
@@ -19,7 +19,7 @@ function BotonDescargarPdf({ url, params, onError, style, children = 'Descargar 
   };
 
   return (
-    <button type="button" className="no-print" onClick={handleClick} disabled={generando} style={{ ...baseStyle, ...style }}>
+    <button type="button" className="no-print" onClick={handleClick} disabled={disabled || generando} style={{ ...baseStyle, ...style }}>
       {generando ? 'Generando PDF...' : children}
     </button>
   );

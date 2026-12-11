@@ -2882,6 +2882,64 @@ class ReporteFlujoBancoTests(TestCase):
         })
         self.assertEqual(response.status_code, 400)
 
+    def test_pdf_agrupa_el_banco_y_distingue_fecha_contable_del_registro(self):
+        self.banco.cuenta_bancaria = 'Banesco'
+        self.banco.save(update_fields=['cuenta_bancaria'])
+        pago_movil = VGMetodoPago.objects.create(nombre='Pago móvil Banesco', cuenta_bancaria='Banesco', moneda='VES')
+        otro_banco = VGMetodoPago.objects.create(nombre='Otro banco', moneda='VES')
+        pedido = VGPedido.objects.create(
+            usuario=self.admin, tipo_pedido='local', estado='pagado', subtotal='0', total='0',
+        )
+        for metodo, momento, monto_bs in (
+            (self.banco, datetime(2026, 5, 30, 9), '1000.00'),
+            (pago_movil, datetime(2026, 6, 1, 9, 18, 27), '300.01'),
+            (otro_banco, datetime(2026, 6, 1, 10), '900.00'),
+            (self.banco, datetime(2026, 6, 3, 10), '800.00'),
+        ):
+            pago = VGPago.objects.create(
+                pedido=pedido, metodo_pago=metodo, estado='completado', monto='5.00',
+                tasa_cambio_referencia='40.0000', monto_bs_original=monto_bs,
+            )
+            VGPago.objects.filter(pk=pago.pk).update(fecha_pago=timezone.make_aware(momento))
+        gasto = VGGasto.objects.create(
+            categoria=self.categoria_gasto, descripcion='Reparación', monto='2.00',
+            saldo_pendiente='0', fecha_gasto=date(2026, 5, 31),
+        )
+        abono = VGAbonoGasto.objects.create(
+            gasto=gasto, metodo_pago=self.banco, monto='2.00',
+            fecha_abono=date(2026, 5, 31), tasa_cambio_referencia='40.0000',
+        )
+        registrado = timezone.make_aware(datetime(2026, 6, 4, 16, 35, 42))
+        VGAbonoGasto.objects.filter(pk=abono.pk).update(fecha_pago=registrado)
+
+        from sevens.reportes_pdf_views import generar_pdf_flujo_banco
+
+        with patch('sevens.reportes_pdf_views.generar_pdf_flujo_banco', wraps=generar_pdf_flujo_banco) as render:
+            response = self.client.get('/api/admin/reportes/flujo-banco/pdf/', data={
+                'desde': '2026-05-31', 'hasta': '2026-06-02', 'metodo_pago_id': pago_movil.id,
+            })
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.content.startswith(b'%PDF-'))
+        self.assertIn('flujo-bancario-banesco-2026-05-31-al-2026-06-02.pdf', response['Content-Disposition'])
+
+        flujo = render.call_args.args[3]
+        salida, entrada = flujo['movimientos']
+        self.assertEqual(salida['fecha'], date(2026, 5, 31))
+        self.assertEqual(salida['registrado_en'], registrado)
+        self.assertEqual(entrada['metodo_pago'], pago_movil.nombre)
+        self.assertEqual(flujo['entrada'], Decimal('300.01'))
+        self.assertEqual(flujo['salida'], Decimal('80.00'))
+        self.assertEqual(flujo['neto'], Decimal('220.01'))
+        self.assertEqual(flujo['saldo_inicial'], Decimal('1000.00'))
+        self.assertEqual(flujo['saldo_final'], Decimal('1220.01'))
+
+    def test_pdf_rechaza_fechas_invertidas_y_requiere_sesion(self):
+        url = '/api/admin/reportes/flujo-banco/pdf/'
+        filtros = {'desde': '2026-06-02', 'hasta': '2026-06-01', 'metodo_pago_id': self.banco.id}
+        self.assertEqual(self.client.get(url, filtros).status_code, 400)
+        self.client.logout()
+        self.assertEqual(self.client.get(url, filtros).status_code, 401)
+
 
 class IngresoNoFacturadoTests(TestCase):
     """

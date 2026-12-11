@@ -1139,27 +1139,21 @@ def disponibilidad_por_cuenta(fecha):
 # de resumen_cuadre_caja_rango (solo efectivo fisico) — este es el detalle
 # dia a dia de cuentas digitales.
 # ---------------------------------------------------------------------------
-def _movimientos_banco_mes(anio, mes, metodo_pago_ids):
+def _movimientos_banco_rango(desde, hasta, metodo_pago_ids):
     """
     Devuelve CADA movimiento individual (entrada o salida) que afecto a
-    alguna de `metodo_pago_ids` durante anio/mes, con su fecha REAL resuelta
+    alguna de `metodo_pago_ids` dentro del rango, con su fecha REAL resuelta
     segun el criterio propio de cada tipo de movimiento:
 
-    - Entradas (VGPago, VGIngresoExtra) y salidas por compra a proveedor
-      (VGAbonoCompra): el propio abono/pago se registra el mismo dia en que
-      de verdad se cobra o se paga, asi que su timestamp automatico YA es la
-      fecha real — se usa tal cual, convertido siempre a hora local
-      (timezone.localtime) para nunca extraer la fecha de un datetime en
-      UTC crudo.
+    - Cobros e ingresos extra: se usa la fecha local del registro.
     - Salidas por gasto operativo (VGAbonoGasto) y por compra (VGAbonoCompra):
       un pago se puede cargar al sistema dias despues de haber pasado de
       verdad — su timestamp automatico (fecha_pago) NO sirve. Se usa
       fecha_abono (el dia real que elige quien lo registra, ver
       fechas_registro.py). Traen 'hora' real solo si se registraron ese
       mismo dia.
-    - Transferencias entre cuentas propias (VGTransferenciaCuenta): entrada
-      en la cuenta destino, salida en la cuenta origen — su campo `fecha`
-      ya es un DateField sin hora.
+    - Lotes POS y transferencias: la fecha de acreditación y la fecha contable,
+      respectivamente. `registrado_en` conserva el momento exacto del registro.
 
     Es la UNICA fuente de datos tanto para el resumen mes-por-dia como para
     el detalle de un dia puntual (ver resumen_flujo_banco_mes/
@@ -1168,8 +1162,6 @@ def _movimientos_banco_mes(anio, mes, metodo_pago_ids):
     mismo dato.
     """
     ids = list(metodo_pago_ids)
-    desde = date(anio, mes, 1)
-    hasta = date(anio, mes, calendar.monthrange(anio, mes)[1])
 
     movimientos = []
 
@@ -1180,13 +1172,6 @@ def _movimientos_banco_mes(anio, mes, metodo_pago_ids):
         .select_related('metodo_pago', 'nota_entrega', 'factura')
     ):
         fecha_local = timezone.localtime(pago.fecha_pago)
-        tasa = pago.tasa_cambio_referencia
-        if tasa is None and pago.nota_entrega_id:
-            tasa = pago.nota_entrega.tasa_cambio_referencia
-        if tasa is None and pago.factura_id:
-            tasa = pago.factura.tasa_cambio_referencia
-        if tasa is None:
-            tasa = tasa_para_fecha(fecha_local.date())
         if pago.nota_entrega_id:
             origen = f'Nota de entrega {pago.nota_entrega.codigo}'
         elif pago.factura_id:
@@ -1197,8 +1182,9 @@ def _movimientos_banco_mes(anio, mes, metodo_pago_ids):
             'fecha': fecha_local.date(),
             'tipo': 'entrada',
             'hora': fecha_local.time(),
+            'registrado_en': fecha_local,
             'monto_usd': pago.monto,
-            'monto_local': (pago.monto * tasa) if tasa else None,
+            'monto_local': monto_bs_pago(pago),
             'metodo_pago': pago.metodo_pago.nombre,
             'origen': origen,
             'referencia': pago.referencia,
@@ -1216,6 +1202,7 @@ def _movimientos_banco_mes(anio, mes, metodo_pago_ids):
             'fecha': lote.fecha_abono_real,
             'tipo': 'entrada',
             'hora': None,
+            'registrado_en': timezone.localtime(lote.fecha_acreditacion) if lote.fecha_acreditacion else None,
             'monto_usd': lote.monto_bruto_usd,
             'monto_local': lote.monto_bruto_sistema_bs,
             'metodo_pago': lote.metodo_pago.nombre,
@@ -1235,6 +1222,7 @@ def _movimientos_banco_mes(anio, mes, metodo_pago_ids):
             'fecha': fecha_local.date(),
             'tipo': 'entrada',
             'hora': fecha_local.time(),
+            'registrado_en': fecha_local,
             'monto_usd': ingreso.monto,
             'monto_local': (ingreso.monto * tasa) if tasa else None,
             'metodo_pago': ingreso.metodo_pago.nombre,
@@ -1256,6 +1244,7 @@ def _movimientos_banco_mes(anio, mes, metodo_pago_ids):
             'fecha': abono.fecha_abono,
             'tipo': 'salida',
             'hora': registrado.time() if registrado.date() == abono.fecha_abono else None,
+            'registrado_en': registrado,
             'monto_usd': abono.monto,
             'monto_local': (abono.monto * tasa) if tasa else None,
             'metodo_pago': abono.metodo_pago.nombre,
@@ -1276,6 +1265,7 @@ def _movimientos_banco_mes(anio, mes, metodo_pago_ids):
             'fecha': abono.fecha_abono,
             'tipo': 'salida',
             'hora': registrado.time() if registrado.date() == abono.fecha_abono else None,
+            'registrado_en': registrado,
             'monto_usd': abono.monto,
             'monto_local': (abono.monto * tasa) if tasa else None,
             'metodo_pago': abono.metodo_pago.nombre,
@@ -1305,36 +1295,72 @@ def _movimientos_banco_mes(anio, mes, metodo_pago_ids):
     for transferencia in (
         VGTransferenciaCuenta.objects
         .filter(cuenta_destino_id__in=ids, fecha__gte=desde, fecha__lte=hasta)
-        .select_related('cuenta_origen')
+        .select_related('cuenta_origen', 'cuenta_destino')
     ):
         movimientos.append({
             'fecha': transferencia.fecha,
             'tipo': 'entrada',
             'hora': None,
+            'registrado_en': timezone.localtime(transferencia.fecha_creacion),
             'monto_usd': transferencia.monto_usd,
             'monto_local': transferencia.monto_destino if transferencia.moneda_destino == 'VES' else None,
-            'metodo_pago': None,
+            'metodo_pago': transferencia.cuenta_destino.nombre,
             'origen': f'Transferencia desde {transferencia.cuenta_origen.nombre}',
-            'referencia': transferencia.referencia,
+            'referencia': transferencia.referencia or transferencia.concepto,
         })
 
     for transferencia in (
         VGTransferenciaCuenta.objects
         .filter(cuenta_origen_id__in=ids, fecha__gte=desde, fecha__lte=hasta)
-        .select_related('cuenta_destino')
+        .select_related('cuenta_origen', 'cuenta_destino')
     ):
         movimientos.append({
             'fecha': transferencia.fecha,
             'tipo': 'salida',
             'hora': None,
+            'registrado_en': timezone.localtime(transferencia.fecha_creacion),
             'monto_usd': transferencia.monto_usd,
             'monto_local': transferencia.monto_origen if transferencia.moneda_origen == 'VES' else None,
-            'metodo_pago': None,
+            'metodo_pago': transferencia.cuenta_origen.nombre,
             'origen': f'Transferencia hacia {transferencia.cuenta_destino.nombre}',
-            'referencia': transferencia.referencia,
+            'referencia': transferencia.referencia or transferencia.concepto,
         })
 
     return movimientos
+
+
+def _movimientos_banco_mes(anio, mes, metodo_pago_ids):
+    desde = date(anio, mes, 1)
+    hasta = date(anio, mes, calendar.monthrange(anio, mes)[1])
+    return _movimientos_banco_rango(desde, hasta, metodo_pago_ids)
+
+
+def flujo_banco_rango(desde, hasta, metodo_pago_ids):
+    """Movimientos del período y disponibilidad acumulada de la cuenta en Bs."""
+    ids = set(metodo_pago_ids)
+    movimientos = _movimientos_banco_rango(desde, hasta, ids)
+    movimientos.sort(key=lambda mov: (
+        mov['fecha'], mov['registrado_en'] is None, mov['registrado_en'],
+    ))
+
+    def saldo_en(fecha):
+        cuentas, _ = disponibilidad_por_cuenta(fecha)
+        saldos = [cuenta['saldo_disponible_bs'] for cuenta in cuentas if cuenta['id'] in ids]
+        return sum(saldos, Decimal('0')) if len(saldos) == len(ids) and None not in saldos else None
+
+    totales = {}
+    for tipo in ('entrada', 'salida'):
+        montos = [mov['monto_local'] for mov in movimientos if mov['tipo'] == tipo]
+        totales[tipo] = sum(montos, Decimal('0')) if None not in montos else None
+    entrada, salida = totales['entrada'], totales['salida']
+    return {
+        'movimientos': movimientos,
+        'entrada': entrada,
+        'salida': salida,
+        'neto': entrada - salida if entrada is not None and salida is not None else None,
+        'saldo_inicial': saldo_en(desde - timedelta(days=1)) if desde > date.min else Decimal('0'),
+        'saldo_final': saldo_en(hasta),
+    }
 
 
 def resumen_flujo_banco_mes(anio, mes, metodo_pago_ids):

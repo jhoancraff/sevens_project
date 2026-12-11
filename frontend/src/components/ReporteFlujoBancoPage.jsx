@@ -1,8 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import BotonDescargarPdf from './BotonDescargarPdf';
+import { hoyIso } from '../utils/fechas';
 
 function todayYearMonth() {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  return hoyIso().slice(0, 7);
+}
+
+function rangoDelMes(periodo) {
+  const hoy = hoyIso();
+  const [anio, mes] = periodo.split('-').map(Number);
+  const ultimoDia = new Date(anio, mes, 0).getDate();
+  return {
+    desde: `${periodo}-01`,
+    hasta: hoy.startsWith(periodo) ? hoy : `${periodo}-${ultimoDia}`,
+  };
 }
 
 function formatMonto(value) {
@@ -43,6 +54,8 @@ function ReporteFlujoBancoPage({ isMobile, onBack }) {
   const [bancos, setBancos] = useState([]);
   const [bancoClave, setBancoClave] = useState('');
   const [anioMes, setAnioMes] = useState(todayYearMonth());
+  const [rangoPdf, setRangoPdf] = useState(() => rangoDelMes(todayYearMonth()));
+  const [errorPdf, setErrorPdf] = useState('');
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -70,6 +83,22 @@ function ReporteFlujoBancoPage({ isMobile, onBack }) {
   }, []);
 
   const bancoActual = useMemo(() => bancos.find((banco) => banco.clave === bancoClave) || null, [bancos, bancoClave]);
+  const metodoPdf = bancoActual?.metodos.find((metodo) =>
+    metodo.moneda === 'VES' && !metodo.es_efectivo && !metodo.es_cashea
+  );
+
+  const cambiarMes = (event) => {
+    const periodo = event.target.value;
+    if (!periodo) return;
+    setAnioMes(periodo);
+    setRangoPdf(rangoDelMes(periodo));
+    setErrorPdf('');
+  };
+
+  const cambiarFechaPdf = (campo, valor) => {
+    setRangoPdf((rango) => ({ ...rango, [campo]: valor }));
+    setErrorPdf('');
+  };
 
   const loadResumen = useCallback(async (banco, periodo) => {
     if (!banco) return;
@@ -151,7 +180,10 @@ function ReporteFlujoBancoPage({ isMobile, onBack }) {
       <div className="no-print" style={filtersRowStyle(isMobile)}>
         <label style={fieldStyle}>
           <span style={labelStyle}>Banco / cuenta</span>
-          <select value={bancoClave} onChange={(event) => setBancoClave(event.target.value)} style={inputStyle}>
+          <select value={bancoClave} onChange={(event) => {
+            setBancoClave(event.target.value);
+            setErrorPdf('');
+          }} style={inputStyle}>
             {bancos.map((banco) => (
               <option key={banco.clave} value={banco.clave}>
                 {banco.nombre} ({banco.moneda}){banco.agrupado ? ` — ${banco.metodos.length} métodos` : ''}
@@ -161,9 +193,34 @@ function ReporteFlujoBancoPage({ isMobile, onBack }) {
         </label>
         <label style={fieldStyle}>
           <span style={labelStyle}>Mes</span>
-          <input type="month" value={anioMes} max={todayYearMonth()} onChange={(event) => setAnioMes(event.target.value)} style={inputStyle} />
+          <input type="month" value={anioMes} max={todayYearMonth()} onChange={cambiarMes} style={inputStyle} />
         </label>
       </div>
+
+      <section className="no-print" style={panelStyle} aria-label="Descargar flujo bancario">
+        <div style={filtersRowStyle(isMobile)}>
+          <label style={fieldStyle}>
+            <span style={labelStyle}>Desde (PDF)</span>
+            <input type="date" style={inputStyle} value={rangoPdf.desde} max={rangoPdf.hasta || undefined}
+              onChange={(event) => cambiarFechaPdf('desde', event.target.value)} />
+          </label>
+          <label style={fieldStyle}>
+            <span style={labelStyle}>Hasta (PDF)</span>
+            <input type="date" style={inputStyle} value={rangoPdf.hasta} min={rangoPdf.desde || undefined}
+              onChange={(event) => cambiarFechaPdf('hasta', event.target.value)} />
+          </label>
+          <BotonDescargarPdf
+            url="/api/admin/reportes/flujo-banco/pdf/"
+            params={{ ...rangoPdf, metodo_pago_id: metodoPdf?.id }}
+            disabled={!metodoPdf || !rangoPdf.desde || !rangoPdf.hasta || rangoPdf.desde > rangoPdf.hasta}
+            onError={setErrorPdf}
+          >
+            Descargar PDF detallado en Bs
+          </BotonDescargarPdf>
+        </div>
+        {bancoActual && !metodoPdf ? <div style={summaryStyle}>Selecciona una cuenta bancaria en bolívares.</div> : null}
+        {errorPdf ? <div role="alert" style={noticeStyle}>{errorPdf}</div> : null}
+      </section>
 
       {loading ? <div style={emptyStyle}>Cargando reporte...</div> : null}
       {!loading && error ? <div style={noticeStyle}>{error}</div> : null}

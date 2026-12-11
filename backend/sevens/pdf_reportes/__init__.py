@@ -15,6 +15,7 @@ from .conciliacion_bancaria import generar_pdf_conciliacion_bancaria
 from .cuentas_por_cobrar import armar_bloques_clientes, generar_pdf_cuentas_por_cobrar
 from .cuentas_por_pagar import armar_bloques_cuentas, generar_pdf_cuentas_por_pagar
 from .facturado import armar_dias_facturado, generar_pdf_facturado
+from .flujo_banco import generar_pdf_flujo_banco
 from .gastos import armar_bloques_gastos, generar_pdf_gastos
 from .inventario import armar_filas_inventario, generar_pdf_inventario
 from .inventario_general import generar_pdf_inventario_general
@@ -29,4 +30,5 @@ __all__ = [
     'armar_filas_cashea', 'generar_pdf_cashea_por_cobrar', 'generar_pdf_comprobante_entrega',
     'generar_pdf_inventario_general', 'generar_pdf_inventario_movimientos',
     'armar_secciones_margen_por_plato', 'generar_pdf_margen_por_plato', 'generar_pdf_conciliacion_bancaria',
+    'generar_pdf_flujo_banco',
 ]

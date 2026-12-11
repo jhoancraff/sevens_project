@@ -77,6 +77,7 @@ from .reportes_pdf_views import (
     reporte_cuentas_por_cobrar_pdf_view,
     reporte_cuentas_por_pagar_pdf_view,
     reporte_facturado_pdf_view,
+    reporte_flujo_banco_pdf_view,
     reporte_conciliacion_bancaria_pdf_view,
     reporte_margen_por_plato_pdf_view,
     reporte_gastos_pdf_view,
@@ -373,6 +374,7 @@ urlpatterns = [
     path('admin/transferencias-cuentas/', transferencias_cuentas_view, name='transferencias_cuentas'),
     path('admin/reportes/flujo-banco/', reporte_flujo_banco_view, name='reporte_flujo_banco'),
     path('admin/reportes/flujo-banco/detalle/', reporte_flujo_banco_detalle_view, name='reporte_flujo_banco_detalle'),
+    path('admin/reportes/flujo-banco/pdf/', reporte_flujo_banco_pdf_view, name='reporte_flujo_banco_pdf'),
     path('admin/reportes/conciliacion-bancaria/', reporte_conciliacion_bancaria_view, name='reporte_conciliacion_bancaria'),
     path('admin/reportes/movimiento-productos/', reporte_movimiento_productos_view, name='reporte_movimiento_productos'),
 
