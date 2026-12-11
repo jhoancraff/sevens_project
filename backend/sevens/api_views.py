@@ -1505,7 +1505,9 @@ def adicionales_disponibles_view(request):
     return _auth_response({'ok': True, 'adicionales': adicionales})
 
 
-def _resolve_opciones_linea(product, grupos, opciones_seleccionadas, dynamic_products_map, *, cantidad, opciones_anteriores):
+def _resolve_opciones_linea(
+    product, grupos, opciones_seleccionadas, dynamic_products_map, *, cantidad, peso_gramos, opciones_anteriores,
+):
     """
     Valida las opciones elegidas para una línea de pedido de `product` contra
     sus VGGrupoOpcionProducto (grupos propios de ESE producto) — distinto de los
@@ -1519,7 +1521,7 @@ def _resolve_opciones_linea(product, grupos, opciones_seleccionadas, dynamic_pro
       producto_id, validado contra `dynamic_products_map` (VGProducto disponibles,
       ya filtrados por _parse_order_payload), la categoría y la tabla de porciones,
       si está configurada. Las opciones previas fuera de la tabla pueden conservarse
-      al editar sus pedidos. Se respeta el tope de maximo_selecciones.
+      al editar sus pedidos. Se respeta el máximo de opciones para el peso de la porción.
 
     Devuelve (opciones_resueltas, error_message); cada fila resuelta es
     {'grupo_nombre': str, 'opcion': VGOpcionProducto} (curado) o
@@ -1566,9 +1568,10 @@ def _resolve_opciones_linea(product, grupos, opciones_seleccionadas, dynamic_pro
         elegidas = seleccion_por_grupo.get(grupo.id, [])
 
         if grupo.categoria_opciones_id is not None:
-            if grupo.maximo_selecciones and len(elegidas) > grupo.maximo_selecciones:
+            maximo = grupo.limite_selecciones(peso_gramos)
+            if maximo and len(elegidas) > maximo:
                 return None, (
-                    f'Solo puedes elegir hasta {grupo.maximo_selecciones} opciones '
+                    f'Solo puedes elegir hasta {maximo} opciones '
                     f'de "{grupo.nombre}" para "{product.nombre}".'
                 )
             for producto_elegido in elegidas:
@@ -1765,7 +1768,7 @@ def _parse_order_payload(data, *, pedido_actual=None):
         grupos = grupos_opciones_by_producto[product.id]
         opciones_resueltas, error = _resolve_opciones_linea(
             product, grupos, line['opciones'], products_map,
-            cantidad=line['cantidad'], opciones_anteriores=opciones_anteriores,
+            cantidad=line['cantidad'], peso_gramos=line['peso_gramos'], opciones_anteriores=opciones_anteriores,
         )
         if error:
             return None, f'Item #{index}: {error}'
@@ -5204,6 +5207,8 @@ def _serialize_product(product):
                 'categoria_opciones_id': grupo.categoria_opciones_id,
                 'categoria_opciones_nombre': grupo.categoria_opciones.nombre if grupo.categoria_opciones_id else '',
                 'maximo_selecciones': grupo.maximo_selecciones,
+                'peso_minimo_selecciones_gramos': grupo.peso_minimo_selecciones_gramos,
+                'maximo_selecciones_desde_peso': grupo.maximo_selecciones_desde_peso,
                 'gramos_base_racion': grupo.gramos_base_racion,
                 'opciones': [
                     {
@@ -5316,6 +5321,20 @@ def _parse_grupos_opciones(raw_grupos, venta_por_peso=True):
                 return None, f'Los gramos por ración del grupo "{nombre}" deben ser mayores a cero.'
 
         categoria_opciones_id = grupo.get('categoria_opciones_id')
+        peso_minimo = grupo.get('peso_minimo_selecciones_gramos')
+        maximo_desde_peso = grupo.get('maximo_selecciones_desde_peso')
+        if peso_minimo not in (None, '') or maximo_desde_peso not in (None, ''):
+            if not venta_por_peso or categoria_opciones_id in (None, ''):
+                return None, f'El límite por peso de "{nombre}" requiere un grupo dinámico de un producto por peso.'
+            try:
+                peso_minimo = int(str(peso_minimo))
+                maximo_desde_peso = int(str(maximo_desde_peso))
+            except ValueError:
+                return None, f'Indica el peso mínimo y el máximo de opciones de "{nombre}" con números enteros.'
+            if not (1 <= peso_minimo <= 2147483647 and 1 <= maximo_desde_peso <= 32767):
+                return None, f'El peso mínimo y el máximo de opciones de "{nombre}" deben ser positivos y válidos.'
+        else:
+            peso_minimo = maximo_desde_peso = None
         if categoria_opciones_id not in [None, '']:
             try:
                 categoria_opciones_id = int(categoria_opciones_id)
@@ -5378,6 +5397,8 @@ def _parse_grupos_opciones(raw_grupos, venta_por_peso=True):
                 'seleccion_multiple': True,
                 'categoria_opciones_id': categoria_opciones_id,
                 'maximo_selecciones': maximo_selecciones,
+                'peso_minimo_selecciones_gramos': peso_minimo,
+                'maximo_selecciones_desde_peso': maximo_desde_peso,
                 'gramos_base_racion': gramos_base_racion,
                 'opciones': [],
                 'raciones_por_tamano': parsed_raciones,
@@ -5768,6 +5789,8 @@ def admin_products_view(request):
                 seleccion_multiple=grupo_data['seleccion_multiple'],
                 categoria_opciones_id=grupo_data['categoria_opciones_id'],
                 maximo_selecciones=grupo_data['maximo_selecciones'],
+                peso_minimo_selecciones_gramos=grupo_data.get('peso_minimo_selecciones_gramos'),
+                maximo_selecciones_desde_peso=grupo_data.get('maximo_selecciones_desde_peso'),
                 gramos_base_racion=grupo_data['gramos_base_racion'],
                 orden=orden,
             )

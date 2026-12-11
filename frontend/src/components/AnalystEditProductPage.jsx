@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import BsAmount from './BsAmount';
 import UnsavedChangesModal from './UnsavedChangesModal';
 import RacionesPorTamanoModal from './RacionesPorTamanoModal';
+import LimiteOpcionesPorPeso from './LimiteOpcionesPorPeso';
 import Toast from './Toast';
 import useExchangeRate from '../hooks/useExchangeRate';
 import useUnsavedChangesGuard from '../hooks/useUnsavedChangesGuard';
@@ -46,6 +47,8 @@ function crearGrupoOpcionVacio() {
     seleccion_multiple: false,
     categoriaOpcionesId: '',
     maximoSelecciones: '',
+    pesoMinimoSelecciones: '',
+    maximoSeleccionesDesdePeso: '',
     gramosBaseRacion: '',
     opciones: [],
     raciones: [],
@@ -169,6 +172,8 @@ function AnalystEditProductPage({ isMobile, isAdmin, productId, onBack, onProduc
           seleccion_multiple: Boolean(grupo.seleccion_multiple),
           categoriaOpcionesId: grupo.categoria_opciones_id ? String(grupo.categoria_opciones_id) : '',
           maximoSelecciones: grupo.maximo_selecciones != null ? String(grupo.maximo_selecciones) : '',
+          pesoMinimoSelecciones: String(grupo.peso_minimo_selecciones_gramos ?? ''),
+          maximoSeleccionesDesdePeso: String(grupo.maximo_selecciones_desde_peso ?? ''),
           gramosBaseRacion: grupo.gramos_base_racion != null ? String(grupo.gramos_base_racion) : '',
           opciones: (Array.isArray(grupo.opciones) ? grupo.opciones : []).map((opcion) => ({
             uid: nextOpcionesUid('opcion'),
@@ -323,7 +328,7 @@ function AnalystEditProductPage({ isMobile, isAdmin, productId, onBack, onProduc
       }
       return esDinamico
         ? { ...grupo, tipo: 'dinamico', opciones: [] }
-        : { ...grupo, tipo: 'curado', categoriaOpcionesId: '', maximoSelecciones: '', obligatorio: true, seleccion_multiple: false, raciones: [] };
+        : { ...grupo, tipo: 'curado', categoriaOpcionesId: '', maximoSelecciones: '', pesoMinimoSelecciones: '', maximoSeleccionesDesdePeso: '', obligatorio: true, seleccion_multiple: false, raciones: [] };
     }));
   };
 
@@ -450,6 +455,8 @@ function AnalystEditProductPage({ isMobile, isAdmin, productId, onBack, onProduc
           nombre: grupo.nombre,
           categoria_opciones_id: grupo.categoriaOpcionesId,
           maximo_selecciones: grupo.maximoSelecciones || null,
+          peso_minimo_selecciones_gramos: (form.venta_por_peso && grupo.pesoMinimoSelecciones) || null,
+          maximo_selecciones_desde_peso: (form.venta_por_peso && grupo.maximoSeleccionesDesdePeso) || null,
           gramos_base_racion: grupo.gramosBaseRacion || null,
           raciones_por_tamano: grupo.raciones.map((fila) => ({
             tramo_peso: fila.tramo_peso,
@@ -823,6 +830,15 @@ function AnalystEditProductPage({ isMobile, isAdmin, productId, onBack, onProduc
                             style={inputStyle}
                           />
                         </div>
+                        {form.venta_por_peso && grupo.categoriaOpcionesId ? (
+                          <LimiteOpcionesPorPeso
+                            grupo={grupo}
+                            onChange={(campo, valor) => handleUpdateGrupoOpcion(grupo.uid, campo, valor)}
+                            rowStyle={composerRowStyle(isMobile)}
+                            inputStyle={inputStyle}
+                            labelStyle={labelStyle}
+                          />
+                        ) : null}
                         <div style={composerRowStyle(isMobile)}>
                           <button
                             type="button"

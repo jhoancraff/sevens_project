@@ -47,6 +47,8 @@ class ProductoSerializer(serializers.ModelSerializer):
                 'categoria_opciones_id': grupo.categoria_opciones_id,
                 'productos_configurados_ids': sorted(grupo.ids_productos_configurados()) if grupo.categoria_opciones_id else [],
                 'maximo_selecciones': grupo.maximo_selecciones,
+                'peso_minimo_selecciones_gramos': grupo.peso_minimo_selecciones_gramos,
+                'maximo_selecciones_desde_peso': grupo.maximo_selecciones_desde_peso,
                 'gramos_base_racion': grupo.gramos_base_racion,
                 'opciones': [
                     {

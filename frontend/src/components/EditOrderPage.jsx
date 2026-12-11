@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import BsAmount from './BsAmount';
-import OpcionesProductoModal from './OpcionesProductoModal';
+import OpcionesProductoModal, { grupoOpcionesExcedido } from './OpcionesProductoModal';
 import {
   fieldWrapStyle,
   labelStyle,
@@ -64,6 +64,8 @@ function EditOrderPage({ isMobile, mesas, products, adicionales = [], loadingDat
   const [pesoPickerFor, setPesoPickerFor] = useState(null);
   const [opcionesPickerFor, setOpcionesPickerFor] = useState(null);
   const [pendingPeso, setPendingPeso] = useState(null);
+  const [opcionesItemId, setOpcionesItemId] = useState(null);
+  const opcionesItem = cartItems.find((item) => item.id === opcionesItemId);
   const [armarPlatoActivo, setArmarPlatoActivo] = useState(false);
   const [grupoActual, setGrupoActual] = useState(null);
   const [nextGrupoId, setNextGrupoId] = useState(1);
@@ -445,6 +447,12 @@ function EditOrderPage({ isMobile, mesas, products, adicionales = [], loadingDat
       .filter((item) => item.quantity > 0));
   };
 
+  const editarOpciones = (item, product) => {
+    setOpcionesItemId(item.id);
+    setPendingPeso(item.pesoGramos);
+    setOpcionesPickerFor(product);
+  };
+
   const changeCartPeso = (itemId, delta) => {
     setCartItems((current) => current
       .map((item) => (item.id === itemId ? { ...item, pesoGramos: Number(item.pesoGramos || 0) + delta } : item))
@@ -485,6 +493,14 @@ function EditOrderPage({ isMobile, mesas, products, adicionales = [], loadingDat
 
     if (isSubmitting) {
       return;
+    }
+
+    for (const item of cartItems) {
+      const product = products.find((entry) => String(entry.id) === String(item.productId));
+      if (grupoOpcionesExcedido(product, item)) {
+        editarOpciones(item, product);
+        return;
+      }
     }
 
     setIsSubmitting(true);
@@ -612,6 +628,12 @@ function EditOrderPage({ isMobile, mesas, products, adicionales = [], loadingDat
               </span>
             ))}
           </div>
+        ) : null}
+
+        {item.pesoGramos && product.grupos_opciones?.some((grupo) => grupo.peso_minimo_selecciones_gramos) ? (
+          <button type="button" onClick={() => editarOpciones(item, product)} style={opcionElegidaChipStyle}>
+            Editar contornos
+          </button>
         ) : null}
 
         {adicionales.length > 0 ? (
@@ -977,15 +999,23 @@ function EditOrderPage({ isMobile, mesas, products, adicionales = [], loadingDat
           product={opcionesPickerFor}
           products={products}
           pesoGramos={pendingPeso}
+          opcionesIniciales={opcionesItem?.opciones}
           onClose={() => {
             setOpcionesPickerFor(null);
             setPendingPeso(null);
+            setOpcionesItemId(null);
           }}
           onConfirm={(opcionesElegidas) => {
-            const product = opcionesPickerFor;
+            if (opcionesItem) {
+              setCartItems((current) => current.map((item) => (
+                item.id === opcionesItem.id ? { ...item, opciones: opcionesElegidas } : item
+              )));
+            } else {
+              addToCart(opcionesPickerFor, { pesoGramos: pendingPeso, opcionesElegidas });
+            }
             setOpcionesPickerFor(null);
-            addToCart(product, { pesoGramos: pendingPeso, opcionesElegidas });
             setPendingPeso(null);
+            setOpcionesItemId(null);
           }}
         />
       ) : null}

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import BsAmount from './BsAmount';
 import UnsavedChangesModal from './UnsavedChangesModal';
 import RacionesPorTamanoModal from './RacionesPorTamanoModal';
+import LimiteOpcionesPorPeso from './LimiteOpcionesPorPeso';
 import Toast from './Toast';
 import useExchangeRate from '../hooks/useExchangeRate';
 import useUnsavedChangesGuard from '../hooks/useUnsavedChangesGuard';
@@ -45,6 +46,8 @@ function crearGrupoOpcionVacio() {
     seleccion_multiple: false,
     categoriaOpcionesId: '',
     maximoSelecciones: '',
+    pesoMinimoSelecciones: '',
+    maximoSeleccionesDesdePeso: '',
     gramosBaseRacion: '',
     opciones: [],
     raciones: [],
@@ -252,7 +255,7 @@ function AnalystNewProductPage({ isMobile, isAdmin, onBack, onProductsChanged })
       }
       return esDinamico
         ? { ...grupo, tipo: 'dinamico', opciones: [] }
-        : { ...grupo, tipo: 'curado', categoriaOpcionesId: '', maximoSelecciones: '', obligatorio: true, seleccion_multiple: false, raciones: [] };
+        : { ...grupo, tipo: 'curado', categoriaOpcionesId: '', maximoSelecciones: '', pesoMinimoSelecciones: '', maximoSeleccionesDesdePeso: '', obligatorio: true, seleccion_multiple: false, raciones: [] };
     }));
   };
 
@@ -352,6 +355,8 @@ function AnalystNewProductPage({ isMobile, isAdmin, onBack, onProductsChanged })
           nombre: grupo.nombre,
           categoria_opciones_id: grupo.categoriaOpcionesId,
           maximo_selecciones: grupo.maximoSelecciones || null,
+          peso_minimo_selecciones_gramos: (form.venta_por_peso && grupo.pesoMinimoSelecciones) || null,
+          maximo_selecciones_desde_peso: (form.venta_por_peso && grupo.maximoSeleccionesDesdePeso) || null,
           gramos_base_racion: grupo.gramosBaseRacion || null,
           raciones_por_tamano: grupo.raciones.map((fila) => ({
             tramo_peso: fila.tramo_peso,
@@ -726,6 +731,15 @@ function AnalystNewProductPage({ isMobile, isAdmin, onBack, onProductsChanged })
                             style={inputStyle}
                           />
                         </div>
+                        {form.venta_por_peso && grupo.categoriaOpcionesId ? (
+                          <LimiteOpcionesPorPeso
+                            grupo={grupo}
+                            onChange={(campo, valor) => handleUpdateGrupoOpcion(grupo.uid, campo, valor)}
+                            rowStyle={composerRowStyle(isMobile)}
+                            inputStyle={inputStyle}
+                            labelStyle={labelStyle}
+                          />
+                        ) : null}
                         <div style={composerRowStyle(isMobile)}>
                           <button
                             type="button"

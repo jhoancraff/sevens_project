@@ -604,6 +604,12 @@ class VGGrupoOpcionProducto(models.Model):
         null=True, blank=True,
         help_text="Solo aplica a grupos dinámicos: tope de cuántas opciones puede elegir el mesero, sin importar cuántas haya disponibles en la categoría. Vacío = sin tope.",
     )
+    peso_minimo_selecciones_gramos = models.PositiveIntegerField(
+        null=True, blank=True, help_text="Peso de la porción desde el cual cambia el máximo de opciones.",
+    )
+    maximo_selecciones_desde_peso = models.PositiveSmallIntegerField(
+        null=True, blank=True, help_text="Máximo de opciones desde el peso mínimo configurado.",
+    )
     gramos_base_racion = models.PositiveIntegerField(
         null=True, blank=True,
         help_text=(
@@ -624,6 +630,16 @@ class VGGrupoOpcionProducto(models.Model):
 
     def __str__(self):
         return f"{self.producto} — {self.nombre}"
+
+    def limite_selecciones(self, peso_gramos):
+        if (
+            self.peso_minimo_selecciones_gramos
+            and self.maximo_selecciones_desde_peso
+            and peso_gramos is not None
+            and peso_gramos >= self.peso_minimo_selecciones_gramos
+        ):
+            return self.maximo_selecciones_desde_peso
+        return self.maximo_selecciones
 
     def ids_productos_configurados(self):
         """Una tabla vacía permite elegir de toda la categoría."""

@@ -22,9 +22,31 @@ function calcularRaciones(pesoGramos, gramosBaseRacion) {
   return Math.max(1, raciones);
 }
 
-export default function OpcionesProductoModal({ product, products, pesoGramos, onClose, onConfirm }) {
+function limiteOpciones(grupo, pesoGramos) {
+  const minimo = grupo.peso_minimo_selecciones_gramos;
+  const maximoPorPeso = grupo.maximo_selecciones_desde_peso;
+  return minimo && maximoPorPeso && Number(pesoGramos) >= Number(minimo)
+    ? Number(maximoPorPeso)
+    : Number(grupo.maximo_selecciones);
+}
+
+export function grupoOpcionesExcedido(product, item) {
+  return product?.grupos_opciones?.find((grupo) => {
+    const maximo = limiteOpciones(grupo, item.pesoGramos);
+    return grupo.categoria_opciones_id && grupo.peso_minimo_selecciones_gramos && maximo
+      && (item.opciones || []).filter((opcion) => opcion.grupoId === grupo.id).length > maximo;
+  });
+}
+
+export default function OpcionesProductoModal({ product, products, pesoGramos, opcionesIniciales = [], onClose, onConfirm }) {
   const grupos = Array.isArray(product.grupos_opciones) ? product.grupos_opciones : [];
-  const [seleccion, setSeleccion] = useState({});
+  const [seleccion, setSeleccion] = useState(() => {
+    const inicial = {};
+    opcionesIniciales.forEach(({ grupoId, productoId, preparacionId }) => {
+      (inicial[grupoId] ||= []).push(productoId || preparacionId);
+    });
+    return inicial;
+  });
   const [error, setError] = useState('');
   const [gruposSinElegir, setGruposSinElegir] = useState(null);
 
@@ -53,7 +75,7 @@ export default function OpcionesProductoModal({ product, products, pesoGramos, o
       if (yaElegida) {
         next = actuales.filter((v) => v !== id);
       } else if (grupo.categoria_opciones_id) {
-        const max = grupo.maximo_selecciones;
+        const max = limiteOpciones(grupo, pesoGramos);
         if (max && actuales.length >= max) {
           return current;
         }
@@ -73,7 +95,8 @@ export default function OpcionesProductoModal({ product, products, pesoGramos, o
     setSeleccion((current) => {
       const actuales = current[grupo.id] || [];
       if (delta > 0) {
-        if (actuales.length >= grupo.maximo_selecciones) {
+        const max = limiteOpciones(grupo, pesoGramos);
+        if (max && actuales.length >= max) {
           return current;
         }
         return { ...current, [grupo.id]: [...actuales, id] };
@@ -95,10 +118,11 @@ export default function OpcionesProductoModal({ product, products, pesoGramos, o
         const pool = poolPorGrupo[grupo.id] || [];
         elegidas.forEach((productoId) => {
           const productoInfo = pool.find((item) => String(item.id) === String(productoId));
+          const anterior = opcionesIniciales.find((item) => item.grupoId === grupo.id && item.productoId === productoId);
           opcionesElegidas.push({
             grupoId: grupo.id,
             productoId,
-            nombre: productoInfo ? productoInfo.nombre : '',
+            nombre: productoInfo?.nombre || anterior?.nombre || '',
             precioAdicional: 0,
           });
         });
@@ -119,10 +143,15 @@ export default function OpcionesProductoModal({ product, products, pesoGramos, o
 
   const handleConfirmar = () => {
     for (const grupo of grupos) {
+      const elegidas = seleccion[grupo.id] || [];
       if (grupo.categoria_opciones_id) {
+        const maximo = limiteOpciones(grupo, pesoGramos);
+        if (maximo && elegidas.length > maximo) {
+          setError(`Para este peso, deja hasta ${maximo} opciones de "${grupo.nombre}".`);
+          return;
+        }
         continue;
       }
-      const elegidas = seleccion[grupo.id] || [];
       if (grupo.obligatorio && elegidas.length === 0) {
         setError(`Elige una opción de "${grupo.nombre}".`);
         return;
@@ -163,10 +192,18 @@ export default function OpcionesProductoModal({ product, products, pesoGramos, o
             const elegidas = seleccion[grupo.id] || [];
             const esDinamico = Boolean(grupo.categoria_opciones_id);
             const pool = esDinamico ? (poolPorGrupo[grupo.id] || []) : [];
-            const max = grupo.maximo_selecciones;
-            const permiteCantidades = esDinamico && max > 1;
+            const max = limiteOpciones(grupo, pesoGramos);
+            const permiteCantidades = esDinamico && (max > 1 || (max === 1 && elegidas.length > 1));
+            const idsDelPool = new Set(pool.map(({ id }) => id));
+            const anteriores = new Map(
+              opcionesIniciales
+                .filter(({ grupoId, productoId }) => grupoId === grupo.id && elegidas.includes(productoId) && !idsDelPool.has(productoId))
+                .map(({ productoId, nombre }) => [productoId, { id: productoId, nombre, soloQuitar: true }]),
+            );
+            const opcionesVisibles = esDinamico ? [...pool, ...anteriores.values()] : grupo.opciones;
             const alcanzoMax = esDinamico && Boolean(max) && elegidas.length >= max;
             const raciones = calcularRaciones(pesoGramos, grupo.gramos_base_racion);
+            const excedidas = esDinamico && max && elegidas.length > max;
             return (
               <div key={grupo.id} role="group" aria-label={grupo.nombre} style={fieldWrapStyle}>
                 <span style={labelStyle}>
@@ -175,16 +212,21 @@ export default function OpcionesProductoModal({ product, products, pesoGramos, o
                     ? <span aria-live="polite"> (opcional, {elegidas.length}{max ? `/${max}` : ''} seleccionadas)</span>
                     : (grupo.obligatorio ? ' *' : ' (opcional)') + (grupo.seleccion_multiple ? ' — puedes elegir varias' : '')}
                 </span>
+                {excedidas ? (
+                  <div role="alert" style={{ color: 'var(--vg-f-ff9d9d)' }}>
+                    Para este peso, quita {elegidas.length - max} {elegidas.length - max === 1 ? 'selección' : 'selecciones'}.
+                  </div>
+                ) : null}
                 {raciones !== null ? (
                   <div style={{ color: 'var(--vg-f-ffcf7d)', fontSize: 12, fontWeight: 700 }}>
                     Con {pesoGramos}g corresponden {raciones} {raciones === 1 ? 'ración' : 'raciones'} de cada opción elegida.
                   </div>
                 ) : null}
-                {esDinamico && pool.length === 0 ? (
+                {esDinamico && opcionesVisibles.length === 0 ? (
                   <div style={{ color: 'var(--vg-f-c8bbbb)', fontSize: 13 }}>No hay opciones disponibles en este momento.</div>
                 ) : null}
                 <div style={{ display: 'grid', gap: 8 }}>
-                  {(esDinamico ? pool : grupo.opciones).map((opcion) => {
+                  {opcionesVisibles.map((opcion) => {
                     const optionId = esDinamico ? opcion.id : opcion.preparacion_id;
                     if (permiteCantidades) {
                       const cantidad = elegidas.filter((id) => id === optionId).length;
@@ -205,9 +247,9 @@ export default function OpcionesProductoModal({ product, products, pesoGramos, o
                             <button
                               type="button"
                               aria-label={`Sumar ${opcion.nombre}`}
-                              disabled={alcanzoMax}
+                              disabled={alcanzoMax || opcion.soloQuitar}
                               onClick={() => ajustarCantidad(grupo, optionId, 1)}
-                              style={botonCantidadStyle(alcanzoMax)}
+                              style={botonCantidadStyle(alcanzoMax || opcion.soloQuitar)}
                             >
                               +
                             </button>
