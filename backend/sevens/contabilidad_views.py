@@ -1447,10 +1447,8 @@ def transferencias_cuentas_view(request):
         return _auth_response({'ok': False, 'message': 'El concepto/motivo es obligatorio.'}, status=400)
     referencia = str(data.get('referencia', '') or '').strip()
 
-    # NO se usa la tasa BCV automatica en ningun punto de esta vista: cuando
-    # las monedas cruzan, la tasa es la que el usuario acuerda a mano con su
-    # banco (ver docstring de VGTransferenciaCuenta) para poder cuadrar
-    # centimo a centimo, aunque no coincida con la tasa oficial del dia.
+    # El cruce de monedas registra los montos reales y la tasa acordada por
+    # el usuario. En la misma moneda ambos lados mueven exactamente lo mismo.
     misma_moneda = cuenta_origen.moneda == cuenta_destino.moneda
     tasa_cambio = None
     monto_destino_raw = data.get('monto_destino')
@@ -1489,20 +1487,26 @@ def transferencias_cuentas_view(request):
     if monto_destino <= 0:
         return _auth_response({'ok': False, 'message': 'El monto a recibir debe ser mayor a cero.'}, status=400)
 
-    # Normaliza a dolares para el balance general (VGTransferenciaCuenta.monto_usd,
-    # ver disponibilidad_por_cuenta) — usa el lado que ya esta en USD; si los
-    # dos lados fueran VES (no deberia pasar, el sistema solo maneja USD/VES
-    # en pares distintos) se deriva con la tasa acordada.
+    # El balance general guarda un equivalente en USD. Si ambos montos
+    # están en Bs, se valora con la tasa contable de la fecha elegida.
     if cuenta_origen.moneda == 'USD':
         monto_usd = monto_origen
     elif cuenta_destino.moneda == 'USD':
         monto_usd = monto_destino
-    elif tasa_cambio:
-        monto_usd = (monto_origen / tasa_cambio).quantize(Decimal('0.01'))
     else:
-        return _auth_response({'ok': False, 'message': 'No se pudo calcular el equivalente en dolares de esta transferencia.'}, status=400)
+        tasa_referencia = tasa_para_fecha(fecha)
+        if tasa_referencia is None or tasa_referencia <= 0:
+            return _auth_response({
+                'ok': False,
+                'message': 'No hay una tasa de referencia registrada para la fecha de la transferencia.',
+            }, status=400)
+        monto_usd = (monto_origen / tasa_referencia).quantize(Decimal('0.01'))
 
     with transaction.atomic():
+        # Dos transferencias sobre la misma cuenta deben consultar el saldo en serie.
+        list(VGMetodoPago.objects.select_for_update().filter(
+            pk__in=(cuenta_origen.id, cuenta_destino.id),
+        ).order_by('pk').values_list('pk', flat=True))
         cuentas, _bancos = disponibilidad_por_cuenta(fecha)
         cuenta_origen_saldo = next((cuenta for cuenta in cuentas if cuenta['id'] == cuenta_origen.id), None)
         if cuenta_origen_saldo is None:

@@ -2396,6 +2396,36 @@ class TransferenciaCuentasTests(TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertFalse(VGTransferenciaCuenta.objects.exists())
 
+    def test_transferencia_entre_cuentas_en_bs_usa_la_tasa_de_la_fecha_sin_pedirla(self):
+        destino = VGMetodoPago.objects.create(nombre='Provincial Test', moneda='VES')
+        ayer = self.hoy - timedelta(days=1)
+        VGIngresoExtra.objects.filter(metodo_pago=self.banesco).update(
+            fecha_creacion=timezone.make_aware(datetime.combine(ayer, datetime.min.time())),
+        )
+        VGTasaCambio.objects.update_or_create(fecha=ayer, defaults={'tasa': Decimal('40.0000')})
+        VGTasaCambio.objects.update_or_create(fecha=self.hoy, defaults={'tasa': Decimal('50.0000')})
+        response = self._transferir(
+            fecha=ayer.isoformat(), cuenta_origen_id=self.banesco.id, cuenta_destino_id=destino.id,
+            monto_origen='800.40', monto_destino='800.40',
+        )
+        self.assertEqual(response.status_code, 201, response.content)
+        transferencia = response.json()['transferencia']
+        self.assertEqual(transferencia['monto_usd'], '20.01')
+        self.assertIsNone(transferencia['tasa_cambio'])
+        saldos = self._disponibilidad()
+        self.assertEqual(Decimal(saldos[self.banesco.id]['saldo_disponible_bs']), Decimal('3199.60'))
+        self.assertEqual(Decimal(saldos[destino.id]['saldo_disponible_bs']), Decimal('800.40'))
+
+    def test_transferencia_entre_cuentas_en_bs_avisa_si_no_hay_tasa_historica(self):
+        VGTasaCambio.objects.all().delete()
+        destino = VGMetodoPago.objects.create(nombre='Provincial Test', moneda='VES')
+        response = self._transferir(
+            cuenta_origen_id=self.banesco.id, cuenta_destino_id=destino.id, monto_origen='800.00',
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('tasa de referencia registrada', response.json()['message'])
+        self.assertFalse(VGTransferenciaCuenta.objects.exists())
+
     def test_transferencia_cruzada_usa_tasa_manual_no_bcv(self):
         # 800 Bs de Banesco -> Zelle, a una tasa ACORDADA de 40 (coincide con
         # la tasa congelada del saldo inicial a proposito, para que el
