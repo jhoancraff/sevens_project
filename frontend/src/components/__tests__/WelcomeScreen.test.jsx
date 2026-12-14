@@ -23,16 +23,20 @@ function iniciar(ancho, tactil) {
 }
 
 it.each([[768, false], [1280, true], [390, true]])(
-  'muestra la sesión sobre los accesos sin desplegar la cuenta a %i px (táctil %s)',
+  'muestra el cierre de sesión solo al desplegar la cuenta a %i px (táctil %s)',
   async (ancho, tactil) => {
     const salir = iniciar(ancho, tactil);
     fireEvent.click(await screen.findByRole('button', { name: 'Abrir barra lateral' }));
     const menu = within(screen.getByRole('complementary', { name: 'Barra lateral' }));
     const cuenta = menu.getByRole('button', { name: /Usuario activo Daniela/ });
-    const cierre = menu.getByRole('button', { name: 'Cerrar sesión' });
     const enlaces = menu.getByRole('navigation');
     expect(cuenta).toBeVisible();
     expect(cuenta).toHaveAttribute('aria-expanded', 'false');
+    expect(menu.queryByText('Cerrar sesión')).not.toBeInTheDocument();
+    fireEvent.click(cuenta);
+    expect(cuenta).toHaveAttribute('aria-expanded', 'true');
+    expect(menu.queryByText('Configuración')).not.toBeInTheDocument();
+    const cierre = menu.getByRole('button', { name: 'Cerrar sesión' });
     expect(cierre).toBeVisible();
     expect(cierre.compareDocumentPosition(enlaces) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(enlaces).toHaveStyle({ overflowY: 'auto' });
@@ -42,7 +46,7 @@ it.each([[768, false], [1280, true], [390, true]])(
   },
 );
 
-it('conserva los ajustes y cierra el desplegable al ocultar el menú táctil', async () => {
+it('conserva el cambio de tema y cierra el desplegable al ocultar el menú táctil', async () => {
   iniciar(800, true);
   fireEvent.click(await screen.findByRole('button', { name: 'Abrir barra lateral' }));
   const menu = within(screen.getByRole('complementary'));
@@ -52,8 +56,8 @@ it('conserva los ajustes y cierra el desplegable al ocultar el menú táctil', a
   fireEvent.click(menu.getByRole('button', { name: 'Cerrar barra lateral' }));
   expect(screen.queryByRole('button', { name: 'Cerrar sesión' })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Abrir barra lateral' }));
-  expect(menu.getByRole('button', { name: 'Cerrar sesión' })).toBeVisible();
-  expect(menu.queryByText('Configuración')).not.toBeInTheDocument();
+  expect(menu.queryByText('Cerrar sesión')).not.toBeInTheDocument();
+  expect(menu.queryByText('Modo claro')).not.toBeInTheDocument();
 });
 
 it('mantiene el cierre de sesión dentro del menú del usuario en escritorio', async () => {
@@ -61,6 +65,8 @@ it('mantiene el cierre de sesión dentro del menú del usuario en escritorio', a
   const menu = within(await screen.findByRole('complementary'));
   expect(menu.queryByText('Cerrar sesión')).not.toBeInTheDocument();
   fireEvent.click(menu.getByText('Daniela'));
+  expect(menu.queryByText('Configuración')).not.toBeInTheDocument();
+  expect(menu.getByRole('button', { name: 'Cambiar a modo claro' })).toBeVisible();
   fireEvent.click(menu.getByRole('button', { name: 'Cerrar sesión' }));
   expect(salir).toHaveBeenCalledTimes(1);
 });

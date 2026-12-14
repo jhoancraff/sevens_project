@@ -494,22 +494,23 @@ function WelcomeScreen({ name, role, isAdmin, isOwner, onBack }) {
     year: 'numeric',
   }).format(new Date());
 
+  const accountButtonStyle = isSidebarOverlayMode ? {
+    ...userActionButtonStyle,
+    padding: '6px 12px',
+    minHeight: 46,
+    borderRadius: 12,
+    background: 'rgba(var(--vg-accent-rgb), 0.12)',
+    borderColor: 'var(--vg-f-ff6666-a200)',
+  } : userActionButtonStyle;
+
   const logoutButton = (
     <button
       type="button"
       onClick={onBack}
-      style={isSidebarOverlayMode ? {
-        ...userActionButtonStyle,
-        padding: '6px 12px',
-        minHeight: 46,
-        borderRadius: 12,
-        background: 'rgba(var(--vg-accent-rgb), 0.12)',
-        borderColor: 'var(--vg-f-ff6666-a200)',
-        textAlign: 'left',
-      } : userActionButtonStyle}
+      style={accountButtonStyle}
     >
       <span aria-hidden="true" style={userActionIconStyle}>
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
           <path d="m16 17 5-5-5-5" />
           <path d="M21 12H9" />
@@ -522,7 +523,7 @@ function WelcomeScreen({ name, role, isAdmin, isOwner, onBack }) {
   const sidebarAccount = (
     <div style={{
       flexShrink: 0,
-      maxHeight: 'max(128px, calc(100% - 150px))',
+      maxHeight: 'max(144px, calc(100% - 150px))',
       overflowY: 'auto',
       overscrollBehavior: 'contain',
       margin: isSidebarOverlayMode ? '10px 12px 0' : '0 12px 16px',
@@ -541,7 +542,6 @@ function WelcomeScreen({ name, role, isAdmin, isOwner, onBack }) {
           display: 'flex',
           alignItems: 'center',
           gap: 12,
-          marginBottom: isSidebarOverlayMode ? 10 : isUserMenuOpen ? 14 : 0,
           background: 'transparent',
           border: 'none',
           padding: 0,
@@ -584,31 +584,16 @@ function WelcomeScreen({ name, role, isAdmin, isOwner, onBack }) {
         </span>
       </button>
 
-      {isSidebarOverlayMode && logoutButton}
       {isUserMenuOpen && (
         <div style={{
           display: 'grid',
           gap: 10,
-          marginTop: isSidebarOverlayMode ? 10 : 0,
-          paddingTop: 12,
+          marginTop: isSidebarOverlayMode ? 10 : 14,
+          paddingTop: isSidebarOverlayMode ? 10 : 12,
           borderTop: '1px solid rgba(var(--vg-ink), 0.08)',
         }}>
-          <button
-            type="button"
-            style={userActionButtonStyle}
-          >
-            <span aria-hidden="true" style={userActionIconStyle}>
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="3" />
-                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09A1.65 1.65 0 0 0 10 3.09V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
-              </svg>
-            </span>
-            <span style={{ flex: 1 }}>Configuración</span>
-          </button>
-
-          <ThemeToggle variant="menu" buttonStyle={userActionButtonStyle} iconStyle={userActionIconStyle} />
-
-          {!isSidebarOverlayMode && logoutButton}
+          {logoutButton}
+          <ThemeToggle variant="menu" buttonStyle={accountButtonStyle} iconStyle={userActionIconStyle} />
         </div>
       )}
     </div>
@@ -1852,6 +1837,7 @@ const featureCardButtonStyle = {
 const userActionButtonStyle = {
   display: 'flex',
   alignItems: 'center',
+  textAlign: 'left',
   gap: 10,
   borderRadius: 16,
   padding: '13px 14px',
