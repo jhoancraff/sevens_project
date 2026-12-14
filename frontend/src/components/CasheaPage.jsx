@@ -7,7 +7,7 @@ import MoneyInput from './MoneyInput';
 import useToast from '../hooks/useToast';
 import { formatFecha, formatMonto } from '../utils/lotesPos';
 
-// Los cobros guardan seis decimales. El redondeo a centavos coincide con Decimal en el servidor.
+// Coincide con el redondeo de Decimal en el servidor para saldos de seis decimales.
 function centavosDesdeMillonesimas(valor) {
   const absoluto = Math.abs(valor);
   const centavos = Math.floor(absoluto / 10000);
@@ -58,14 +58,16 @@ function CasheaPage({ isMobile, onBack }) {
   const { toast, showSuccess, showError, hideToast } = useToast();
   const [loading, setLoading] = useState(true);
   const [pendientes, setPendientes] = useState(null);
-  const [liquidaciones, setLiquidaciones] = useState({ liquidaciones: [], totales: null });
+  const [liquidaciones, setLiquidaciones] = useState({ liquidaciones: [], abonos_directos: [], totales: null });
   const [cuentasBs, setCuentasBs] = useState([]);
   const [rango, setRango] = useState(() => rangoSemanaAnterior());
-  const [excluidos, setExcluidos] = useState(() => new Set());
+  const [seleccionados, setSeleccionados] = useState(() => new Set());
   const [saving, setSaving] = useState(false);
   const [confirmarRegistro, setConfirmarRegistro] = useState(false);
   const [anulando, setAnulando] = useState(null); // { liquidacion, motivo }
   const [anulandoBusy, setAnulandoBusy] = useState(false);
+  const [abono, setAbono] = useState(null);
+  const [guardandoAbono, setGuardandoAbono] = useState(false);
   const rangoInicialRevisado = useRef(false);
 
   const [cuentaDestinoId, setCuentaDestinoId] = useState('');
@@ -104,7 +106,6 @@ function CasheaPage({ isMobile, onBack }) {
       }
       setLiquidaciones(l);
       setCuentasBs((m.metodos_pago || []).filter((metodo) => metodo.moneda === 'VES' && !metodo.es_cashea));
-      setExcluidos(new Set());
     } catch (error) {
       showError(error.message);
     } finally {
@@ -123,31 +124,29 @@ function CasheaPage({ isMobile, onBack }) {
     [todos, rango, rangoValido],
   );
   const fueraDeLaSemana = todos.length - deLaSemana.length;
-  const incluidos = deLaSemana.filter((item) => !excluidos.has(item.pago_id));
-  const financiadoEnMillonesimas = incluidos.reduce(
-    (acc, item) => acc + Math.round(Number(item.monto_usd_exacto ?? item.monto_usd) * 1000000),
-    0,
+  const incluidos = deLaSemana.filter((item) => seleccionados.has(item.pago_id));
+  const saldoEnMillonesimas = incluidos.reduce(
+    (acc, item) => acc + Math.round(Number(item.monto_usd_exacto ?? item.monto_usd) * 1000000), 0,
   );
-  const financiadoEnCentavos = centavosDesdeMillonesimas(financiadoEnMillonesimas);
-  const sumaSevens = financiadoEnCentavos / 100;
+  const saldoEnCentavos = centavosDesdeMillonesimas(saldoEnMillonesimas);
+  const sumaSevens = saldoEnCentavos / 100;
   const sumaBsRegistro = incluidos.reduce((acc, item) => acc + Number(item.monto_bs_registro || 0), 0);
   const sumaBsActual = incluidos.reduce((acc, item) => acc + Number(item.monto_bs_actual || 0), 0);
   const tasaActual = Number(pendientes?.tasa_actual) || null;
 
   const reporteNum = Number(financiadoReporte) || 0;
-  const diferenciaEnCentavos = Math.round(reporteNum * 100) - financiadoEnCentavos;
+  const diferenciaEnCentavos = Math.round(reporteNum * 100) - saldoEnCentavos;
   const diferencia = diferenciaEnCentavos / 100;
-  const cuadra = reporteNum > 0 && Math.abs(diferenciaEnCentavos) <= 1;
+  const cuadra = incluidos.length > 0 && reporteNum > 0 && Math.abs(diferenciaEnCentavos) <= 1;
   const totalNum = Number(totalPagar) || 0;
   const depositoNum = Number(depositoBs) || 0;
   const tasaImplicita = totalNum > 0 && depositoNum > 0 ? depositoNum / totalNum : null;
-  const financiadoNetoEnCentavos = centavosDesdeMillonesimas(
-    financiadoEnMillonesimas - Math.round(Number(ajuste || 0) * 1000000),
-  );
-  const comision = totalNum > 0 ? (financiadoNetoEnCentavos - Math.round(totalNum * 100)) / 100 : null;
+  const netoEnCentavos = centavosDesdeMillonesimas(saldoEnMillonesimas - Math.round(Number(ajuste || 0) * 1000000));
+  const comision = totalNum > 0 ? (netoEnCentavos - Math.round(totalNum * 100)) / 100 : null;
+  const bancosBs = cuentasBs.filter((cuenta) => !cuenta.es_efectivo);
 
   const alternar = (pagoId) => {
-    setExcluidos((actual) => {
+    setSeleccionados((actual) => {
       const copia = new Set(actual);
       if (copia.has(pagoId)) {
         copia.delete(pagoId);
@@ -165,7 +164,7 @@ function CasheaPage({ isMobile, onBack }) {
       return;
     }
     if (incluidos.length === 0) {
-      showError('No hay cobros de Cashea en ese rango para liquidar.');
+      showError('Marca las órdenes que vas a liquidar.');
       return;
     }
     if (!cuentaDestinoId) {
@@ -214,6 +213,7 @@ function CasheaPage({ isMobile, onBack }) {
       setTotalPagar('');
       setAjuste('');
       setReferencia('');
+      setSeleccionados(new Set());
       await cargar();
     } catch (error) {
       setConfirmarRegistro(false);
@@ -223,14 +223,56 @@ function CasheaPage({ isMobile, onBack }) {
     }
   };
 
+  const abrirAbono = (orden) => {
+    setAbono({ orden, fecha: isoLocal(new Date()), cuenta: '', montoUsd: '', montoBs: '', referencia: '' });
+  };
+
+  const cambiarAbono = (campo, valor) => setAbono((actual) => ({ ...actual, [campo]: valor }));
+
+  const abonoValido = Boolean(abono?.cuenta && abono.fecha && abono.referencia.trim()
+    && Number(abono.montoBs) > 0 && Number(abono.montoUsd) > 0
+    && Number(abono.montoUsd) <= Number(abono.orden.monto_usd));
+
+  const registrarAbono = async () => {
+    if (!abonoValido || guardandoAbono) return;
+    setGuardandoAbono(true);
+    try {
+      const json = await pedir('/api/admin/cashea/liquidaciones/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'registrar_abono',
+          pago_id: abono.orden.pago_id,
+          cuenta_destino_id: Number(abono.cuenta),
+          fecha_abono: abono.fecha,
+          monto_usd: abono.montoUsd,
+          monto_bs: abono.montoBs,
+          referencia: abono.referencia.trim(),
+        }),
+      });
+      showSuccess(json.message);
+      setAbono(null);
+      setSeleccionados((actual) => new Set([...actual].filter((id) => id !== abono.orden.pago_id)));
+      await cargar();
+    } catch (error) {
+      showError(error.message);
+    } finally {
+      setGuardandoAbono(false);
+    }
+  };
+
   const anular = async () => {
-    const { liquidacion, motivo } = anulando;
+    const { liquidacion, abonoDirecto, motivo } = anulando;
     setAnulandoBusy(true);
     try {
       const json = await pedir('/api/admin/cashea/liquidaciones/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'anular', id: liquidacion.id, motivo: motivo.trim() }),
+        body: JSON.stringify({
+          action: abonoDirecto ? 'anular_abono' : 'anular',
+          id: (abonoDirecto || liquidacion).id,
+          motivo: motivo.trim(),
+        }),
       });
       showSuccess(json.message);
       setAnulando(null);
@@ -252,9 +294,8 @@ function CasheaPage({ isMobile, onBack }) {
       <div>
         <h2 style={titleStyle(isMobile)}>Cashea</h2>
         <p style={subtitleStyle}>
-          Lo que financia Cashea no es dinero disponible hasta que Cashea paga. Elige el rango de fechas que
-          cubre el reporte, teclea sus totales y la fecha en que depositó: el total de Sevens tiene que
-          coincidir con el del reporte. El banco sube por lo depositado y la comisión queda como gasto aparte.
+          Marca las órdenes que recibieron un pago. Registra cada depósito del cliente con «Abonar».
+          Para los depósitos de Cashea, selecciona las órdenes que cubre la liquidación.
         </p>
       </div>
 
@@ -304,7 +345,7 @@ function CasheaPage({ isMobile, onBack }) {
                 <input
                   type="date"
                   value={rango.desde}
-                  onChange={(event) => { setRango((actual) => ({ ...actual, desde: event.target.value })); setExcluidos(new Set()); }}
+                  onChange={(event) => { setRango((actual) => ({ ...actual, desde: event.target.value })); setSeleccionados(new Set()); }}
                   style={inputStyle}
                 />
               </label>
@@ -313,7 +354,7 @@ function CasheaPage({ isMobile, onBack }) {
                 <input
                   type="date"
                   value={rango.hasta}
-                  onChange={(event) => { setRango((actual) => ({ ...actual, hasta: event.target.value })); setExcluidos(new Set()); }}
+                  onChange={(event) => { setRango((actual) => ({ ...actual, hasta: event.target.value })); setSeleccionados(new Set()); }}
                   style={inputStyle}
                 />
               </label>
@@ -339,11 +380,12 @@ function CasheaPage({ isMobile, onBack }) {
                 <div style={pendientesTableStyle}>
                   <div style={headStyle}>Incluir</div>
                   <div style={headStyle}>Orden Cashea</div>
+                  <div style={headStyle}>Abono directo</div>
                   <div style={headStyle}>Fecha</div>
                   <div style={headStyle}>Nota</div>
                   <div style={headStyle}>Cliente</div>
                   <div style={headStyle}>Cédula</div>
-                  <div style={{ ...headStyle, textAlign: 'right' }}>Monto $</div>
+                  <div style={{ ...headStyle, textAlign: 'right' }}>Saldo $</div>
                   <div style={{ ...headStyle, textAlign: 'right' }}>Tasa de registro</div>
                   <div style={{ ...headStyle, textAlign: 'right' }}>Bs a esa tasa</div>
                   <div style={{ ...headStyle, textAlign: 'right' }}>Tasa actual</div>
@@ -351,9 +393,17 @@ function CasheaPage({ isMobile, onBack }) {
                   {deLaSemana.map((item) => (
                     <div key={item.pago_id} style={{ display: 'contents' }}>
                       <div style={cellStyle}>
-                        <input type="checkbox" checked={!excluidos.has(item.pago_id)} onChange={() => alternar(item.pago_id)} />
+                        <input type="checkbox" aria-label={`Seleccionar orden ${item.orden_cashea}`} checked={seleccionados.has(item.pago_id)} onChange={() => alternar(item.pago_id)} />
                       </div>
                       <div style={{ ...cellStyle, fontWeight: 700 }}>{item.orden_cashea}</div>
+                      <div style={cellStyle}>
+                        <button
+                          type="button"
+                          style={{ ...secondaryButtonStyle, opacity: seleccionados.has(item.pago_id) ? 1 : 0.5 }}
+                          disabled={!seleccionados.has(item.pago_id)}
+                          onClick={() => abrirAbono(item)}
+                        >Abonar</button>
+                      </div>
                       <div style={cellStyle}>{formatFecha(item.fecha)}</div>
                       <div style={cellStyle}>
                         {item.nota_codigo}
@@ -361,7 +411,10 @@ function CasheaPage({ isMobile, onBack }) {
                       </div>
                       <div style={cellStyle}>{item.cliente || '—'}</div>
                       <div style={cellStyle}>{item.cliente_cedula || '—'}</div>
-                      <div style={{ ...cellStyle, textAlign: 'right', fontWeight: 700 }}>${formatMonto(item.monto_usd)}</div>
+                      <div style={{ ...cellStyle, textAlign: 'right', fontWeight: 700 }}>
+                        ${formatMonto(item.monto_usd)}
+                        {Number(item.abonado_usd) > 0 ? <span style={mutedStyle}>Abonado ${formatMonto(item.abonado_usd)} de ${formatMonto(item.financiado_usd)}</span> : null}
+                      </div>
                       <div style={{ ...cellStyle, textAlign: 'right' }}>{item.tasa_registro ? formatMonto(item.tasa_registro) : '—'}</div>
                       <div style={{ ...cellStyle, textAlign: 'right' }}>{item.monto_bs_registro ? `Bs ${formatMonto(item.monto_bs_registro)}` : '—'}</div>
                       <div style={{ ...cellStyle, textAlign: 'right' }}>{item.tasa_actual ? formatMonto(item.tasa_actual) : '—'}</div>
@@ -394,7 +447,7 @@ function CasheaPage({ isMobile, onBack }) {
                     ? `Hay ${fueraDeLaSemana} cobro(s) de Cashea sin liquidar en otras fechas, fuera de este rango.`
                     : `Hay ${fueraDeLaSemana} cobro(s) más sin liquidar fuera de este rango; no entran en este pago.`}
                 </span>
-                <button type="button" style={avisoFueraBotonStyle} onClick={() => { setRango(rangoQueCubreTodo(todos)); setExcluidos(new Set()); }}>
+                <button type="button" style={avisoFueraBotonStyle} onClick={() => { setRango(rangoQueCubreTodo(todos)); setSeleccionados(new Set()); }}>
                   Ver todos los cobros sin liquidar
                 </button>
               </div>
@@ -429,7 +482,7 @@ function CasheaPage({ isMobile, onBack }) {
                   <MoneyInput value={depositoBs} onChange={setDepositoBs} placeholder="Bs depositados" style={inputStyle} />
                 </label>
                 <label style={fieldStyle}>
-                  <span>«Monto financiado» del reporte ($)</span>
+                  <span>Saldo financiado que cubre el reporte ($)</span>
                   <MoneyInput value={financiadoReporte} onChange={setFinanciadoReporte} placeholder="0,00" style={inputStyle} />
                 </label>
                 <label style={fieldStyle}>
@@ -464,7 +517,7 @@ function CasheaPage({ isMobile, onBack }) {
                   <span>Estado</span>
                   <strong>
                     {reporteNum <= 0
-                      ? 'Falta el monto financiado del reporte'
+                      ? 'Falta el saldo financiado del reporte'
                       : (cuadra ? 'Coincide con el reporte ✓' : `No cuadra: diferencia $${formatMonto(diferencia)}`)}
                   </strong>
                 </div>
@@ -486,6 +539,36 @@ function CasheaPage({ isMobile, onBack }) {
               </button>
             </form>
           ) : null}
+
+          <section style={panelStyle}>
+            <div style={sectionTitleStyle}>Abonos directos registrados</div>
+            {!liquidaciones.abonos_directos?.length ? <div style={emptyStyle}>Aún no hay abonos directos.</div> : (
+              <div style={tableWrapStyle}>
+                <div style={historialTableStyle}>
+                  {['Orden Cashea', 'Depósito', 'Cuenta', 'Abonado $', 'Recibido Bs', 'Estado'].map((titulo) => (
+                    <div key={titulo} style={headStyle}>{titulo}</div>
+                  ))}
+                  {liquidaciones.abonos_directos.map((item) => (
+                    <div key={item.id} style={{ display: 'contents' }}>
+                      <div style={{ ...cellStyle, fontWeight: 700 }}>{item.orden_cashea}</div>
+                      <div style={cellStyle}>{formatFecha(item.fecha_abono)}<span style={mutedStyle}>{item.referencia}</span></div>
+                      <div style={cellStyle}>{item.cuenta_destino}</div>
+                      <div style={cellStyle}>${formatMonto(item.monto_usd)}</div>
+                      <div style={cellStyle}>Bs {formatMonto(item.monto_bs)}</div>
+                      <div style={cellStyle}>
+                        {item.anulado ? <><span>Anulado</span><span style={mutedStyle}>{item.motivo_anulacion}</span></> : (
+                          <>
+                            <span>Registrado</span>
+                            <MenuAcciones items={[{ label: 'Anular abono', onClick: () => setAnulando({ abonoDirecto: item, motivo: '' }), danger: true }]} />
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </section>
 
           <section style={panelStyle}>
             <div style={sectionTitleStyle}>Liquidaciones registradas</div>
@@ -544,10 +627,7 @@ function CasheaPage({ isMobile, onBack }) {
         title="¿Registrar el pago de Cashea?"
         message={(
           <div style={{ display: 'grid', gap: 6 }}>
-            <span>
-              Revisa que todo coincida con el reporte de Cashea. Esto abona el depósito en la cuenta seleccionada
-              {comision > 0 ? ' y registra la comisión como gasto.' : '.'}
-            </span>
+            <span>Revisa que todo coincida con el reporte de Cashea. Esto sube el banco y registra la comisión como gasto.</span>
             <div style={resumenModalStyle}>
               <span>Del {etiquetaRango}: <strong>{incluidos.length} cobro(s)</strong></span>
               <span>Financiado: <strong>${formatMonto(sumaSevens)}</strong> (el reporte dice ${formatMonto(reporteNum)})</span>
@@ -566,9 +646,51 @@ function CasheaPage({ isMobile, onBack }) {
       />
 
       <ConfirmModal
+        open={Boolean(abono)}
+        title={`Abonar a la orden ${abono?.orden.orden_cashea || ''}`}
+        message={abono ? `${abono.orden.cliente || 'Cliente'} · Saldo $${formatMonto(abono.orden.monto_usd)}` : ''}
+        confirmLabel="Registrar abono"
+        busy={guardandoAbono}
+        confirmDisabled={!abonoValido}
+        onConfirm={registrarAbono}
+        onCancel={() => setAbono(null)}
+      >
+        {abono ? (
+          <div style={abonoFormStyle}>
+            <label style={fieldStyle}>
+              <span>Cuenta bancaria</span>
+              <select value={abono.cuenta} onChange={(event) => cambiarAbono('cuenta', event.target.value)} style={inputStyle} className="admin-dark-select" disabled={guardandoAbono}>
+                <option value="">Selecciona la cuenta en Bs</option>
+                {bancosBs.map((cuenta) => <option key={cuenta.id} value={cuenta.id}>{cuenta.nombre}</option>)}
+              </select>
+            </label>
+            <label style={fieldStyle}>
+              <span>Fecha del depósito</span>
+              <input type="date" max={isoLocal(new Date())} value={abono.fecha} onChange={(event) => cambiarAbono('fecha', event.target.value)} style={inputStyle} disabled={guardandoAbono} />
+            </label>
+            <label style={fieldStyle}>
+              <span>Bolívares recibidos</span>
+              <MoneyInput value={abono.montoBs} onChange={(valor) => cambiarAbono('montoBs', valor)} style={inputStyle} disabled={guardandoAbono} />
+            </label>
+            <label style={fieldStyle}>
+              <span>Monto aplicado a la orden ($)</span>
+              <MoneyInput value={abono.montoUsd} onChange={(valor) => cambiarAbono('montoUsd', valor)} style={inputStyle} disabled={guardandoAbono} />
+              {Number(abono.montoUsd) > Number(abono.orden.monto_usd) ? <span style={mutedStyle}>El abono supera el saldo de la orden.</span> : null}
+            </label>
+            <label style={fieldStyle}>
+              <span>Referencia bancaria</span>
+              <input type="text" maxLength={100} value={abono.referencia} onChange={(event) => cambiarAbono('referencia', event.target.value)} style={inputStyle} disabled={guardandoAbono} />
+            </label>
+          </div>
+        ) : null}
+      </ConfirmModal>
+
+      <ConfirmModal
         open={Boolean(anulando)}
-        title={`¿Anular la liquidación ${anulando?.liquidacion?.codigo || ''}?`}
-        message="Sus cobros vuelven a estar por cobrar a Cashea, se revierte el depósito en el banco y se anula la comisión. Indica el motivo."
+        title={anulando?.abonoDirecto ? `¿Anular el abono de la orden ${anulando.abonoDirecto.orden_cashea}?` : `¿Anular la liquidación ${anulando?.liquidacion?.codigo || ''}?`}
+        message={anulando?.abonoDirecto
+          ? 'El abono volverá al saldo pendiente de la orden y se revertirá su ingreso en el banco.'
+          : 'El saldo liquidado vuelve a estar por cobrar, se revierte el depósito en el banco y se anula la comisión.'}
         confirmLabel="Sí, anular"
         busy={anulandoBusy}
         confirmDisabled={(anulando?.motivo || '').trim().length < 3}
@@ -607,17 +729,19 @@ const resumenGridStyle = (isMobile) => ({ display: 'grid', gridTemplateColumns: 
 const resumenCardStyle = { display: 'grid', gap: 6, padding: 16, borderRadius: 16, border: '1px solid rgba(var(--vg-ink), 0.1)', background: 'rgba(var(--vg-ink), 0.03)' };
 const resumenValorStyle = { color: 'var(--vg-text-strong)', fontSize: 26, fontWeight: 800 };
 const tableWrapStyle = { overflowX: 'auto' };
-const pendientesTableStyle = { display: 'grid', gridTemplateColumns: '64px minmax(120px,1fr) minmax(95px,0.7fr) minmax(100px,0.7fr) minmax(140px,1.1fr) minmax(110px,0.8fr) minmax(90px,0.6fr) minmax(100px,0.7fr) minmax(130px,0.9fr) minmax(100px,0.7fr) minmax(150px,1fr)', minWidth: 1290, border: '1px solid rgba(var(--vg-ink), 0.08)', borderRadius: 14, overflow: 'hidden' };
+const pendientesTableStyle = { display: 'grid', gridTemplateColumns: '72px minmax(120px,1fr) minmax(100px,0.7fr) minmax(95px,0.7fr) minmax(100px,0.7fr) minmax(140px,1.1fr) minmax(110px,0.8fr) minmax(115px,0.7fr) minmax(100px,0.7fr) minmax(130px,0.9fr) minmax(100px,0.7fr) minmax(150px,1fr)', minWidth: 1425, border: '1px solid rgba(var(--vg-ink), 0.08)', borderRadius: 14, overflow: 'hidden' };
 const historialTableStyle = { display: 'grid', gridTemplateColumns: 'minmax(130px,1fr) minmax(220px,1.4fr) minmax(130px,1fr) minmax(110px,0.8fr) minmax(110px,0.8fr) minmax(150px,1fr)', minWidth: 880, border: '1px solid rgba(var(--vg-ink), 0.08)', borderRadius: 14, overflow: 'hidden' };
 const headStyle = { padding: '12px 14px', background: 'rgba(var(--vg-ink), 0.06)', color: 'var(--vg-f-ffb0b0)', fontSize: 12, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 800 };
 const cellStyle = { padding: '12px 14px', borderTop: '1px solid rgba(var(--vg-ink), 0.08)', color: 'var(--vg-f-f2e6e6)', display: 'grid', alignContent: 'center', gap: 2 };
 const formGridStyle = (isMobile) => ({ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(3, minmax(0, 1fr))', gap: 12 });
+const abonoFormStyle = { display: 'grid', gap: 10, marginTop: 12, maxHeight: '50vh', overflowY: 'auto', padding: 2 };
 const fieldStyle = { display: 'grid', gap: 6, color: 'var(--vg-f-f2e6e6)', fontSize: 13, fontWeight: 700 };
 const inputStyle = { borderRadius: 12, border: '1px solid rgba(var(--vg-ink), 0.14)', background: 'var(--vg-s-161010)', padding: '10px 12px', color: 'var(--vg-text-strong)', width: '100%', boxSizing: 'border-box' };
 const calculoBoxStyle = { display: 'grid', gap: 8, padding: 14, borderRadius: 14, border: '1px solid var(--vg-f-ffcf85-a350)', background: 'rgba(255,207,133,0.05)' };
 const calculoFilaStyle = { display: 'flex', justifyContent: 'space-between', gap: 12, color: 'var(--vg-f-f2e6e6)' };
 const badgeStyle = { fontSize: 11, fontWeight: 800, padding: '3px 10px', borderRadius: 999, textTransform: 'uppercase', letterSpacing: '0.04em', width: 'fit-content' };
 const primaryButtonStyle = { border: 'none', borderRadius: 999, padding: '12px 18px', background: 'linear-gradient(90deg, #bf1f1f 0%, var(--vg-accent-primary) 100%)', color: '#fff', fontWeight: 700, cursor: 'pointer', width: 'fit-content' };
+const secondaryButtonStyle = { borderRadius: 999, border: '1px solid var(--vg-f-ff9191-a350)', padding: '6px 10px', color: 'inherit', background: 'rgba(var(--vg-ink), 0.04)', fontWeight: 700, width: 'fit-content' };
 const backButtonStyle = { display: 'inline-flex', alignItems: 'center', gap: 6, width: 'fit-content', border: 'none', borderRadius: 999, padding: '11px 18px', background: 'linear-gradient(90deg, #1d4ed8 0%, #3b82f6 100%)', color: '#fff', fontWeight: 700, cursor: 'pointer', boxShadow: '0 8px 20px rgba(37, 99, 235, 0.35)' };
 
 export default CasheaPage;

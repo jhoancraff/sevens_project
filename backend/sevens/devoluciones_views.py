@@ -37,6 +37,7 @@ from .auth_helpers import _auth_response, _is_admin_user, _is_cajera_user, _is_g
 from .facturacion_views import _tasa_conversion_vigente, anular_pago_nota, pagos_vigentes_nota_bloqueados
 from .lotes_pos import pago_anulado
 from .models import (
+    VGAbonoCashea,
     VGCorrelativoFiscal,
     VGCreditoCliente,
     VGDetallePedido,
@@ -380,6 +381,8 @@ def revertir_y_reabrir_pedido(documento_tipo, documento_id, usuario, motivo, mot
     pagos_nota = pagos_vigentes_nota_bloqueados(documento) if documento_tipo == 'nota_entrega' else []
     if tipo_resolucion != 'reembolso' and any(pago.metodo_pago.es_cashea for pago in pagos_nota):
         raise ValueError('Para anular una nota con Cashea, selecciona Reembolso para anular el financiamiento y la inicial.')
+    if pagos_nota and VGAbonoCashea.objects.filter(pago__in=pagos_nota, transferencia__isnull=False).exists():
+        raise ValueError('Primero anula los abonos directos en Cashea.')
 
     cliente_credito = None
     if tipo_resolucion == 'credito_futuro':

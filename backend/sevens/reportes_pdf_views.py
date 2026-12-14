@@ -32,6 +32,7 @@ from .models import (
     VGMetodoPago, VGMovimientoActivo, VGMovimientoBancario, VGNotaEntrega, VGPago,
 )
 from .cashea_views import _cuenta_cashea, _serialize_pendiente
+from .cashea_saldos import pagos_pendientes_cashea
 from .pdf_reportes import (
     generar_pdf_conciliacion_bancaria, generar_pdf_cashea_por_cobrar, generar_pdf_comprobante_entrega, generar_pdf_cuentas_por_cobrar,
     generar_pdf_inventario_general, generar_pdf_inventario_movimientos, generar_pdf_cuentas_por_pagar, generar_pdf_facturado, generar_pdf_gastos,
@@ -468,7 +469,7 @@ def reporte_cashea_por_cobrar_pdf_view(request):
     pagos = VGPago.objects.none()
     if cuenta is not None:
         pagos = (
-            VGPago.objects.filter(metodo_pago=cuenta, estado='completado', liquidacion_cashea__isnull=True)
+            pagos_pendientes_cashea().filter(metodo_pago=cuenta)
             .select_related('nota_entrega__cliente', 'creado_por')
             .order_by('fecha_pago', 'id')
         )

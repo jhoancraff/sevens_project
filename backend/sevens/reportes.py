@@ -8,8 +8,10 @@ from datetime import date, time, timedelta
 from decimal import Decimal
 
 from django.db.models import F, OuterRef, Q, Subquery, Sum
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 
+from .cashea_saldos import pagos_pendientes_cashea
 from .lotes_pos import monto_bs_pago
 from .models import (
     VGLotePOS,
@@ -452,10 +454,8 @@ def cashea_por_cobrar_total():
     fecha. No es dinero disponible; los reportes de «por cobrar» lo muestran aparte de
     las deudas de los clientes para que no parezca que no se debe nada.
     """
-    pendientes = VGPago.objects.filter(
-        metodo_pago__es_cashea=True, estado='completado', liquidacion_cashea__isnull=True,
-    )
-    total = pendientes.aggregate(total=Sum('monto')).get('total') or Decimal('0')
+    pendientes = pagos_pendientes_cashea()
+    total = pendientes.aggregate(total=Sum(F('monto') - F('cashea_abonado_usd')))['total'] or Decimal('0')
     return {'total_usd': total.quantize(Decimal('0.01')), 'cantidad': pendientes.count()}
 
 
@@ -1013,7 +1013,10 @@ def disponibilidad_por_cuenta(fecha):
         )
         for fila in (
             VGTransferenciaCuenta.objects.filter(fecha__lte=fecha)
-            .values('cuenta_origen_id').annotate(total=Sum('monto_usd'), ajuste=Sum(Subquery(redondeo_cashea)))
+            .values('cuenta_origen_id').annotate(
+                total=Sum(Coalesce('abono_cashea__monto_usd', 'monto_usd')),
+                ajuste=Sum(Subquery(redondeo_cashea)),
+            )
         )
     }
 

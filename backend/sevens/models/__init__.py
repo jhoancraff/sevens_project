@@ -11,6 +11,7 @@ exactamente igual que cuando todo vivia en un solo models.py.
 """
 from .base import VGAuditoria
 from .contabilidad import (
+    VGAbonoCashea,
     VGAbonoGasto,
     VGCategoriaGasto,
     VGCierreCaja,
@@ -99,6 +100,7 @@ from .restaurant import (
 )
 
 __all__ = [
+    "VGAbonoCashea",
     "VGAbonoCompra",
     "VGAdelantoCompra",
     "VGReintegroAdelantoCompra",

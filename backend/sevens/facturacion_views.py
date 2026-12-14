@@ -30,6 +30,7 @@ from .api_views import (
     _texto_merma,
 )
 from .auth_helpers import _auth_response, _is_admin_user, _is_cajera_user, _is_gerente_user, _is_owner_or_contador_user
+from .cashea_saldos import con_abonos_cashea
 from .delivery import texto_cargo
 from .impresion_lpd import (
     codigo_cobro,
@@ -39,6 +40,7 @@ from .impresion_lpd import (
     imprimir_prefactura_caja,
 )
 from .models import (
+    VGAbonoCashea,
     VGCliente,
     VGCorrelativoFiscal,
     VGDatosFiscalesEmisor,
@@ -1181,7 +1183,7 @@ def _serialize_nota_entrega(nota, incluir_detalle=True, tasa_pago_actual=None):
         )
     if incluir_detalle:
         pagos_completados = list(
-            nota.pagos.filter(estado='completado')
+            con_abonos_cashea(nota.pagos.filter(estado='completado'))
             .select_related('metodo_pago', 'creado_por', 'liquidacion_cashea')
             .order_by('fecha_pago')
         )
@@ -1193,7 +1195,7 @@ def _serialize_nota_entrega(nota, incluir_detalle=True, tasa_pago_actual=None):
         # Lo que Cashea aún nos debe de esta nota: la nota ya está pagada por el
         # cliente, pero ese dinero no llega a banco hasta la liquidación semanal.
         data['cashea_pendiente_usd'] = str(sum(
-            (pago.monto for pago in pagos_completados
+            (pago.monto - pago.cashea_abonado_usd for pago in pagos_completados
              if pago.metodo_pago.es_cashea and pago.liquidacion_cashea_id is None),
             Decimal('0'),
         ).quantize(Decimal('0.01')))
@@ -1333,6 +1335,8 @@ def nota_entrega_abono_anular_view(request, nota_id, pago_id):
             ids_anulados.add(seleccionado.inicial_cashea_id)
         ids_anulados.update(pago.pk for pago in vigentes.values() if pago.inicial_cashea_id == pago_id)
         pagos_anulados = [vigentes.pop(pk) for pk in ids_anulados]
+        if VGAbonoCashea.objects.filter(pago_id__in=ids_anulados, transferencia__isnull=False).exists():
+            return _auth_response({'ok': False, 'message': 'Primero anula los abonos directos en Cashea.'}, status=409)
         for pago in sorted(pagos_anulados, key=lambda item: (item.lote_pos_id or 0, item.pk)):
             anular_pago_nota(pago, request.user, autorizador)
 
@@ -1698,6 +1702,8 @@ def nota_entrega_cashea_corregir_view(request, nota_id):
                     'Para corregirlo, primero anula esa liquidación.'
                 ),
             }, status=409)
+        if pago_cashea.abonos_cashea.filter(transferencia__isnull=False).exists():
+            return _auth_response({'ok': False, 'message': 'Primero anula los abonos directos en Cashea.'}, status=409)
 
         inicial = _pago_inicial_de_cashea(pagos, pago_cashea)
         hay_inicial_nueva = monto_nuevo > 0

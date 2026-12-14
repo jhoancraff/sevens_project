@@ -778,7 +778,8 @@ class VGLiquidacionCashea(VGAuditoria):
     una cuenta registrada en el sistema.
 
     Cada cobro con un metodo es_cashea (VGPago, referencia = numero de orden de
-    Cashea) queda "por cobrar" hasta que se incluye en una liquidacion. Al
+    Cashea) queda por cobrar mientras tenga saldo. La liquidación cubre lo que
+    queda después de descontar sus depósitos directos. Al
     registrarla (ver cashea_views.liquidaciones_cashea_view) se crean, en una
     sola transaccion:
       - una VGTransferenciaCuenta desde la cuenta Cashea (USD) hacia la cuenta
@@ -789,7 +790,7 @@ class VGLiquidacionCashea(VGAuditoria):
     Asi la cuenta Cashea queda en cero para lo liquidado y la comision aparece
     como gasto aparte, nunca como una venta menor.
 
-    monto_financiado_usd es la suma de los cobros incluidos; ajuste_cancelaciones_usd
+    monto_financiado_usd es el saldo de los cobros incluidos; ajuste_cancelaciones_usd
     es lo financiado de ordenes de semanas anteriores que se cancelaron (el
     reporte de Cashea lo descuenta de este pago). neto_usd = deposito_bs / tasa.
     """
@@ -831,6 +832,31 @@ class VGLiquidacionCashea(VGAuditoria):
 
     def __str__(self):
         return f"Liquidación Cashea {self.codigo}"
+
+
+class VGAbonoCashea(VGAuditoria):
+    """Depósito de un cliente aplicado al financiamiento de una orden Cashea."""
+    pago = models.ForeignKey('sevens.VGPago', on_delete=models.PROTECT, related_name='abonos_cashea')
+    cuenta_destino = models.ForeignKey(VGMetodoPago, on_delete=models.PROTECT, related_name='abonos_cashea')
+    transferencia = models.OneToOneField(
+        VGTransferenciaCuenta, on_delete=models.PROTECT, null=True, blank=True, related_name='abono_cashea',
+    )
+    fecha_abono = models.DateField()
+    referencia = models.CharField(max_length=100)
+    monto_bs = models.DecimalField(max_digits=14, decimal_places=2)
+    monto_usd = models.DecimalField(max_digits=14, decimal_places=6)
+    motivo_anulacion = models.TextField(blank=True)
+
+    class Meta:
+        db_table = 'vg_abonos_cashea'
+        ordering = ['-fecha_abono', '-id']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['cuenta_destino', 'fecha_abono', 'referencia'],
+                condition=models.Q(transferencia__isnull=False),
+                name='uniq_abono_cashea_deposito_vigente',
+            ),
+        ]
 
 
 # ---------------------------------------------------------------------------

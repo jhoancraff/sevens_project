@@ -33,7 +33,7 @@ COLUMNAS = [
     Columna('Nota', 0.065, 'centro'),
     Columna('Cliente', 0.14),
     Columna('Cédula', 0.105),
-    Columna('Monto ($)', 0.085, 'derecha'),
+    Columna('Saldo ($)', 0.085, 'derecha'),
     Columna('Tasa de registro', 0.085, 'derecha'),
     Columna('Bs a esa tasa', 0.11, 'derecha'),
     Columna('Tasa actual', 0.075, 'derecha'),
