@@ -39,9 +39,10 @@ async function abrir({ cambios = {}, admin = true, post = vi.fn() } = {}) {
   render(<LotesPOSPage isMobile={false} onBack={vi.fn()} />);
   fireEvent.click(await screen.findByText('Ver'));
   await screen.findByText(/Historial de traslados/);
+  return item;
 }
 
-const elegir = (valor) => fireEvent.change(screen.getByLabelText('Lote de destino'), { target: { value: valor } });
+const elegir = (valor) => fireEvent.change(screen.getByLabelText('Elegir un lote cerrado'), { target: { value: valor } });
 const escribir = (valor) => fireEvent.change(screen.getByLabelText('Motivo obligatorio'), { target: { value: valor } });
 
 it('exige una vista vigente y motivo, invalida la firma rechazada y confirma una sola vez', async () => {
@@ -84,12 +85,15 @@ it('ignora respuestas tardías al elegir un nuevo lote para una propina', async 
     .mockResolvedValueOnce(respuesta({ previa }))
     .mockResolvedValueOnce(respuesta({ message: 'Listo' }));
   await abrir({ post, cambios: {
-    estado: 'cerrado', destinos: [destino, { ...destino, id: 'nuevo', codigo: 'Crear nuevo lote' }],
+    estado: 'cerrado', destinos: [destino, { ...destino, id: 'nuevo', codigo: 'Nuevo lote', estado_label: 'Abierto', monto_bs: '0.00' }],
     pagos: [{ ...pago, tipo_registro: 'ingreso_extra', tipo_label: 'Propina', origen: 'Propina' }],
   } });
   fireEvent.click(screen.getByText('Mover'));
   elegir('2');
-  elegir('nuevo');
+  expect(screen.getByText('Usar lote abierto').closest('button')).toBeDisabled();
+  fireEvent.click(screen.getByText('Abrir lote nuevo'));
+  expect(screen.getByText('Se abrirá al confirmar el traslado.')).toBeVisible();
+  expect(screen.getByLabelText('Elegir un lote cerrado')).toHaveValue('');
   await screen.findByText('Antes');
   await act(async () => resolver(respuesta({ previa: { ...previa, firma: 'vieja', avisos: ['No mostrar'] } })));
   expect(screen.queryByText('No mostrar')).not.toBeInTheDocument();
@@ -99,6 +103,55 @@ it('ignora respuestas tardías al elegir un nuevo lote para una propina', async 
     destino_id: 'nuevo', tipo_registro: 'ingreso_extra', firma: 'firmada',
   })));
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+});
+
+it('permite usar el lote abierto compatible sin crear otro y conserva los destinos cerrados', async () => {
+  const abierto = { ...destino, id: 8, codigo: 'LOTE-000008', estado: 'abierto', estado_label: 'Abierto' };
+  const post = vi.fn().mockResolvedValueOnce(respuesta({ previa })).mockResolvedValueOnce(respuesta({ message: 'Listo' }));
+  await abrir({ post, cambios: { estado: 'cerrado', destinos: [destino, abierto] } });
+  fireEvent.click(screen.getByText('Mover'));
+  const usar = screen.getByRole('button', { name: /Usar lote abierto/ });
+  expect(usar).toHaveTextContent('LOTE-000008');
+  expect(screen.getByRole('button', { name: /Abrir lote nuevo/ })).toBeDisabled();
+  expect(screen.getByLabelText('Elegir un lote cerrado').options).toHaveLength(2);
+  fireEvent.click(usar);
+  await screen.findByText('Antes');
+  fireEvent.click(usar);
+  expect(usar).toHaveAttribute('aria-pressed', 'true');
+  expect(post).toHaveBeenCalledTimes(1);
+  expect(post).toHaveBeenCalledWith(expect.objectContaining({ action: 'previsualizar_traslado', destino_id: 8 }));
+  escribir('Cierre corregido');
+  fireEvent.click(screen.getByText('Confirmar traslado'));
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  expect(post).toHaveBeenLastCalledWith(expect.objectContaining({ action: 'confirmar_traslado', destino_id: 8, firma: 'firmada' }));
+});
+
+it('actualiza los destinos cuando otro usuario abre un lote y descarta la vista anterior', async () => {
+  const post = vi.fn().mockResolvedValue(respuesta({ previa }));
+  const item = await abrir({ post, cambios: {
+    estado: 'cerrado', destinos: [{ ...destino, id: 'nuevo', codigo: 'Nuevo lote', estado: 'abierto', monto_bs: '0.00' }],
+  } });
+  fireEvent.click(screen.getByText('Mover'));
+  fireEvent.click(screen.getByText('Abrir lote nuevo'));
+  await screen.findByText('Antes');
+  escribir('Corrección');
+  expect(screen.getByText('Confirmar traslado')).toBeEnabled();
+  item.destinos = [{ ...destino, id: 8, codigo: 'LOTE-000008', estado: 'abierto', estado_label: 'Abierto' }];
+  fireEvent.click(screen.getByText('Actualizar lotes'));
+  await screen.findByText(/LOTE-000008/);
+  expect(screen.getByText('Confirmar traslado')).toBeDisabled();
+  expect(screen.getByText('Abrir lote nuevo').closest('button')).toBeDisabled();
+  expect(screen.getByText('Usar lote abierto').closest('button')).toBeEnabled();
+  expect(post).toHaveBeenCalledTimes(1);
+});
+
+it('si el origen está abierto explica por qué no puede haber un segundo lote abierto', async () => {
+  await abrir();
+  fireEvent.click(screen.getByText('Mover'));
+  expect(screen.getByRole('button', { name: /Usar lote abierto/ })).toBeDisabled();
+  expect(screen.getByText('El lote abierto es el de origen.')).toBeVisible();
+  expect(screen.getByRole('button', { name: /Abrir lote nuevo/ })).toBeDisabled();
+  expect(screen.getByLabelText('Elegir un lote cerrado')).toBeEnabled();
 });
 
 it('informa si no hay destinos y separa el cambio de cuenta', async () => {

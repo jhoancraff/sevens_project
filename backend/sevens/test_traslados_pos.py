@@ -125,7 +125,8 @@ class TrasladoPOSTests(LotesPOSBase):
     def test_solo_lectura_y_nuevo_lote_una_vez(self):
         pago = self.pago()
         origen = self.cerrar(pago.lote_pos)
-        self.assertEqual([o['id'] for o in self.detalle(origen)['destinos']], ['nuevo'])
+        opciones = self.detalle(origen)['destinos']
+        self.assertEqual([(o['id'], o['estado']) for o in opciones], [('nuevo', 'abierto')])
         datos = self.datos(pago, 'nuevo')
         with CaptureQueriesContext(connection) as consultas:
             previa = self.previa(datos)
@@ -191,6 +192,8 @@ class TrasladoPOSTests(LotesPOSBase):
         origen = self.cerrar(pago.lote_pos)
         otro = self.pago(metodo=self.otro_pos).lote_pos
         destino = self.pago().lote_pos
+        opciones = self.detalle(origen)['destinos']
+        self.assertEqual([(o['id'], o['estado']) for o in opciones], [(destino.pk, 'abierto')])
         datos = self.datos(pago, destino)
         for invalido in [origen.pk, otro.pk, 'nuevo', None]:
             self.assertEqual(self.post('previsualizar_traslado', datos, destino_id=invalido).status_code, 400)

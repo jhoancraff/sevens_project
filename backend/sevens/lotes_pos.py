@@ -414,12 +414,13 @@ def destinos_traslado(origen):
         moneda=origen.moneda,
     ).exclude(pk=origen.pk).order_by('-numero')
     opciones = [{
-        'id': lote.pk, 'codigo': f'LOTE-{lote.numero:06d}', 'estado_label': lote.get_estado_display(),
+        'id': lote.pk, 'codigo': f'LOTE-{lote.numero:06d}',
+        'estado': lote.estado, 'estado_label': lote.get_estado_display(),
         'fecha_operacion': lote.fecha_operacion, 'monto_bs': lote.monto_bruto_sistema_bs,
     } for lote in lotes]
     if _puede_abrir_destino(origen, metodo):
         opciones.append({
-            'id': 'nuevo', 'codigo': 'Crear nuevo lote', 'estado_label': 'Abierto',
+            'id': 'nuevo', 'codigo': 'Nuevo lote', 'estado': 'abierto', 'estado_label': 'Abierto',
             'fecha_operacion': timezone.localdate(), 'monto_bs': '0.00',
         })
     return opciones

@@ -445,6 +445,62 @@ function HistorialTraslados({ historial = [] }) {
   );
 }
 
+function DestinosTraslado({ lote, destinos, seleccionado, elegir, bloqueado, actualizar }) {
+  const nuevo = destinos.find((d) => d.id === 'nuevo');
+  const existentes = destinos.filter((d) => d.id !== 'nuevo');
+  const abierto = existentes.find((d) => d.estado === 'abierto' || d.estado_label === 'Abierto');
+  const cerrados = existentes.filter((d) => d !== abierto);
+  const origenAbierto = lote.estado === 'abierto';
+  const cerradoElegido = cerrados.includes(seleccionado);
+
+  return (
+    <div style={{ display: 'grid', gap: 10, minWidth: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+        <span style={sectionLabelStyle}>Lote de destino</span>
+        <button type="button" onClick={actualizar} disabled={bloqueado} style={miniButtonStyle}>Actualizar lotes</button>
+      </div>
+      <div className="pos-opciones-lote">
+        <button type="button" disabled={bloqueado || !abierto} aria-pressed={Boolean(abierto && seleccionado === abierto)}
+          onClick={() => elegir(String(abierto.id))}>
+          <strong>Usar lote abierto</strong>
+          {abierto ? (
+            <>
+              <span>{abierto.codigo} · {formatFecha(abierto.fecha_operacion)}</span>
+              <span>Bs {formatMonto(abierto.monto_bs)}</span>
+            </>
+          ) : <span>{origenAbierto ? 'El lote abierto es el de origen.' : 'No hay un lote abierto compatible.'}</span>}
+        </button>
+        <button type="button" disabled={bloqueado || !nuevo} aria-pressed={Boolean(nuevo && seleccionado === nuevo)}
+          onClick={() => elegir('nuevo')}>
+          <strong>Abrir lote nuevo</strong>
+          {nuevo ? (
+            <>
+              <span>{formatFecha(nuevo.fecha_operacion)} · Bs {formatMonto(nuevo.monto_bs)}</span>
+              <span>Se abrirá al confirmar el traslado.</span>
+            </>
+          ) : (
+            <span>{abierto || origenAbierto
+              ? 'Primero cierra el lote abierto de este punto.'
+              : 'No se puede abrir un lote compatible para este punto.'}</span>
+          )}
+        </button>
+      </div>
+      {cerrados.length > 0 ? (
+        <label style={fieldStyle}>Elegir un lote cerrado
+          <select value={cerradoElegido ? seleccionado.id : ''} onChange={(e) => elegir(e.target.value)}
+            disabled={bloqueado} style={inputStyle} className="admin-dark-select">
+            <option value="">Selecciona un lote cerrado</option>
+            {cerrados.map((d) => (
+              <option key={d.id} value={d.id}>{d.codigo} · {d.estado_label} · {formatFecha(d.fecha_operacion)} · Bs {formatMonto(d.monto_bs)}</option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+      {!destinos.length ? <div style={noticeStyle}>No hay destinos compatibles para este punto, cuenta y moneda.</div> : null}
+    </div>
+  );
+}
+
 function MovimientoModal({ lote, pago, onRefresh, onCancel, onDone }) {
   const [cuenta, setCuenta] = useState(false);
   const [metodos, setMetodos] = useState(null);
@@ -485,12 +541,14 @@ function MovimientoModal({ lote, pago, onRefresh, onCancel, onDone }) {
   }, [cuenta, seleccionado, movimiento, revision]);
 
   const elegir = (valor) => {
+    if (valor === destino) return;
     setDestino(valor);
     setPrevia(null);
     setError('');
   };
   const actualizar = async () => {
     setActualizando(true);
+    setPrevia(null);
     setError('');
     try {
       await onRefresh();
@@ -501,7 +559,7 @@ function MovimientoModal({ lote, pago, onRefresh, onCancel, onDone }) {
       setActualizando(false);
     }
   };
-  const valido = cuenta ? Boolean(destino) : Boolean(seleccionado && previa?.firma);
+  const valido = !actualizando && (cuenta ? Boolean(destino) : Boolean(seleccionado && previa?.firma));
   const confirmar = async (event) => {
     event.preventDefault();
     if (enviando.current || !valido || !motivo.trim()) return;
@@ -537,7 +595,7 @@ function MovimientoModal({ lote, pago, onRefresh, onCancel, onDone }) {
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           {['Mover a otro lote', 'Cambiar cuenta'].map((texto, i) => (
-            <button type="button" key={texto} aria-pressed={cuenta === Boolean(i)} disabled={saving}
+            <button type="button" key={texto} aria-pressed={cuenta === Boolean(i)} disabled={saving || actualizando}
               style={cuenta === Boolean(i) ? primaryButtonStyle : secondaryButtonStyle}
               onClick={() => { if (cuenta !== Boolean(i)) { setCuenta(Boolean(i)); elegir(''); setMotivo(''); } }}>
               {texto}
@@ -556,16 +614,8 @@ function MovimientoModal({ lote, pago, onRefresh, onCancel, onDone }) {
           </>
         ) : (
           <>
-            <label style={fieldStyle}>Lote de destino
-              <select value={seleccionado ? destino : ''} onChange={(e) => elegir(e.target.value)} disabled={saving || actualizando || !destinos.length}
-                style={inputStyle} className="admin-dark-select" autoFocus>
-                <option value="">Selecciona un lote</option>
-                {destinos.map((d) => (
-                  <option key={d.id} value={d.id}>{d.codigo} · {d.estado_label} · {formatFecha(d.fecha_operacion)} · Bs {formatMonto(d.monto_bs)}</option>
-                ))}
-              </select>
-            </label>
-            {!destinos.length ? <div style={noticeStyle}>No hay destinos compatibles para este punto, cuenta y moneda.</div> : null}
+            <DestinosTraslado lote={lote} destinos={destinos} seleccionado={seleccionado} elegir={elegir}
+              bloqueado={saving || actualizando} actualizar={() => { elegir(''); actualizar(); }} />
             {(actualizando || (seleccionado && !previa && !error)) ? <div role="status">Calculando saldos…</div> : null}
             {previa && seleccionado ? (
               <div style={moverFormStyle}>

@@ -3,6 +3,41 @@
   cursor: not-allowed !important;
 }
 
+.pos-opciones-lote {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 8px;
+}
+
+.pos-opciones-lote button {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(var(--vg-ink), 0.18);
+  background: rgba(var(--vg-ink), 0.05);
+  color: var(--vg-text-strong);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pos-opciones-lote button span {
+  color: var(--vg-f-c8bbbb);
+  font-size: 12px;
+}
+
+.pos-opciones-lote button[aria-pressed="true"] {
+  border-color: var(--vg-accent-primary);
+  background: rgba(var(--vg-accent-rgb), 0.14);
+  box-shadow: inset 0 0 0 1px var(--vg-accent-primary);
+}
+
+.pos-opciones-lote button[aria-pressed="true"] strong::before {
+  content: "✓ ";
+}
+
 .pos-saldos {
   width: 100%;
   font-size: 13px;
