@@ -88,6 +88,7 @@ def _serialize_pendiente(pago, hoy, tasa_actual=None):
         'nota_codigo': nota.codigo if nota is not None else '',
         'nota_estado': nota.estado if nota is not None else '',
         'cliente': cliente.nombre_completo if cliente is not None else '',
+        'cliente_cedula': cliente.numero_documento if cliente is not None else '',
         'cobrado_por': _nombre_persona(pago.creado_por),
     }
 

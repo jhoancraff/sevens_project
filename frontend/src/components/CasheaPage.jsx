@@ -342,6 +342,7 @@ function CasheaPage({ isMobile, onBack }) {
                   <div style={headStyle}>Fecha</div>
                   <div style={headStyle}>Nota</div>
                   <div style={headStyle}>Cliente</div>
+                  <div style={headStyle}>Cédula</div>
                   <div style={{ ...headStyle, textAlign: 'right' }}>Monto $</div>
                   <div style={{ ...headStyle, textAlign: 'right' }}>Tasa de registro</div>
                   <div style={{ ...headStyle, textAlign: 'right' }}>Bs a esa tasa</div>
@@ -359,6 +360,7 @@ function CasheaPage({ isMobile, onBack }) {
                         {item.nota_estado === 'anulada' ? <span style={{ ...mutedStyle, color: 'var(--vg-f-ffb0b0)' }}>Nota anulada</span> : null}
                       </div>
                       <div style={cellStyle}>{item.cliente || '—'}</div>
+                      <div style={cellStyle}>{item.cliente_cedula || '—'}</div>
                       <div style={{ ...cellStyle, textAlign: 'right', fontWeight: 700 }}>${formatMonto(item.monto_usd)}</div>
                       <div style={{ ...cellStyle, textAlign: 'right' }}>{item.tasa_registro ? formatMonto(item.tasa_registro) : '—'}</div>
                       <div style={{ ...cellStyle, textAlign: 'right' }}>{item.monto_bs_registro ? `Bs ${formatMonto(item.monto_bs_registro)}` : '—'}</div>
@@ -605,7 +607,7 @@ const resumenGridStyle = (isMobile) => ({ display: 'grid', gridTemplateColumns: 
 const resumenCardStyle = { display: 'grid', gap: 6, padding: 16, borderRadius: 16, border: '1px solid rgba(var(--vg-ink), 0.1)', background: 'rgba(var(--vg-ink), 0.03)' };
 const resumenValorStyle = { color: 'var(--vg-text-strong)', fontSize: 26, fontWeight: 800 };
 const tableWrapStyle = { overflowX: 'auto' };
-const pendientesTableStyle = { display: 'grid', gridTemplateColumns: '64px minmax(120px,1fr) minmax(95px,0.7fr) minmax(100px,0.7fr) minmax(140px,1.1fr) minmax(90px,0.6fr) minmax(100px,0.7fr) minmax(130px,0.9fr) minmax(100px,0.7fr) minmax(150px,1fr)', minWidth: 1180, border: '1px solid rgba(var(--vg-ink), 0.08)', borderRadius: 14, overflow: 'hidden' };
+const pendientesTableStyle = { display: 'grid', gridTemplateColumns: '64px minmax(120px,1fr) minmax(95px,0.7fr) minmax(100px,0.7fr) minmax(140px,1.1fr) minmax(110px,0.8fr) minmax(90px,0.6fr) minmax(100px,0.7fr) minmax(130px,0.9fr) minmax(100px,0.7fr) minmax(150px,1fr)', minWidth: 1290, border: '1px solid rgba(var(--vg-ink), 0.08)', borderRadius: 14, overflow: 'hidden' };
 const historialTableStyle = { display: 'grid', gridTemplateColumns: 'minmax(130px,1fr) minmax(220px,1.4fr) minmax(130px,1fr) minmax(110px,0.8fr) minmax(110px,0.8fr) minmax(150px,1fr)', minWidth: 880, border: '1px solid rgba(var(--vg-ink), 0.08)', borderRadius: 14, overflow: 'hidden' };
 const headStyle = { padding: '12px 14px', background: 'rgba(var(--vg-ink), 0.06)', color: 'var(--vg-f-ffb0b0)', fontSize: 12, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 800 };
 const cellStyle = { padding: '12px 14px', borderTop: '1px solid rgba(var(--vg-ink), 0.08)', color: 'var(--vg-f-f2e6e6)', display: 'grid', alignContent: 'center', gap: 2 };

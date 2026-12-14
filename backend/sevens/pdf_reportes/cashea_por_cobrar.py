@@ -19,6 +19,7 @@ FILA_EJEMPLO = {
     'fecha': '2026-10-12',      # ISO del dia del cobro
     'nota_codigo': '00000012',
     'cliente': 'Nombre del cliente o vacio',
+    'cliente_cedula': '12345678',
     'monto_usd': '12.00',
     'tasa_registro': '876.7976',     # None si no hubo tasa
     'monto_bs_registro': '10521.57',  # None si no hubo tasa
@@ -27,15 +28,16 @@ FILA_EJEMPLO = {
 }
 
 COLUMNAS = [
-    Columna('Orden Cashea', 0.115),
-    Columna('Fecha', 0.08, 'centro'),
-    Columna('Nota', 0.08, 'centro'),
-    Columna('Cliente', 0.17),
+    Columna('Orden Cashea', 0.10),
+    Columna('Fecha', 0.075, 'centro'),
+    Columna('Nota', 0.065, 'centro'),
+    Columna('Cliente', 0.14),
+    Columna('Cédula', 0.105),
     Columna('Monto ($)', 0.085, 'derecha'),
     Columna('Tasa de registro', 0.085, 'derecha'),
-    Columna('Bs a esa tasa', 0.13, 'derecha'),
+    Columna('Bs a esa tasa', 0.11, 'derecha'),
     Columna('Tasa actual', 0.075, 'derecha'),
-    Columna('Debería pagar en Bs (tasa actual)', 0.18, 'derecha'),
+    Columna('Debería pagar en Bs (tasa actual)', 0.16, 'derecha'),
 ]
 
 
@@ -60,7 +62,7 @@ def _dos_decimales(valor):
     return valor.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP) if valor is not None else None
 
 
-def armar_filas_cashea(filas):
+def armar_filas_cashea(filas, *, incluir_cedula=False):
     """
     Ordena por fecha y numero de orden y suma las columnas de dinero (con cada monto ya
     redondeado a 2 decimales, para que lo impreso cuadre). Devuelve (filas_texto, totales).
@@ -80,22 +82,27 @@ def armar_filas_cashea(filas):
             totales['bs_actual'] += bs_actual
         if bs_registro is None or bs_actual is None:
             totales['sin_tasa'] += 1
-        textos.append([
+        fila_texto = [
             str(fila['orden_cashea']),
             _dia(fila['fecha']),
             str(fila.get('nota_codigo') or '—'),
             str(fila.get('cliente') or '—'),
+        ]
+        if incluir_cedula:
+            fila_texto.append(str(fila.get('cliente_cedula') or '—'))
+        fila_texto.extend([
             _numero(usd),
             _numero(tasa_registro, 4),
             _numero(bs_registro),
             _numero(tasa_actual, 4),
             _numero(bs_actual),
         ])
+        textos.append(fila_texto)
     return textos, totales
 
 
 def generar_pdf_cashea_por_cobrar(filas, desde=None, hasta=None, tasa_actual=None, generado_en=None):
-    textos, totales = armar_filas_cashea(filas)
+    textos, totales = armar_filas_cashea(filas, incluir_cedula=True)
     if desde and hasta:
         subtitulo = f'Cobros del {desde:%d/%m/%Y} al {hasta:%d/%m/%Y}'
     elif desde:
@@ -125,7 +132,7 @@ def generar_pdf_cashea_por_cobrar(filas, desde=None, hasta=None, tasa_actual=Non
         filas=textos,
         resumen=(izquierda, derecha),
         fila_total=[
-            'Total', '', '', '',
+            'Total', '', '', '', '',
             f'$ {formatear_numero(totales["usd"])}',
             '',
             f'Bs {formatear_numero(totales["bs_registro"])}',
