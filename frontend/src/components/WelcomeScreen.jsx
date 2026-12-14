@@ -238,7 +238,11 @@ function WelcomeScreen({ name, role, isAdmin, isOwner, onBack }) {
   // como drawer superpuesto (móvil/táctil) — en modo escritorio siempre está
   // visible y no debe interceptar el Atrás.
   useMobileBackHandler(isSidebarOpen && isSidebarOverlayMode, () => setIsSidebarOpen(false));
-  useMobileBackHandler(isUserMenuOpen, () => setIsUserMenuOpen(false));
+  useMobileBackHandler(isSidebarOpen && isUserMenuOpen, () => setIsUserMenuOpen(false));
+
+  useEffect(() => {
+    if (!isSidebarOpen) setIsUserMenuOpen(false);
+  }, [isSidebarOpen]);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia('(max-width: 768px)');
@@ -490,6 +494,126 @@ function WelcomeScreen({ name, role, isAdmin, isOwner, onBack }) {
     year: 'numeric',
   }).format(new Date());
 
+  const logoutButton = (
+    <button
+      type="button"
+      onClick={onBack}
+      style={isSidebarOverlayMode ? {
+        ...userActionButtonStyle,
+        padding: '6px 12px',
+        minHeight: 46,
+        borderRadius: 12,
+        background: 'rgba(var(--vg-accent-rgb), 0.12)',
+        borderColor: 'var(--vg-f-ff6666-a200)',
+        textAlign: 'left',
+      } : userActionButtonStyle}
+    >
+      <span aria-hidden="true" style={userActionIconStyle}>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+          <path d="m16 17 5-5-5-5" />
+          <path d="M21 12H9" />
+        </svg>
+      </span>
+      <span style={{ flex: 1 }}>Cerrar sesión</span>
+    </button>
+  );
+
+  const sidebarAccount = (
+    <div style={{
+      flexShrink: 0,
+      maxHeight: 'max(128px, calc(100% - 150px))',
+      overflowY: 'auto',
+      overscrollBehavior: 'contain',
+      margin: isSidebarOverlayMode ? '10px 12px 0' : '0 12px 16px',
+      borderRadius: isSidebarOverlayMode ? 16 : 22,
+      padding: isSidebarOverlayMode ? 12 : 16,
+      background: 'linear-gradient(180deg, rgba(191, 31, 31, 0.18) 0%, rgba(var(--vg-ink), 0.03) 100%)',
+      border: '1px solid var(--vg-f-ff6666-a200)',
+      boxShadow: '0 -8px 20px rgba(0, 0, 0, calc(0.25 * var(--vg-shadow-k)))',
+    }}>
+      <button
+        type="button"
+        aria-expanded={isUserMenuOpen}
+        onClick={() => setIsUserMenuOpen((current) => !current)}
+        style={{
+          width: '100%',
+          display: 'flex',
+          alignItems: 'center',
+          gap: 12,
+          marginBottom: isSidebarOverlayMode ? 10 : isUserMenuOpen ? 14 : 0,
+          background: 'transparent',
+          border: 'none',
+          padding: 0,
+          color: 'inherit',
+          cursor: 'pointer',
+          textAlign: 'left',
+        }}
+      >
+        <div style={{
+          width: 44,
+          height: 44,
+          borderRadius: 14,
+          background: 'linear-gradient(135deg, #ff5a5a 0%, #7f1414 100%)',
+          display: 'grid',
+          placeItems: 'center',
+          color: '#fff',
+          fontWeight: 700,
+          fontSize: 16,
+          flexShrink: 0,
+        }} aria-hidden="true">
+          {displayName.slice(0, 1).toUpperCase()}
+        </div>
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.12em', color: 'var(--vg-f-ffaaaa)', marginBottom: 4 }}>
+            Usuario activo
+          </div>
+          <div style={{ fontSize: 17, fontWeight: 700, color: 'var(--vg-text-strong)', overflowWrap: 'anywhere' }}>
+            {displayName}
+          </div>
+          {!isSidebarOverlayMode && (
+            <div style={{ fontSize: 12, color: 'var(--vg-f-e6bbbb)', marginTop: 3 }}>
+              {todayLabel}
+            </div>
+          )}
+        </div>
+        <span aria-hidden="true" style={{ marginLeft: 'auto', opacity: 0.72, transform: isUserMenuOpen ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 180ms ease' }}>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </span>
+      </button>
+
+      {isSidebarOverlayMode && logoutButton}
+      {isUserMenuOpen && (
+        <div style={{
+          display: 'grid',
+          gap: 10,
+          marginTop: isSidebarOverlayMode ? 10 : 0,
+          paddingTop: 12,
+          borderTop: '1px solid rgba(var(--vg-ink), 0.08)',
+        }}>
+          <button
+            type="button"
+            style={userActionButtonStyle}
+          >
+            <span aria-hidden="true" style={userActionIconStyle}>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09A1.65 1.65 0 0 0 10 3.09V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+              </svg>
+            </span>
+            <span style={{ flex: 1 }}>Configuración</span>
+          </button>
+
+          <ThemeToggle variant="menu" buttonStyle={userActionButtonStyle} iconStyle={userActionIconStyle} />
+
+          {!isSidebarOverlayMode && logoutButton}
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <div style={{
       minHeight: '100vh',
@@ -593,12 +717,17 @@ function WelcomeScreen({ name, role, isAdmin, isOwner, onBack }) {
 
       <aside
         aria-label="Barra lateral"
+        aria-hidden={!isSidebarOpen}
+        inert={isSidebarOpen ? undefined : ''}
         className="no-print"
         style={{
           position: 'fixed',
           top: 0,
           left: 0,
-          height: '100vh',
+          bottom: 0,
+          maxHeight: '100dvh',
+          paddingTop: 'env(safe-area-inset-top, 0px)',
+          paddingBottom: 'env(safe-area-inset-bottom, 0px)',
           width: sidebarWidth,
           transform: isSidebarOpen ? 'translateX(0)' : 'translateX(-100%)',
           transition: 'transform 260ms ease',
@@ -635,28 +764,9 @@ function WelcomeScreen({ name, role, isAdmin, isOwner, onBack }) {
           <span style={{ fontSize: 20, lineHeight: 1 }}>×</span>
         </button>
 
-        {/* Solo esta parte hace scroll (el resto del menu de accesos) — la
-            tarjeta de usuario/cerrar sesion queda fija abajo (ver footer mas
-            abajo), para no tener que bajar buscándola en una tablet donde el
-            menu completo no entra de una vez en la pantalla. */}
-        <div style={{
-          flex: 1,
-          minHeight: 0,
-          overflowY: 'auto',
-          overflowX: 'hidden',
-          WebkitOverflowScrolling: 'touch',
-          padding: 'calc(72px + env(safe-area-inset-top, 0px)) 12px 12px',
-          boxSizing: 'border-box',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 12,
-        }}>
         {/* ── Logo en sidebar ── */}
         <div style={{
-          position: 'absolute',
-          top: 'env(safe-area-inset-top, 0px)',
-          left: 0,
-          right: 0,
+          flexShrink: 0,
           height: 64,
           display: 'flex',
           alignItems: 'center',
@@ -690,6 +800,22 @@ function WelcomeScreen({ name, role, isAdmin, isOwner, onBack }) {
           </div>
         </div>
 
+        {/* En pantallas táctiles la sesión queda al alcance aunque se oculte el borde inferior. */}
+        {isSidebarOverlayMode && sidebarAccount}
+
+        <nav aria-label="Navegación principal" style={{
+          flex: 1,
+          minHeight: 0,
+          overflowY: 'auto',
+          overflowX: 'hidden',
+          WebkitOverflowScrolling: 'touch',
+          padding: '10px 12px 12px',
+          overscrollBehavior: 'contain',
+          boxSizing: 'border-box',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 12,
+        }}>
         {!isCajera ? (
           <button
             type="button"
@@ -874,105 +1000,9 @@ function WelcomeScreen({ name, role, isAdmin, isOwner, onBack }) {
           </button>
         ) : null}
 
-        </div>
+        </nav>
 
-        <div style={{
-          flexShrink: 0,
-          margin: '0 12px 16px',
-          borderRadius: 22,
-          padding: 16,
-          background: 'linear-gradient(180deg, rgba(191, 31, 31, 0.18) 0%, rgba(var(--vg-ink), 0.03) 100%)',
-          border: '1px solid var(--vg-f-ff6666-a200)',
-          boxShadow: '0 -8px 20px rgba(0, 0, 0, calc(0.25 * var(--vg-shadow-k)))',
-        }}>
-          <button
-            type="button"
-            onClick={() => setIsUserMenuOpen((current) => !current)}
-            style={{
-              width: '100%',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 12,
-              marginBottom: isUserMenuOpen ? 14 : 0,
-              background: 'transparent',
-              border: 'none',
-              padding: 0,
-              color: 'inherit',
-              cursor: 'pointer',
-              textAlign: 'left',
-            }}
-          >
-            <div style={{
-              width: 44,
-              height: 44,
-              borderRadius: 14,
-              background: 'linear-gradient(135deg, #ff5a5a 0%, #7f1414 100%)',
-              display: 'grid',
-              placeItems: 'center',
-              color: '#fff',
-              fontWeight: 700,
-              fontSize: 16,
-              flexShrink: 0,
-            }}>
-              {displayName.slice(0, 1).toUpperCase()}
-            </div>
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.12em', color: 'var(--vg-f-ffaaaa)', marginBottom: 4 }}>
-                Usuario activo
-              </div>
-              <div style={{ fontSize: 17, fontWeight: 700, color: 'var(--vg-text-strong)', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {displayName}
-              </div>
-              <div style={{ fontSize: 12, color: 'var(--vg-f-e6bbbb)', marginTop: 3 }}>
-                {todayLabel}
-              </div>
-            </div>
-            <span aria-hidden="true" style={{ marginLeft: 'auto', opacity: 0.72, transform: isUserMenuOpen ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 180ms ease' }}>
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="m6 9 6 6 6-6" />
-              </svg>
-            </span>
-          </button>
-
-          {isUserMenuOpen && (
-            <div style={{
-              display: 'grid',
-              gap: 10,
-              paddingTop: 12,
-              borderTop: '1px solid rgba(var(--vg-ink), 0.08)',
-            }}>
-              <button
-                type="button"
-                style={userActionButtonStyle}
-              >
-                <span aria-hidden="true" style={userActionIconStyle}>
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <circle cx="12" cy="12" r="3" />
-                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09A1.65 1.65 0 0 0 10 3.09V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
-                  </svg>
-                </span>
-                <span style={{ flex: 1 }}>Configuración</span>
-              </button>
-
-              <ThemeToggle variant="menu" buttonStyle={userActionButtonStyle} iconStyle={userActionIconStyle} />
-
-              <button
-                type="button"
-                onClick={onBack}
-                style={userActionButtonStyle}
-              >
-                <span aria-hidden="true" style={userActionIconStyle}>
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                    <path d="m16 17 5-5-5-5" />
-                    <path d="M21 12H9" />
-                  </svg>
-                </span>
-                <span style={{ flex: 1 }}>Cerrar sesión</span>
-              </button>
-            </div>
-          )}
-        </div>
+        {!isSidebarOverlayMode && sidebarAccount}
       </aside>
 
       <div style={{
@@ -1709,6 +1739,7 @@ function WelcomeScreen({ name, role, isAdmin, isOwner, onBack }) {
 }
 
 const sidebarButtonStyle = (isPrimary) => ({
+  flexShrink: 0,
   width: '100%',
   border: 'none',
   borderRadius: 14,
