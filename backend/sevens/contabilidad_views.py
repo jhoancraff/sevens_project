@@ -34,6 +34,9 @@ from .lotes_pos import (
     autoclausurar_lotes_abiertos,
     backfill_historico_metodo,
     cerrar_lote,
+    confirmar_traslado,
+    destinos_traslado,
+    previsualizar_traslado,
     mover_pago_de_lote,
     monto_bs_ingreso_extra,
     monto_bs_pago,
@@ -57,6 +60,7 @@ from .models import (
     VGIngrediente,
     VGIngresoExtra,
     VGLotePOS,
+    VGTrasladoLotePOS,
     VGMetodoPago,
     VGNotaEntrega,
     VGPago,
@@ -2242,7 +2246,23 @@ def _str_o_none(valor):
     return str(valor) if valor is not None else None
 
 
-def _serialize_lote(lote, incluir_pagos=False):
+def _historial_traslados(lote):
+    traslados = VGTrasladoLotePOS.objects.filter(
+        Q(origen=lote) | Q(destino=lote)
+    ).select_related('origen', 'destino')
+    return [{
+        'id': t.pk, 'fecha': t.fecha, 'usuario_id': t.usuario_id, 'nombre_usuario': t.nombre_usuario,
+        'tipo': t.tipo, 'tipo_label': t.get_tipo_display(), 'registro_id': t.registro_id,
+        'origen': f'LOTE-{t.origen.numero:06d}', 'destino': f'LOTE-{t.destino.numero:06d}',
+        'monto_bs': t.monto_bs, 'monto_usd': t.monto_usd, 'motivo': t.motivo,
+        'origen_antes_bs': t.origen_antes_bs, 'origen_antes_usd': t.origen_antes_usd,
+        'origen_despues_bs': t.origen_despues_bs, 'origen_despues_usd': t.origen_despues_usd,
+        'destino_antes_bs': t.destino_antes_bs, 'destino_antes_usd': t.destino_antes_usd,
+        'destino_despues_bs': t.destino_despues_bs, 'destino_despues_usd': t.destino_despues_usd,
+    } for t in traslados]
+
+
+def _serialize_lote(lote, incluir_pagos=False, es_admin=False):
     data = {
         'id': lote.id,
         'numero': lote.numero,
@@ -2264,12 +2284,16 @@ def _serialize_lote(lote, incluir_pagos=False):
         'monto_bs': str(lote.monto_bruto_sistema_bs),
     }
     if incluir_pagos:
+        data['historial_traslados'] = _historial_traslados(lote)
+        if es_admin:
+            data['destinos'] = destinos_traslado(lote)
         pagos = []
         for pago in lote.pagos.select_related('nota_entrega__cliente', 'factura').order_by('fecha_pago'):
             monto_bs = monto_bs_pago(pago)
             pagos.append({
                 'id': pago.id,
-                'tipo_registro': 'pago',
+                'tipo_registro': 'pago', 'tipo_label': 'Cobro',
+                'numero_cobro': f'COB-{pago.numero_cobro:06d}' if pago.numero_cobro else None,
                 'monto_usd': str(pago.monto),
                 'monto_bs': str(monto_bs) if monto_bs is not None else None,
                 'cliente': (
@@ -2278,7 +2302,7 @@ def _serialize_lote(lote, incluir_pagos=False):
                 ),
                 'origen': (
                     f'Nota {pago.nota_entrega.codigo}' if pago.nota_entrega_id
-                    else (f'Factura #{pago.factura_id}' if pago.factura_id else f'Pedido #{pago.pedido_id}')
+                    else (f'Factura #{pago.factura.numero_factura}' if pago.factura_id else f'Pedido #{pago.pedido_id}')
                 ),
                 'referencia': pago.referencia,
                 'fecha_pago': pago.fecha_pago.isoformat(),
@@ -2287,7 +2311,7 @@ def _serialize_lote(lote, incluir_pagos=False):
         for ingreso in lote.ingresos_extra.all():
             monto_bs = monto_bs_ingreso_extra(ingreso)
             pagos.append({
-                'id': ingreso.id, 'tipo_registro': 'ingreso_extra',
+                'id': ingreso.id, 'tipo_registro': 'ingreso_extra', 'tipo_label': ingreso.get_tipo_display(),
                 'monto_usd': str(ingreso.monto),
                 'monto_bs': str(monto_bs) if monto_bs is not None else None,
                 'cliente': '', 'origen': ingreso.get_tipo_display(), 'referencia': ingreso.descripcion,
@@ -2383,7 +2407,8 @@ def admin_lotes_pos_view(request):
     los lotes abiertos o cerrados sin acreditar, sin importar la fecha, porque son
     los que requieren accion. Con `lote_id` devuelve el detalle con sus cobros.
     POST (patron `action`): cerrar_lote y acreditar_lote (cajera/admin);
-    reabrir_lote, anular_lote y revertir_acreditacion (admin/contador).
+    reabrir_lote, anular_lote, revertir_acreditacion, mover_pago (cambio de cuenta),
+    previsualizar_traslado y confirmar_traslado (admin/contador).
     """
     if request.method not in ['GET', 'POST']:
         return _auth_response({'ok': False, 'message': 'Metodo no permitido.'}, status=405)
@@ -2402,7 +2427,7 @@ def admin_lotes_pos_view(request):
                 lote = base.get(pk=int(lote_id))
             except (TypeError, ValueError, VGLotePOS.DoesNotExist):
                 return _auth_response({'ok': False, 'message': 'El lote no existe.'}, status=404)
-            return _auth_response({'ok': True, 'lote': _serialize_lote(lote, incluir_pagos=True)})
+            return _auth_response({'ok': True, 'lote': _serialize_lote(lote, incluir_pagos=True, es_admin=es_admin)})
 
         hoy = timezone.localdate()
         desde = _parse_fecha_reporte(request.GET.get('desde')) if request.GET.get('desde') else hoy - timedelta(days=30)
@@ -2440,7 +2465,8 @@ def admin_lotes_pos_view(request):
         return _auth_response({'ok': False, 'message': 'Formato JSON invalido.'}, status=400)
 
     action = str(data.get('action', '')).strip().lower()
-    if action not in ('cerrar_lote', 'acreditar_lote', 'imprimir_lote', 'reabrir_lote', 'anular_lote', 'revertir_acreditacion', 'mover_pago'):
+    if action not in ('cerrar_lote', 'acreditar_lote', 'imprimir_lote', 'reabrir_lote', 'anular_lote', 'revertir_acreditacion', 'mover_pago',
+                      'previsualizar_traslado', 'confirmar_traslado'):
         return _auth_response({'ok': False, 'message': 'Accion invalida.'}, status=400)
     if action not in ('cerrar_lote', 'acreditar_lote', 'imprimir_lote') and not es_admin:
         return _auth_response({'ok': False, 'message': 'Solo administrador o contador puede hacer esto.'}, status=401)
@@ -2472,6 +2498,20 @@ def admin_lotes_pos_view(request):
         elif action == 'reabrir_lote':
             lote = reabrir_lote(lote, request.user, data.get('motivo'))
             mensaje = f'Lote #{lote.numero} reabierto.'
+        elif action in ('previsualizar_traslado', 'confirmar_traslado'):
+            destino = data.get('destino_id')
+            try:
+                registro_id = int(str(data.get('pago_id')))
+                destino_id = 'nuevo' if destino == 'nuevo' else int(str(destino))
+            except (TypeError, ValueError):
+                raise LoteError('Selecciona un movimiento y un lote de destino válidos.')
+            args = (request.user, lote.pk, data.get('tipo_registro'), registro_id, destino_id)
+            if action == 'previsualizar_traslado':
+                return _auth_response({'ok': True, 'previa': previsualizar_traslado(*args)})
+            traslado = confirmar_traslado(*args, motivo=data.get('motivo'), firma=data.get('firma'))
+            mensaje = f'Movimiento trasladado a LOTE-{traslado.destino.numero:06d}.'
+            if traslado.origen.estado == 'anulado':
+                mensaje += ' Se anuló el lote de origen al quedar vacío.'
         elif action == 'mover_pago':
             tipo_registro = data.get('tipo_registro', 'pago')
             if tipo_registro not in ('pago', 'ingreso_extra'):
@@ -2487,11 +2527,13 @@ def admin_lotes_pos_view(request):
                     metodo_destino = VGMetodoPago.objects.get(pk=int(data.get('metodo_pago_id')))
                 except (TypeError, ValueError, VGMetodoPago.DoesNotExist):
                     raise LoteError('La cuenta elegida no existe.')
+            if not metodo_destino or metodo_destino.pk == pago.metodo_pago_id:
+                raise LoteError('Para mover al mismo punto, elige un lote y confirma la vista previa.')
             motivo = str(data.get('motivo') or '').strip()
             if not motivo:
                 raise LoteError('El motivo es obligatorio.')
             if tipo_registro == 'ingreso_extra':
-                reubicar_ingreso_extra(pago, request.user, motivo, metodo_destino, lote_cerrado=lote)
+                reubicar_ingreso_extra(pago, request.user, motivo, metodo_destino, lote_origen=lote)
                 lote.refresh_from_db()
             else:
                 lote = mover_pago_de_lote(pago, request.user, motivo, metodo_destino)
@@ -2506,4 +2548,4 @@ def admin_lotes_pos_view(request):
         return _auth_response({'ok': False, 'message': str(error)}, status=400)
 
     lote = VGLotePOS.objects.select_related('metodo_pago', 'cerrado_por', 'acreditado_por').get(pk=lote.pk)
-    return _auth_response({'ok': True, 'message': mensaje, 'impresion': impresion, 'lote': _serialize_lote(lote, incluir_pagos=True)})
+    return _auth_response({'ok': True, 'message': mensaje, 'impresion': impresion, 'lote': _serialize_lote(lote, incluir_pagos=True, es_admin=es_admin)})

@@ -3932,7 +3932,9 @@ class MoverCobroDeLoteCerradoTests(LotesPOSBase):
         with self.assertRaises(lotes_pos.LoteError):
             lotes_pos.reabrir_lote(lote_a, self.admin, 'x')
         # ...pero mover el cobro si.
-        lotes_pos.mover_pago_de_lote(pago, self.admin, 'Se cobro despues del cierre del punto')
+        args = (self.admin, lote_a.id, 'pago', pago.id, lote_b.id)
+        previa = lotes_pos.previsualizar_traslado(*args)
+        lotes_pos.confirmar_traslado(*args, 'Se cobro despues del cierre del punto', previa['firma'])
 
         lote_a.refresh_from_db()
         lote_b.refresh_from_db()
@@ -3964,7 +3966,9 @@ class MoverCobroDeLoteCerradoTests(LotesPOSBase):
     def test_un_lote_que_se_queda_sin_cobros_se_anula(self):
         pago = self.pago('20')
         lote = self.cerrar(pago.lote_pos)
-        lotes_pos.mover_pago_de_lote(pago, self.admin, 'Todo el lote era un error')
+        args = (self.admin, lote.id, 'pago', pago.id, 'nuevo')
+        previa = lotes_pos.previsualizar_traslado(*args)
+        lotes_pos.confirmar_traslado(*args, 'Todo el lote era un error', previa['firma'])
         lote.refresh_from_db()
         self.assertEqual(lote.estado, 'anulado')
         self.assertEqual(VGLotePOS.objects.get(metodo_pago=self.pos, estado='abierto').monto_bruto_usd, Decimal('20.000000'))
@@ -3973,7 +3977,7 @@ class MoverCobroDeLoteCerradoTests(LotesPOSBase):
         lote_a, lote_b, pago = self.escenario()
         with self.assertRaises(lotes_pos.LoteError):
             lotes_pos.mover_pago_de_lote(pago, self.admin, '')
-        # Un cobro de un lote abierto usa "cambiar cuenta" del cuadre, no esta accion.
+        # La acción anterior ya no permite saltarse la firma del traslado.
         abierto = lote_b.pagos.first()
         with self.assertRaises(lotes_pos.LoteError):
             lotes_pos.mover_pago_de_lote(abierto, self.admin, 'x')
@@ -3991,7 +3995,10 @@ class MoverCobroDeLoteCerradoTests(LotesPOSBase):
         self.client.force_login(self.cajera)
         self.assertEqual(post(action='mover_pago', lote_id=lote_a.id, pago_id=pago.id, motivo='x').status_code, 401)
         self.client.force_login(self.admin)
-        r = post(action='mover_pago', lote_id=lote_a.id, pago_id=pago.id, motivo='Fuera del lote cerrado')
+        self.assertEqual(post(action='mover_pago', lote_id=lote_a.id, pago_id=pago.id, motivo='x').status_code, 400)
+        datos = dict(lote_id=lote_a.id, tipo_registro='pago', pago_id=pago.id, destino_id=lote_b.id)
+        previa = post(action='previsualizar_traslado', **datos).json()['previa']
+        r = post(action='confirmar_traslado', **datos, firma=previa['firma'], motivo='Fuera del lote cerrado')
         self.assertEqual(r.status_code, 200, r.content)
         self.assertEqual(r.json()['lote']['monto_usd'], '30.000000')
         # Un cobro que no es de ese lote se rechaza.

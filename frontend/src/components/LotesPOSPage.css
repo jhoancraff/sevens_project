@@ -1,0 +1,57 @@
+.pos-traslado button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed !important;
+}
+
+.pos-saldos {
+  width: 100%;
+  font-size: 13px;
+  text-align: right;
+  border-spacing: 6px 8px;
+}
+
+.pos-destino-movil {
+  display: none;
+}
+
+@media (max-width: 620px) {
+  .pos-destino-movil {
+    display: block;
+    font-size: 13px;
+    color: var(--vg-f-c8bbbb);
+  }
+
+  .pos-saldos, .pos-saldos tbody {
+    display: block;
+  }
+
+  .pos-saldos thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  .pos-saldos tbody tr {
+    display: grid;
+    gap: 4px;
+  }
+
+  .pos-saldos tr + tr {
+    margin-top: 12px;
+  }
+
+  .pos-saldos td {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .pos-saldos td::before {
+    content: attr(data-etiqueta);
+    font-weight: 400;
+    color: var(--vg-f-c8bbbb);
+  }
+}

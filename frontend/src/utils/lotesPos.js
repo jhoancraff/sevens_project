@@ -69,7 +69,7 @@ export function imprimirLoteEnNavegador(lote) {
   const filas = vigentes.map((pago, index) => `
     <tr>
       <td>${index + 1}</td>
-      <td>${escapeHtml(new Date(pago.fecha_pago).toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit' }))}</td>
+      <td>${escapeHtml(formatFechaHora(pago.fecha_pago))}</td>
       <td>${escapeHtml(pago.origen)}</td>
       <td>${escapeHtml(pago.cliente || '')}</td>
       <td>${escapeHtml(pago.referencia && !String(pago.referencia).startsWith('ABONO-') ? pago.referencia : '')}</td>
@@ -95,9 +95,9 @@ export function imprimirLoteEnNavegador(lote) {
       Compara este detalle con el cierre de lote impreso por el punto.
     </div>
     <table>
-      <thead><tr><th>#</th><th>Hora</th><th>Nota de entrega</th><th>Cliente</th><th>Referencia</th><th class="num">Monto Bs</th><th class="num">Monto $</th></tr></thead>
+      <thead><tr><th>#</th><th>Fecha y hora</th><th>Documento o movimiento</th><th>Cliente</th><th>Referencia</th><th class="num">Monto Bs</th><th class="num">Monto $</th></tr></thead>
       <tbody>${filas}</tbody>
-      <tfoot><tr><td colspan="5">Total (${vigentes.length} cobro(s))</td><td class="num">Bs ${escapeHtml(formatMonto(totalBs))}</td><td class="num">$${escapeHtml(formatMonto(totalUsd))}</td></tr></tfoot>
+      <tfoot><tr><td colspan="5">Total (${vigentes.length} movimiento(s))</td><td class="num">Bs ${escapeHtml(formatMonto(totalBs))}</td><td class="num">$${escapeHtml(formatMonto(totalUsd))}</td></tr></tfoot>
     </table>
     <div class="nota">Documento sin efecto fiscal.</div>
     <script>window.onload = function () { window.print(); };<\/script>

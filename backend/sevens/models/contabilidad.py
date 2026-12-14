@@ -768,6 +768,36 @@ class VGLotePOS(VGAuditoria):
         return f"Lote POS #{self.numero} — {self.metodo_pago} ({self.get_estado_display()})"
 
 
+class VGTrasladoLotePOS(models.Model):
+    """Registro permanente del movimiento original y los saldos de ambos lotes."""
+    TIPOS = [('pago', 'Cobro'), ('propina', 'Propina'), ('pago_extra', 'Pago extra')]
+    fecha = models.DateTimeField(auto_now_add=True)
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
+    nombre_usuario = models.CharField(max_length=320)
+    tipo = models.CharField(max_length=16, choices=TIPOS)
+    registro_id = models.PositiveBigIntegerField()
+    origen = models.ForeignKey(VGLotePOS, on_delete=models.PROTECT, related_name='traslados_salientes')
+    destino = models.ForeignKey(VGLotePOS, on_delete=models.PROTECT, related_name='traslados_entrantes')
+    monto_bs = models.DecimalField(max_digits=18, decimal_places=2)
+    monto_usd = models.DecimalField(max_digits=14, decimal_places=6)
+    origen_antes_bs = models.DecimalField(max_digits=18, decimal_places=2)
+    origen_antes_usd = models.DecimalField(max_digits=14, decimal_places=6)
+    origen_despues_bs = models.DecimalField(max_digits=18, decimal_places=2)
+    origen_despues_usd = models.DecimalField(max_digits=14, decimal_places=6)
+    destino_antes_bs = models.DecimalField(max_digits=18, decimal_places=2)
+    destino_antes_usd = models.DecimalField(max_digits=14, decimal_places=6)
+    destino_despues_bs = models.DecimalField(max_digits=18, decimal_places=2)
+    destino_despues_usd = models.DecimalField(max_digits=14, decimal_places=6)
+    motivo = models.TextField()
+
+    class Meta:
+        db_table = 'vg_traslados_lote_pos'
+        ordering = ['-fecha', '-id']
+        constraints = [
+            models.CheckConstraint(condition=~models.Q(origen=models.F('destino')), name='traslado_lotes_distintos'),
+        ]
+
+
 # ---------------------------------------------------------------------------
 # Liquidacion semanal de Cashea
 # ---------------------------------------------------------------------------

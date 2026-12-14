@@ -814,7 +814,10 @@ def _build_cierre_lote_pos_bytes(lote, es_reimpresion=False):
         total_usd += monto_usd
         if monto_bs is not None:
             total_bs += monto_bs
-        hora = timezone.localtime(fecha).strftime('%H:%M')
+        local = timezone.localtime(fecha)
+        if local.date() != lote.fecha_operacion:
+            out += _text(f'  Fecha original: {local:%d/%m/%Y}') + FEED
+        hora = local.strftime('%H:%M')
         monto_txt = f'Bs.{_formatear_bs(monto_bs)}' if monto_bs is not None else f'${monto_usd:.2f}'
         out += _text(_fila_izq_der(f'{hora} {origen}', monto_txt)) + FEED
         if detalle:

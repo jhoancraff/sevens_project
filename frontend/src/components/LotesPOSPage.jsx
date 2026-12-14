@@ -1,5 +1,6 @@
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Toast from './Toast';
+import './LotesPOSPage.css';
 import useToast from '../hooks/useToast';
 import {
   ESTADO_LOTE_ESTILO,
@@ -10,6 +11,13 @@ import {
   postLotePos,
 } from '../utils/lotesPos';
 import { RangoFechas } from './FiltroFechas';
+
+async function obtenerDetalle(id) {
+  const response = await fetch(`/api/admin/lotes-pos/?lote_id=${id}`, { credentials: 'include', cache: 'no-store' });
+  const json = await response.json();
+  if (!response.ok || !json.ok) throw new Error(json.message || 'No se pudo cargar el detalle del lote.');
+  return json.lote;
+}
 
 function todayIso() {
   const now = new Date();
@@ -125,10 +133,7 @@ function LotesPOSPage({ isMobile, onBack }) {
   const imprimirEnPc = async (lote) => {
     setWorking(true);
     try {
-      const response = await fetch(`/api/admin/lotes-pos/?lote_id=${lote.id}`, { credentials: 'include', cache: 'no-store' });
-      const json = await response.json();
-      if (!response.ok || !json.ok) throw new Error(json.message || 'No se pudo cargar el lote.');
-      imprimirLoteEnNavegador(json.lote);
+      imprimirLoteEnNavegador(await obtenerDetalle(lote.id));
     } catch (requestError) {
       showError(requestError.message);
     } finally {
@@ -269,59 +274,14 @@ function LoteModal({ modo, lote: loteInicial, onClose, onDone, onPrintLote, onPr
   const [motivo, setMotivo] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  // Mover un cobro de un lote cerrado (se dieron cuenta de que no va en ese lote).
-  const [moviendo, setMoviendo] = useState(null); // pago elegido
-  const [metodos, setMetodos] = useState([]);
-  const [destinoMetodoId, setDestinoMetodoId] = useState('');
-
-  useEffect(() => {
-    if (modo !== 'detalle' || !esAdmin || loteInicial.estado !== 'cerrado') return undefined;
-    let cancelado = false;
-    fetch('/api/metodos-pago/', { credentials: 'include', cache: 'no-store' })
-      .then((response) => response.json())
-      .then((json) => {
-        if (!cancelado && json.ok) setMetodos(json.metodos_pago || []);
-      })
-      .catch(() => {});
-    return () => {
-      cancelado = true;
-    };
-  }, [modo, esAdmin, loteInicial.estado]);
-
-  const moverCobro = async (event) => {
-    event.preventDefault();
-    setError('');
-    if (!motivo.trim()) {
-      setError('El motivo es obligatorio.');
-      return;
-    }
-    setSaving(true);
-    try {
-      const json = await postLotePos({
-        action: 'mover_pago',
-        lote_id: lote.id,
-        pago_id: moviendo.id,
-        tipo_registro: moviendo.tipo_registro,
-        metodo_pago_id: destinoMetodoId || null,
-        motivo,
-      });
-      onDone(json.message || 'Cobro movido.');
-    } catch (requestError) {
-      setError(requestError.message);
-    } finally {
-      setSaving(false);
-    }
-  };
+  const [moviendo, setMoviendo] = useState(null);
 
   useEffect(() => {
     if (modo !== 'detalle') return undefined;
     let cancelado = false;
-    fetch(`/api/admin/lotes-pos/?lote_id=${loteInicial.id}`, { credentials: 'include', cache: 'no-store' })
-      .then((response) => response.json())
-      .then((json) => {
-        if (!cancelado && json.ok) setLote(json.lote);
-      })
-      .catch(() => {});
+    obtenerDetalle(loteInicial.id)
+      .then((detalle) => { if (!cancelado) setLote(detalle); })
+      .catch((e) => { if (!cancelado) setError(e.message); });
     return () => {
       cancelado = true;
     };
@@ -346,6 +306,21 @@ function LoteModal({ modo, lote: loteInicial, onClose, onDone, onPrintLote, onPr
     }
   };
 
+  if (moviendo) {
+    const actualizar = async () => {
+      const detalle = await obtenerDetalle(lote.id);
+      setLote(detalle);
+      const actual = detalle.pagos.find((p) => p.tipo_registro === moviendo.tipo_registro && p.id === moviendo.id);
+      if (!actual || actual.estado !== 'completado' || !['cerrado', 'abierto'].includes(detalle.estado)) {
+        setMoviendo(null);
+        setError('El movimiento ya no está disponible para traslado.');
+        return;
+      }
+      setMoviendo(actual);
+    };
+    return <MovimientoModal lote={lote} pago={moviendo} onRefresh={actualizar} onCancel={() => setMoviendo(null)} onDone={onDone} />;
+  }
+
   return (
     <div style={backdropStyle} onClick={saving ? undefined : onClose}>
       <div style={modalCardStyle} onClick={(event) => event.stopPropagation()}>
@@ -363,7 +338,9 @@ function LoteModal({ modo, lote: loteInicial, onClose, onDone, onPrintLote, onPr
               {lote.fecha_cierre ? `Cerrado ${formatFechaHora(lote.fecha_cierre)}${lote.cerrado_por ? ` por ${lote.cerrado_por}` : ''}` : 'Abierto'}
               {lote.estado === 'acreditado' ? ` · Acreditado ${formatFechaHora(lote.fecha_acreditacion)}${lote.acreditado_por ? ` por ${lote.acreditado_por}` : ''}` : ''}
             </div>
-            {lote.notas ? <div style={{ color: 'var(--vg-f-d2c3c3)', fontSize: 12.5, whiteSpace: 'pre-wrap' }}>{lote.notas}</div> : null}
+            {lote.notas ? <div style={{ color: 'var(--vg-f-d2c3c3)', fontSize: 12.5, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{lote.notas}</div> : null}
+            {error ? <div style={noticeStyle}>{error}</div> : null}
+            {lote.pagos ? <HistorialTraslados historial={lote.historial_traslados} /> : null}
             {lote.pagos ? (
               <div style={{ display: 'grid', gap: 4 }}>
                 <div style={sectionLabelStyle}>Cobros del lote</div>
@@ -375,16 +352,11 @@ function LoteModal({ modo, lote: loteInicial, onClose, onDone, onPrintLote, onPr
                     <span>{pago.origen} · {formatFechaHora(pago.fecha_pago)}{pago.referencia ? ` · ${pago.referencia}` : ''}</span>
                     <span>
                       {pago.monto_bs ? <strong>{`Bs ${formatMonto(pago.monto_bs)}`}</strong> : null}{pago.monto_bs ? ' · ' : ''}${formatMonto(pago.monto_usd)}
-                      {esAdmin && lote.estado === 'cerrado' && pago.estado !== 'anulado' ? (
+                      {esAdmin && ['abierto', 'cerrado'].includes(lote.estado) && pago.estado === 'completado' ? (
                         <button
                           type="button"
                           style={moverButtonStyle}
-                          onClick={() => {
-                            setMoviendo(pago);
-                            setDestinoMetodoId('');
-                            setMotivo('');
-                            setError('');
-                          }}
+                          onClick={() => setMoviendo(pago)}
                         >
                           Mover
                         </button>
@@ -393,32 +365,6 @@ function LoteModal({ modo, lote: loteInicial, onClose, onDone, onPrintLote, onPr
                   </div>
                 ))}
               </div>
-            ) : null}
-            {moviendo ? (
-              <form onSubmit={moverCobro} style={moverFormStyle}>
-                <div style={{ color: 'var(--vg-text-strong)', fontWeight: 700 }}>
-                  Mover el cobro de {moviendo.origen} (${formatMonto(moviendo.monto_usd)}) fuera de {lote.codigo}
-                </div>
-                <label style={fieldStyle}>¿A dónde va?
-                  <select value={destinoMetodoId} onChange={(event) => setDestinoMetodoId(event.target.value)} style={inputStyle} className="admin-dark-select">
-                    <option value="">Al lote abierto actual de {lote.metodo_pago_nombre} (mismo método)</option>
-                    {metodos.filter((metodo) => metodo.id !== lote.metodo_pago_id).map((metodo) => (
-                      <option key={metodo.id} value={metodo.id}>Cambiar la cuenta a {metodo.nombre}</option>
-                    ))}
-                  </select>
-                </label>
-                <label style={fieldStyle}>Motivo (obligatorio, queda anotado)
-                  <input type="text" value={motivo} onChange={(event) => setMotivo(event.target.value)} style={inputStyle} />
-                </label>
-                <div style={mutedStyle}>
-                  El lote cerrado se recalcula sin este cobro para que vuelva a cuadrar con el cierre del punto. No hace falta reabrirlo.
-                </div>
-                {error ? <div style={noticeStyle}>{error}</div> : null}
-                <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-                  <button type="button" onClick={() => setMoviendo(null)} disabled={saving} style={secondaryButtonStyle}>Cancelar</button>
-                  <button type="submit" disabled={saving} style={primaryButtonStyle}>{saving ? 'Moviendo...' : 'Mover cobro'}</button>
-                </div>
-              </form>
             ) : null}
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, flexWrap: 'wrap' }}>
               {lote.estado !== 'anulado' && lote.num_pagos > 0 ? (
@@ -450,6 +396,210 @@ function LoteModal({ modo, lote: loteInicial, onClose, onDone, onPrintLote, onPr
   );
 }
 
+function importe(bs, usd) {
+  const dolares = Number(usd).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 6 });
+  return `Bs ${formatMonto(bs)} · $${dolares}`;
+}
+
+function SaldosTraslado({ saldos, origen, destino }) {
+  return (
+    <div style={tableWrapStyle}>
+      <table className="pos-saldos">
+        <thead>
+          <tr style={{ color: 'var(--vg-f-c8bbbb)' }}>
+            <th style={{ textAlign: 'left' }}>Lote</th><th>Antes</th><th>Después</th>
+          </tr>
+        </thead>
+        <tbody>
+          {[['origen', origen], ['destino', destino]].map(([clave, codigo]) => (
+            <tr key={clave}>
+              <th scope="row" style={{ textAlign: 'left' }}>{codigo}</th>
+              {['antes', 'despues'].map((paso) => (
+                <td key={paso} data-etiqueta={paso === 'antes' ? 'Antes' : 'Después'} style={{ fontWeight: paso === 'despues' ? 800 : 400 }}>
+                  {importe(saldos[`${clave}_${paso}_bs`], saldos[`${clave}_${paso}_usd`])}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function HistorialTraslados({ historial = [] }) {
+  return (
+    <details style={{ fontSize: 13, color: 'var(--vg-f-f2e6e6)' }}>
+      <summary style={{ cursor: 'pointer', fontWeight: 700 }}>Historial de traslados ({historial.length})</summary>
+      {!historial.length ? <p>Este lote todavía no tiene traslados.</p> : null}
+      {historial.map((t) => (
+        <article key={t.id} style={{ ...moverFormStyle, marginTop: 10 }}>
+          <strong>#{t.id} · {t.origen} → {t.destino}</strong>
+          <div>{formatFechaHora(t.fecha)} · {t.nombre_usuario}</div>
+          <div>{t.tipo_label} #{t.registro_id} · {importe(t.monto_bs, t.monto_usd)}</div>
+          <div style={{ overflowWrap: 'anywhere' }}>Motivo del traslado — {t.motivo}</div>
+          <SaldosTraslado saldos={t} origen={t.origen} destino={t.destino} />
+        </article>
+      ))}
+    </details>
+  );
+}
+
+function MovimientoModal({ lote, pago, onRefresh, onCancel, onDone }) {
+  const [cuenta, setCuenta] = useState(false);
+  const [metodos, setMetodos] = useState(null);
+  const [destino, setDestino] = useState('');
+  const [motivo, setMotivo] = useState('');
+  const [previa, setPrevia] = useState(null);
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [actualizando, setActualizando] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const enviando = useRef(false);
+  const destinos = lote.destinos || [];
+  const seleccionado = destinos.find((d) => String(d.id) === destino);
+  const movimiento = useMemo(() => ({
+    lote_id: lote.id, pago_id: pago.id, tipo_registro: pago.tipo_registro,
+  }), [lote.id, pago.id, pago.tipo_registro]);
+
+  useEffect(() => {
+    if (!cuenta || metodos) return undefined;
+    let vigente = true;
+    fetch('/api/metodos-pago/', { credentials: 'include', cache: 'no-store' })
+      .then((response) => response.json())
+      .then((json) => {
+        if (!json.ok) throw new Error(json.message || 'No se pudieron cargar las cuentas.');
+        if (vigente) setMetodos(json.metodos_pago.filter((m) => m.id !== lote.metodo_pago_id));
+      })
+      .catch((e) => { if (vigente) setError(e.message); });
+    return () => { vigente = false; };
+  }, [cuenta, metodos, lote.metodo_pago_id]);
+
+  useEffect(() => {
+    if (cuenta || !seleccionado) return undefined;
+    let vigente = true;
+    postLotePos({ action: 'previsualizar_traslado', ...movimiento, destino_id: seleccionado.id })
+      .then((json) => { if (vigente) setPrevia(json.previa); })
+      .catch((e) => { if (vigente) setError(e.message); });
+    return () => { vigente = false; };
+  }, [cuenta, seleccionado, movimiento, revision]);
+
+  const elegir = (valor) => {
+    setDestino(valor);
+    setPrevia(null);
+    setError('');
+  };
+  const actualizar = async () => {
+    setActualizando(true);
+    setError('');
+    try {
+      await onRefresh();
+      setRevision((n) => n + 1);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setActualizando(false);
+    }
+  };
+  const valido = cuenta ? Boolean(destino) : Boolean(seleccionado && previa?.firma);
+  const confirmar = async (event) => {
+    event.preventDefault();
+    if (enviando.current || !valido || !motivo.trim()) return;
+    enviando.current = true;
+    setSaving(true);
+    setError('');
+    try {
+      const operacion = cuenta
+        ? { action: 'mover_pago', metodo_pago_id: destino }
+        : { action: 'confirmar_traslado', destino_id: seleccionado.id, firma: previa.firma };
+      const json = await postLotePos({ ...operacion, ...movimiento, motivo: motivo.trim() });
+      onDone(json.message);
+    } catch (e) {
+      setPrevia(null);
+      setError(e.message);
+    } finally {
+      enviando.current = false;
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div style={backdropStyle} onClick={saving ? undefined : onCancel}>
+      <form className="pos-traslado" role="dialog" aria-modal="true" aria-label="Mover movimiento" style={modalCardStyle}
+        onClick={(event) => event.stopPropagation()} onSubmit={confirmar}>
+        <div style={modalTitleStyle}>{pago.tipo_label} #{pago.id}{pago.numero_cobro ? ` · ${pago.numero_cobro}` : ''}</div>
+        <div style={{ display: 'grid', gap: 5, fontSize: 14, color: 'var(--vg-f-f2e6e6)', overflowWrap: 'anywhere' }}>
+          <strong>Origen · {lote.codigo} · {formatFecha(lote.fecha_operacion)}</strong>
+          <div>{lote.metodo_pago_nombre}{lote.cuenta_bancaria ? ` · ${lote.cuenta_bancaria}` : ''}</div>
+          <div>{pago.tipo_registro === 'pago' ? `${pago.origen} · ` : ''}{formatFechaHora(pago.fecha_pago)}</div>
+          {pago.referencia ? <div>{pago.tipo_registro === 'pago' ? 'Referencia' : 'Descripción'} · {pago.referencia}</div> : null}
+          <strong style={{ fontSize: 18 }}>{pago.monto_bs == null ? `$${formatMonto(pago.monto_usd)}` : importe(pago.monto_bs, pago.monto_usd)}</strong>
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          {['Mover a otro lote', 'Cambiar cuenta'].map((texto, i) => (
+            <button type="button" key={texto} aria-pressed={cuenta === Boolean(i)} disabled={saving}
+              style={cuenta === Boolean(i) ? primaryButtonStyle : secondaryButtonStyle}
+              onClick={() => { if (cuenta !== Boolean(i)) { setCuenta(Boolean(i)); elegir(''); setMotivo(''); } }}>
+              {texto}
+            </button>
+          ))}
+        </div>
+        {cuenta ? (
+          <>
+            <label style={fieldStyle}>Cuenta de destino
+              <select value={destino} onChange={(e) => elegir(e.target.value)} disabled={saving} style={inputStyle} className="admin-dark-select">
+                <option value="">{metodos ? 'Selecciona otra cuenta' : 'Cargando cuentas…'}</option>
+                {(metodos || []).map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}
+              </select>
+            </label>
+            <div style={mutedStyle}>Cambia el método de pago y registra una corrección de cuenta. Si el destino no es un punto de venta, el importe pasa al saldo de esa cuenta.</div>
+          </>
+        ) : (
+          <>
+            <label style={fieldStyle}>Lote de destino
+              <select value={seleccionado ? destino : ''} onChange={(e) => elegir(e.target.value)} disabled={saving || actualizando || !destinos.length}
+                style={inputStyle} className="admin-dark-select" autoFocus>
+                <option value="">Selecciona un lote</option>
+                {destinos.map((d) => (
+                  <option key={d.id} value={d.id}>{d.codigo} · {d.estado_label} · {formatFecha(d.fecha_operacion)} · Bs {formatMonto(d.monto_bs)}</option>
+                ))}
+              </select>
+            </label>
+            {!destinos.length ? <div style={noticeStyle}>No hay destinos compatibles para este punto, cuenta y moneda.</div> : null}
+            {(actualizando || (seleccionado && !previa && !error)) ? <div role="status">Calculando saldos…</div> : null}
+            {previa && seleccionado ? (
+              <div style={moverFormStyle}>
+                <div className="pos-destino-movil">{seleccionado.estado_label} · {formatFecha(seleccionado.fecha_operacion)}</div>
+                <SaldosTraslado saldos={previa.saldos} origen={lote.codigo} destino={seleccionado.codigo} />
+                {previa.avisos.map((aviso) => <div key={aviso} style={{ color: 'var(--vg-f-ffe3a3)', fontSize: 13 }}>{aviso}</div>)}
+              </div>
+            ) : null}
+          </>
+        )}
+        <label style={fieldStyle}>Motivo obligatorio
+          <input required value={motivo} onChange={(e) => setMotivo(e.target.value)} style={inputStyle} disabled={saving} />
+        </label>
+        {error ? (
+          <div style={noticeStyle} role="alert">
+            {error}
+            {!cuenta && seleccionado ? (
+              <button type="button" style={miniButtonStyle} disabled={actualizando} onClick={actualizar}>
+                Actualizar vista previa
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 10 }}>
+          <button type="button" onClick={onCancel} disabled={saving} style={secondaryButtonStyle}>Cancelar</button>
+          <button type="submit" disabled={saving || !valido || !motivo.trim()} style={primaryButtonStyle}>
+            {saving ? 'Guardando…' : cuenta ? 'Confirmar cambio de cuenta' : 'Confirmar traslado'}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
 const containerStyle = (isMobile) => ({ display: 'grid', gap: 16, padding: isMobile ? 6 : 10 });
 const titleStyle = (isMobile) => ({ margin: 0, color: 'var(--vg-text-strong)', fontSize: isMobile ? 28 : 34 });
 const subtitleStyle = { margin: '8px 0 0', color: 'var(--vg-f-d2c3c3)', maxWidth: 720, lineHeight: 1.6 };
@@ -457,8 +607,8 @@ const panelStyle = { display: 'grid', gap: 14, padding: 18, borderRadius: 20, bo
 const emptyStyle = { minHeight: 80, display: 'grid', placeItems: 'center', borderRadius: 14, border: '1px dashed rgba(var(--vg-ink), 0.12)', color: 'var(--vg-f-c8bbbb)' };
 const noticeStyle = { padding: '12px 14px', borderRadius: 12, border: '1px solid var(--vg-f-ff9191-a220)', background: 'rgba(255,98,98,0.12)', color: 'var(--vg-f-ffd8d8)' };
 const filtrosStyle = (isMobile) => ({ display: 'grid', gridTemplateColumns: isMobile ? '1fr 1fr' : 'repeat(4, minmax(150px, 220px))', gap: 12 });
-const fieldStyle = { display: 'grid', gap: 6, color: 'var(--vg-f-f2e6e6)', fontSize: 13, fontWeight: 700 };
-const inputStyle = { borderRadius: 12, border: '1px solid rgba(var(--vg-ink), 0.14)', background: 'var(--vg-s-161010)', padding: '10px 12px', color: 'var(--vg-text-strong)', width: '100%', boxSizing: 'border-box' };
+const fieldStyle = { minWidth: 0, display: 'grid', gap: 6, color: 'var(--vg-f-f2e6e6)', fontSize: 13, fontWeight: 700 };
+const inputStyle = { minWidth: 0, borderRadius: 12, border: '1px solid rgba(var(--vg-ink), 0.14)', background: 'var(--vg-s-161010)', padding: '10px 12px', color: 'var(--vg-text-strong)', width: '100%', boxSizing: 'border-box' };
 const mutedStyle = { color: 'var(--vg-f-a89999)', fontSize: 12, display: 'block' };
 const sectionLabelStyle = { color: 'var(--vg-f-ffb0b0)', fontSize: 11.5, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em' };
 const tableWrapStyle = { overflowX: 'auto' };
@@ -474,10 +624,10 @@ const secondaryButtonStyle = { border: '1px solid rgba(var(--vg-ink), 0.18)', bo
 const primaryButtonStyle = { border: 'none', borderRadius: 999, padding: '10px 18px', background: 'linear-gradient(90deg, #bf1f1f 0%, var(--vg-accent-primary) 100%)', color: '#fff', fontWeight: 700, cursor: 'pointer' };
 const dangerButtonStyle = { border: '1px solid var(--vg-f-ff7e7e-a400)', borderRadius: 999, padding: '10px 18px', background: 'rgba(145,33,33,0.45)', color: 'var(--vg-f-ffd3d3)', fontWeight: 700, cursor: 'pointer' };
 const backButtonStyle = { display: 'inline-flex', alignItems: 'center', gap: 6, width: 'fit-content', border: 'none', borderRadius: 999, padding: '11px 18px', background: 'linear-gradient(90deg, #1d4ed8 0%, #3b82f6 100%)', color: '#fff', fontWeight: 700, cursor: 'pointer', boxShadow: '0 8px 20px rgba(37, 99, 235, 0.35)' };
-const backdropStyle = { position: 'fixed', inset: 0, background: 'rgba(0, 0, 0, 0.65)', display: 'grid', placeItems: 'center', zIndex: 1000, padding: 16, overflowY: 'auto' };
-const modalCardStyle = { width: 'min(640px, 100%)', maxHeight: '92vh', overflowY: 'auto', display: 'grid', gap: 14, padding: 22, borderRadius: 20, border: '1px solid rgba(var(--vg-ink), 0.14)', background: 'var(--vg-s-140b0b)', boxShadow: '0 30px 80px rgba(0, 0, 0, calc(0.6 * var(--vg-shadow-k)))' };
+const backdropStyle = { gridTemplateColumns: 'minmax(0, 1fr)', position: 'fixed', inset: 0, background: 'rgba(0, 0, 0, 0.65)', display: 'grid', placeItems: 'center', zIndex: 1000, padding: 16, overflowY: 'auto' };
+const modalCardStyle = { gridTemplateColumns: 'minmax(0, 1fr)', minWidth: 0, boxSizing: 'border-box', color: 'var(--vg-text-strong)', width: 'min(640px, 100%)', maxHeight: '92dvh', overflowY: 'auto', display: 'grid', gap: 14, padding: 'clamp(12px, 3.5vw, 22px)', borderRadius: 20, border: '1px solid rgba(var(--vg-ink), 0.14)', background: 'var(--vg-s-140b0b)', boxShadow: '0 30px 80px rgba(0, 0, 0, calc(0.6 * var(--vg-shadow-k)))' };
 const moverButtonStyle = { marginLeft: 10, border: '1px solid rgba(var(--vg-ink), 0.18)', borderRadius: 999, padding: '2px 10px', background: 'rgba(var(--vg-ink), 0.05)', color: 'var(--vg-text-strong)', fontWeight: 700, cursor: 'pointer', fontSize: 12 };
-const moverFormStyle = { display: 'grid', gap: 10, padding: 14, borderRadius: 14, border: '1px solid var(--vg-f-ffcf85-a350)', background: 'rgba(255,207,133,0.05)' };
+const moverFormStyle = { gridTemplateColumns: 'minmax(0, 1fr)', minWidth: 0, display: 'grid', gap: 10, padding: 14, borderRadius: 14, border: '1px solid var(--vg-f-ffcf85-a350)', background: 'rgba(255,207,133,0.05)' };
 const modalTitleStyle = { color: 'var(--vg-text-strong)', fontSize: 21, fontWeight: 800 };
 
 export default LotesPOSPage;
