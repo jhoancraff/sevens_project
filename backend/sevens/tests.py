@@ -3143,6 +3143,24 @@ class NotaEntregaCobroFlujoTests(TestCase):
             content_type='application/json',
         )
 
+    def test_efectivo_usd_acepta_saldo_redondeado_pero_no_otro_centavo(self):
+        _set_tasa_actual(10000)
+        nota_id = self._emitir(self._pedido('100.00')).json()['nota_entrega']['id']
+        parcial = self._abonar(nota_id, self.pagomovil, '997116.47', 'parcial')
+        self.assertEqual(parcial.status_code, 201, parcial.content)
+        nota = VGNotaEntrega.objects.get(pk=nota_id)
+        self.assertEqual(nota.saldo_pendiente, Decimal('0.288353'))
+
+        exceso = self._abonar(nota_id, self.efectivo, '0.30', confirmar=True)
+        self.assertEqual(exceso.status_code, 400, exceso.content)
+        self.assertIn('excede el saldo', exceso.json()['message'])
+        cierre = self._abonar(nota_id, self.efectivo, '0.29', confirmar=True)
+        self.assertEqual(cierre.status_code, 201, cierre.content)
+        nota.refresh_from_db()
+        self.assertEqual(nota.estado, 'pagada')
+        self.assertEqual(nota.saldo_pendiente, Decimal('0'))
+        self.assertEqual(VGPago.objects.get(nota_entrega=nota, metodo_pago=self.efectivo).monto, Decimal('0.29'))
+
     def test_anula_solo_el_cobro_elegido_y_recupera_la_disponibilidad_exacta(self):
         from sevens.reportes import disponibilidad_por_cuenta
 

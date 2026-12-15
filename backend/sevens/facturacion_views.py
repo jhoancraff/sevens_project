@@ -12,7 +12,7 @@ reportes.py sigue funcionando sin cambios.
 import json
 import logging
 from datetime import date
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 from django.conf import settings
 from django.contrib.auth import authenticate
@@ -64,11 +64,7 @@ from .tasa_cuenta import minutos_restantes, prefactura_que_cubre, resolver_tasa_
 
 logger = logging.getLogger(__name__)
 
-# Tolerancia al comparar un pago (convertido de bolivares, con 6 decimales de
-# precision) contra un saldo_pendiente de solo 2 decimales — ver
-# nota_entrega_abono_view/factura_abono_view. Muchisimo mas chica que un
-# centavo real, asi que solo absorbe el redondeo de la conversion, nunca un
-# sobrepago genuino (que siempre es de centavos completos para arriba).
+# Margen para diferencias de precisión al convertir bolívares a dólares.
 TOLERANCIA_REDONDEO_ABONO = Decimal('0.00001')
 TOLERANCIA_CIERRE_ABONO = Decimal('0.01')
 
@@ -1509,9 +1505,13 @@ def _procesar_abono(request, nota_id, data):
             else:
                 monto = monto_input.quantize(Decimal('0.000001'))
 
-            if monto > nota.saldo_pendiente + TOLERANCIA_REDONDEO_ABONO:
+            # Tras abonos en Bs pueden quedar fracciones de centavo. En USD
+            # aceptar también el saldo completo que caja muestra a dos decimales.
+            saldo_centavos = nota.saldo_pendiente.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+            cubre_saldo_usd = metodo_pago.moneda == 'USD' and monto_input == saldo_centavos
+            if not cubre_saldo_usd and monto > nota.saldo_pendiente + TOLERANCIA_REDONDEO_ABONO:
                 saldo_en_moneda_metodo = (
-                    nota.saldo_pendiente * tasa_conversion if tasa_conversion else nota.saldo_pendiente
+                    nota.saldo_pendiente * tasa_conversion if tasa_conversion else saldo_centavos
                 )
                 unidad = 'Bs' if metodo_pago.moneda == 'VES' else '$'
                 return _auth_response({
