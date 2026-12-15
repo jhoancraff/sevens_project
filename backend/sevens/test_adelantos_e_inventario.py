@@ -88,6 +88,24 @@ class AdelantosCompraTests(TestCase):
         self.assertEqual(self.saldo(self.otro), Decimal('2390.18'))
         self.cambiar(adelanto, 'reintegrar', 409)
 
+    def test_pdf_flujo_bancario_con_adelanto_y_reintegro(self):
+        ayer = self.hoy - timedelta(days=1)
+        datos = self.registro(fecha_pago=ayer.isoformat())
+        self.cambiar(datos, 'reintegrar', importe='2000.37',
+                     metodo_pago_id=self.banco.pk, fecha_pago=self.hoy.isoformat())
+        adelanto = VGAdelantoCompra.objects.get(pk=datos['id'])
+        flujo = reportes.flujo_banco_rango(ayer, self.hoy, [self.banco.pk])
+        self.assertEqual(
+            [(m['tipo'], m['fecha'], m['registrado_en']) for m in flujo['movimientos']],
+            [('salida', ayer, adelanto.fecha_creacion),
+             ('entrada', self.hoy, adelanto.reintegro.fecha_creacion)],
+        )
+        respuesta = self.client.get('/api/admin/reportes/flujo-banco/pdf/', {
+            'desde': ayer.isoformat(), 'hasta': self.hoy.isoformat(), 'metodo_pago_id': self.banco.pk,
+        })
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertTrue(respuesta.content.startswith(b'%PDF-'))
+
     def test_manual_baja_deuda_y_bloquea_doble_aplicacion(self):
         adelanto = self.registro()
         self.linea_manual()

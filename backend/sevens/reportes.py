@@ -1289,6 +1289,7 @@ def _movimientos_banco_rango(desde, hasta, metodo_pago_ids):
             local = registro.importe if registro.moneda == 'VES' else (registro.monto * tasa if tasa else None)
             movimientos.append({
                 'fecha': registro.fecha_pago, 'tipo': tipo,
+                'registrado_en': registrado,
                 'hora': registrado.time() if registrado.date() == registro.fecha_pago else None,
                 'monto_usd': registro.monto, 'monto_local': local, 'metodo_pago': registro.metodo_pago.nombre,
                 'origen': f'{etiqueta}: {adelanto.proveedor_nombre}',
