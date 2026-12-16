@@ -25,7 +25,7 @@ from .facturacion_views import _serialize_nota_entrega
 from .gastos_views import _parse_fecha, _serialize_gasto
 from .activos_views import filas_inventario_general
 from .inventario_movimientos_views import (
-    ParametrosInvalidos, detalle_movimientos, leer_parametros, resumen_por_articulo,
+    ParametrosInvalidos, detalle_movimientos, leer_parametros, resumen_por_articulo, valor_ajustes_periodo,
 )
 from .models import (
     VGCategoriaActivo, VGCategoriaIngrediente, VGCompra, VGConciliacionMovimiento, VGGasto, VGIngrediente,
@@ -581,7 +581,7 @@ def reporte_inventario_movimientos_pdf_view(request):
 
     ahora = timezone.localtime()
     pdf = generar_pdf_inventario_movimientos(
-        resumen, detalle, total, p['desde'], p['hasta'], filtros=' · '.join(partes), generado_en=ahora,
+        resumen, detalle, total, p['desde'], p['hasta'], totales_ajustes=valor_ajustes_periodo(p), filtros=' · '.join(partes), generado_en=ahora,
     )
     return responder_pdf(
         pdf, f"movimientos-inventario-{p['desde']:%Y-%m-%d}-al-{p['hasta']:%Y-%m-%d}", con_fecha=False,

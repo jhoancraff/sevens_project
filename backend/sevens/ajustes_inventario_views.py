@@ -22,6 +22,7 @@ from django.db.models import F, Q
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 
+from .valor_ajustes import con_costo_historico, totales_ajustes, valor_ajuste
 from .auth_helpers import _auth_response, _is_admin_user
 from .models import (
     VGAjusteInventario,
@@ -62,6 +63,7 @@ def _serialize_detalle_ajuste(detalle):
         'tipo': detalle.tipo,
         'cantidad': str(detalle.cantidad),
         'cantidad_aplicada': str(detalle.cantidad_aplicada),
+        **valor_ajuste(detalle, detalle.cantidad_aplicada * _signo(detalle.tipo)),
         'motivo': detalle.motivo,
         'aplicado': detalle.aplicado,
     }
@@ -73,7 +75,8 @@ def _serialize_ajuste(ajuste, incluir_detalles=True, meses_cerrados=None):
     a la vez (el listado), para no consultar el cierre una vez por hoja.
     """
     if incluir_detalles:
-        detalles = list(ajuste.detalles.select_related('ingrediente').order_by('fecha_creacion'))
+        lineas = ajuste.detalles.select_related('ingrediente').order_by('fecha_creacion')
+        detalles = list(con_costo_historico(lineas, 'fecha_actualizacion'))
     else:
         # El listado trae las lineas con prefetch_related('detalles').
         detalles = list(ajuste.detalles.all())
@@ -95,6 +98,7 @@ def _serialize_ajuste(ajuste, incluir_detalles=True, meses_cerrados=None):
     }
     if incluir_detalles:
         data['detalles'] = [_serialize_detalle_ajuste(detalle) for detalle in detalles]
+        data['totales_ajustes'] = totales_ajustes(d['importe_usd'] for d in data['detalles'] if d['aplicado'])
     return data
 
 
@@ -366,7 +370,10 @@ def admin_ajuste_inventario_editar_view(request):
             detalle.cantidad_aplicada = nueva_cantidad
             if motivo_raw is not None:
                 detalle.motivo = str(motivo_raw).strip()
-            detalle.save(update_fields=['cantidad', 'cantidad_aplicada', 'motivo'])
+            campos = ['cantidad', 'cantidad_aplicada', 'motivo']
+            if delta_cantidad:
+                campos.append('fecha_actualizacion')
+            detalle.save(update_fields=campos)
 
     return _auth_response({'ok': True, 'ajuste': _serialize_ajuste(ajuste)})
 
@@ -461,7 +468,7 @@ def admin_ajuste_inventario_guardar_view(request):
             )
             detalle.cantidad_aplicada = detalle.cantidad
             detalle.aplicado = True
-            detalle.save(update_fields=['cantidad_aplicada', 'aplicado'])
+            detalle.save(update_fields=['cantidad_aplicada', 'aplicado', 'fecha_actualizacion'])
 
         # La hoja sigue existiendo y disponible para agregarle mas lineas
         # despues — 'confirmado' solo indica que ya tiene lineas aplicadas,

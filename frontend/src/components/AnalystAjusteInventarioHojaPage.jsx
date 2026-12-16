@@ -1,3 +1,4 @@
+import { CostoAjuste, ImporteAjuste, TotalesAjustes } from './ValorAjustes';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import Toast from './Toast';
 import UnsavedChangesModal from './UnsavedChangesModal';
@@ -350,6 +351,8 @@ function AnalystAjusteInventarioHojaPage({ isMobile, ajusteId, onBack }) {
                   <div style={headStyle}>Ingrediente</div>
                   <div style={headStyle}>Tipo</div>
                   <div style={headStyle}>Cantidad</div>
+                  <div style={headStyle}>Costo unitario</div>
+                  <div style={headStyle}>Importe aplicado</div>
                   <div style={headStyle}>Motivo</div>
                   <div style={headStyle}>Estado</div>
                   <div style={headStyle}></div>
@@ -370,6 +373,13 @@ function AnalystAjusteInventarioHojaPage({ isMobile, ajusteId, onBack }) {
                           />
                         ) : (
                           `${detalle.cantidad} ${detalle.unidad_medida}`
+                        )}
+                      </div>
+                      <div style={cellStyle}><CostoAjuste valor={detalle.costo_unitario_usd} /></div>
+                      <div style={cellStyle}>
+                        <ImporteAjuste valor={detalle.aplicado ? detalle.importe_usd : null} />
+                        {detalle.aplicado && Number(detalle.cantidad) !== Number(detalle.cantidad_aplicada) && (
+                          <div>Aplicado a {detalle.cantidad_aplicada} {detalle.unidad_medida}</div>
                         )}
                       </div>
                       <div style={cellStyle}>{detalle.motivo || '—'}</div>
@@ -396,6 +406,8 @@ function AnalystAjusteInventarioHojaPage({ isMobile, ajusteId, onBack }) {
                 </div>
               </div>
             )}
+
+            {hasItems && <TotalesAjustes totales={ajuste.totales_ajustes} />}
 
             {!readOnly && (hayPendientes || !tieneAplicadas) ? (
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
@@ -437,7 +449,7 @@ const suggestionsPanelStyle = { position: 'absolute', top: '100%', left: 0, righ
 const suggestionRowStyle = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, border: '1px solid rgba(var(--vg-ink), 0.08)', borderRadius: 10, padding: '8px 10px', background: 'rgba(var(--vg-ink), 0.04)', cursor: 'pointer', textAlign: 'left' };
 
 const tableWrapStyle = { overflowX: 'auto' };
-const tableStyle = { display: 'grid', gridTemplateColumns: 'minmax(160px,1.2fr) 90px 130px minmax(140px,1.4fr) 100px minmax(160px,auto)', gap: '10px 12px', alignItems: 'center', minWidth: 860 };
+const tableStyle = { display: 'grid', gridTemplateColumns: 'minmax(160px,1.2fr) 75px 110px 115px 125px minmax(140px,1.4fr) 100px minmax(160px,auto)', gap: '10px 12px', alignItems: 'center', minWidth: 1060 };
 const headStyle = { color: 'var(--vg-f-f0b4b4)', fontSize: 11.5, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', padding: '4px 2px', borderBottom: '1px solid rgba(var(--vg-ink), 0.1)' };
 const cellStyle = { color: 'var(--vg-text-strong)', fontSize: 13, padding: '6px 2px', borderBottom: '1px solid rgba(var(--vg-ink), 0.06)' };
 const cellPrimaryStyle = { ...cellStyle, fontWeight: 700 };

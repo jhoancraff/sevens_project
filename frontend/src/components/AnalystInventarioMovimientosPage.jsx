@@ -1,3 +1,4 @@
+import { TotalesAjustes } from './ValorAjustes';
 import { useEffect, useId, useState } from 'react';
 import { RangoFechas, todayIso } from './FiltroFechas';
 import BotonDescargarPdf from './BotonDescargarPdf';
@@ -123,6 +124,7 @@ function Articulos({ consulta, isMobile, showError }) {
             isMobile={isMobile} showError={showError} onOrigen={setDocumento} />
         ))}
       </div>
+      <TotalesAjustes totales={resultado.data.totales_ajustes} />
       {documento && <OrigenModal {...documento} onClose={() => setDocumento(null)} />}
     </>
   );

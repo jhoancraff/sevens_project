@@ -32,10 +32,10 @@ COLUMNAS_DETALLE = [
     Columna('Artículo', 0.20),
     Columna('Movimiento', 0.12),
     Columna('Cantidad', 0.09, 'derecha'),
-    Columna('Motivo', 0.23),
+    Columna('Motivo', 0.19),
     Columna('Recibió', 0.10),
-    Columna('Registró', 0.09),
-    Columna('Comprobante', 0.07, 'centro'),
+    Columna('Registró', 0.10),
+    Columna('Comprobante', 0.10, 'centro'),
 ]
 
 ETIQUETAS_TIPO = {
@@ -53,7 +53,7 @@ def _con_signo(valor):
     return f'+{_cantidad(valor)}' if valor > 0 else _cantidad(valor)
 
 
-def generar_pdf_inventario_movimientos(resumen, detalle, total_detalle, desde, hasta, filtros='', generado_en=None):
+def generar_pdf_inventario_movimientos(resumen, detalle, total_detalle, desde, hasta, filtros='', generado_en=None, totales_ajustes=None):
     """
     resumen: dicts de inventario_movimientos_views.resumen_por_articulo.
     detalle: dicts de detalle_movimientos (ya ordenados); total_detalle: cuantos hay en total.
@@ -73,7 +73,8 @@ def generar_pdf_inventario_movimientos(resumen, detalle, total_detalle, desde, h
     filas_detalle = [
         [
             f"{fila['fecha']:%d/%m/%Y %H:%M}", fila['articulo'], ETIQUETAS_TIPO.get(fila['tipo'], fila['tipo']),
-            _con_signo(fila['delta']), fila['motivo'] or '—', fila['receptor'] or '—',
+            _con_signo(fila['delta']) + (f" {fila['unidad']}" if fila['tipo'] == 'ajuste' and fila.get('origen') == 'ingrediente' else ''),
+            fila['motivo'] or '—', fila['receptor'] or '—',
             fila['registrado_por'] or '—', fila['comprobante'] or '—',
         ]
         for fila in detalle
@@ -98,6 +99,14 @@ def generar_pdf_inventario_movimientos(resumen, detalle, total_detalle, desde, h
             mensaje_vacio='No hubo movimientos en este rango.',
         ),
     ]
+    if totales_ajustes is not None:
+        secciones.append(Seccion(
+            titulo='Valor de los ajustes de ingredientes · período completo',
+            columnas=[Columna('Total restado (USD)', 0.5, 'derecha'),
+                      Columna('Total sumado (USD)', 0.5, 'derecha')],
+            filas=[[formatear_numero(totales_ajustes['restado_usd']),
+                    formatear_numero(totales_ajustes['sumado_usd'])]],
+        ))
     partes = [f'Del {desde:%d/%m/%Y} al {hasta:%d/%m/%Y}']
     if filtros:
         partes.append(filtros)
@@ -106,7 +115,7 @@ def generar_pdf_inventario_movimientos(resumen, detalle, total_detalle, desde, h
         subtitulo=' · '.join(partes),
         secciones=secciones,
         resumen=(
-            'Existencia al inicio + entradas − salidas − bajas ± ajustes = existencia al final.',
+            'Existencia al inicio + entradas - salidas - bajas ± ajustes = existencia al final.',
             'La existencia se calcula hacia atrás desde el stock actual.',
         ),
         orientacion='horizontal',

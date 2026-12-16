@@ -2023,6 +2023,31 @@ class AjusteInventarioTests(TestCase):
             content_type='application/json',
         )
 
+    def test_valor_de_ajustes_aplicados_y_costo_historico(self):
+        self.harina.costo_unitario = Decimal('0.001235')
+        self.harina.save()
+        self.queso.costo_unitario = Decimal('0.25')
+        self.queso.save()
+        self._agregar(self.harina, 'suma', '1000')
+        borrador = self._agregar(self.queso, 'resta', '10.5').json()['ajuste']
+        self.assertEqual(borrador['totales_ajustes'], {'sumado_usd': '0.00', 'restado_usd': '0.00'})
+        hoja = self._guardar().json()['ajuste']
+        esperado = {'sumado_usd': '1.24', 'restado_usd': '2.63'}
+        self.assertEqual(hoja['totales_ajustes'], esperado)
+        self.queso.costo_unitario = Decimal('0.40')
+        self.queso.save(update_fields=['costo_unitario'])
+        url = '/api/admin/inventario-movimientos/'
+        datos = self.client.get(url, {'tipo': 'ajuste'}).json()
+        self.assertEqual(datos['totales_ajustes'], esperado)
+        queso = next(m for m in datos['movimientos'] if m['articulo'] == 'Queso')
+        self.assertNotIn('costo_unitario_usd', queso)
+        self.assertNotIn('importe_usd', queso)
+        linea = next(d for d in hoja['detalles'] if d['ingrediente_nombre'] == 'Queso')
+        self.assertEqual(linea['costo_unitario_usd'], '0.250000')
+        self.assertEqual(linea['importe_usd'], '-2.63')
+        resumen = self.client.get(url, {'solo_resumen': 1, 'q': 'Harina'}).json()
+        self.assertEqual(resumen['totales_ajustes'], {'sumado_usd': '1.24', 'restado_usd': '0.00'})
+
     def test_guardar_aplica_deltas_y_crea_movimientos_trazables(self):
         self._agregar(self.harina, 'suma', '30.00')
         self._agregar(self.queso, 'resta', '10.00')

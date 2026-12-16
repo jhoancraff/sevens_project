@@ -21,6 +21,7 @@ from decimal import Decimal
 from django.db.models import Case, Count, DecimalField, F, Q, Sum, When
 from django.utils import timezone
 
+from .valor_ajustes import con_costo_historico, totales_ajustes, valor_ajuste
 from .auth_helpers import _auth_response, _is_admin_user
 from .models import VGActivo, VGIngrediente, VGMovimientoActivo, VGMovimientoInventario, VGNotaEntrega, VGPedido
 
@@ -225,6 +226,16 @@ def _documento(mov):
     return None
 
 
+def valor_ajustes_periodo(p):
+    if not _incluye_ingredientes(p) or p['tipo'] not in ('', 'ajuste'):
+        return None
+    ajustes = _movimientos_ingredientes(p).filter(
+        _en_rango('fecha_movimiento', p), tipo_movimiento='ajuste',
+    ).select_related('ingrediente').order_by()
+    filas = con_costo_historico(ajustes, 'fecha_movimiento').iterator()
+    return totales_ajustes(valor_ajuste(m, m.cantidad)['importe_usd'] for m in filas)
+
+
 def detalle_movimientos(p, limite=None, desplazamiento=0):
     """
     Movimientos del rango, del mas nuevo al mas viejo (ingredientes y utensilios mezclados por fecha).
@@ -321,6 +332,7 @@ def admin_inventario_movimientos_view(request):
     if p['articulo_id'] is None and request.GET.get('solo_resumen') == '1':
         return _auth_response({
             'ok': True, 'resumen': [serializar_resumen(f) for f in resumen],
+            'totales_ajustes': valor_ajustes_periodo(p),
             'total_movimientos': sum(f['movimientos_filtrados'] for f in resumen),
         })
     filas, total = detalle_movimientos(p, limite=TAMANO_PAGINA, desplazamiento=(p['pagina'] - 1) * TAMANO_PAGINA)
@@ -330,6 +342,7 @@ def admin_inventario_movimientos_view(request):
         'hasta': p['hasta'].isoformat(),
         'resumen': [serializar_resumen(f) for f in resumen],
         'totales': totales_generales(resumen),
+        'totales_ajustes': valor_ajustes_periodo(p),
         'movimientos': [serializar_detalle(f) for f in filas],
         'total_movimientos': total,
         'pagina': p['pagina'],
