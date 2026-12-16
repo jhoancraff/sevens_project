@@ -2,6 +2,9 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import AnalystIngredientsReportPage from '../AnalystIngredientsReportPage';
 import { limpiarFiltroInventario } from '../../utils/filtroInventario';
+import { descargarPdf } from '../../utils/descargarPdf';
+
+vi.mock('../../utils/descargarPdf', () => ({ descargarPdf: vi.fn() }));
 
 const INVENTARIO = [
   { id: 1, nombre: 'Pollo entero', categoria: 10, categoria_nombre: 'Pollo', stock_actual: '5', unidad_medida: 'g', costo_unitario: '0.01' },
@@ -37,7 +40,7 @@ describe('Reporte de ingredientes — el filtro sobrevive a entrar a Modificar y
   it('al volver a abrir el reporte conserva la categoría y la búsqueda elegidas', async () => {
     const primera = montar();
     await screen.findByText('Pollo entero');
-    fireEvent.change(screen.getByDisplayValue('Todas las categorías'), { target: { value: '11' } });
+    fireEvent.change(screen.getByDisplayValue('Solo con categoría'), { target: { value: '11' } });
     fireEvent.change(screen.getByPlaceholderText(/Buscar por nombre/), { target: { value: 'sal' } });
     expect(screen.queryByText('Pollo entero')).toBeNull();
 
@@ -52,17 +55,33 @@ describe('Reporte de ingredientes — el filtro sobrevive a entrar a Modificar y
     expect(screen.queryByText('Caja pequeña')).toBeNull();
   });
 
-  it('entrando desde el menú (filtro limpiado) empieza sin filtros', async () => {
+  it('permite ver todas las categorías o solo ingredientes sin categoría', async () => {
+    montar();
+    await screen.findByText('Pollo entero');
+    const filtro = screen.getByDisplayValue('Solo con categoría');
+    fireEvent.change(filtro, { target: { value: '' } });
+    expect(screen.getByText('Pollo entero')).toBeTruthy();
+    expect(screen.getByText('Caja pequeña')).toBeTruthy();
+    fireEvent.change(filtro, { target: { value: 'sin' } });
+    expect(screen.queryByText('Pollo entero')).toBeNull();
+    expect(screen.getByText('Caja pequeña')).toBeTruthy();
+  });
+
+  it('al entrar desde el menú aplica Solo con categoría al listado y al PDF', async () => {
     const primera = montar();
     await screen.findByText('Pollo entero');
-    fireEvent.change(screen.getByDisplayValue('Todas las categorías'), { target: { value: '10' } });
+    fireEvent.change(screen.getByDisplayValue('Solo con categoría'), { target: { value: '' } });
     primera.unmount();
 
     limpiarFiltroInventario();
     montar();
-    await waitFor(() => expect(screen.getByText('Caja pequeña')).toBeTruthy());
-    expect(screen.getByText('Pollo entero')).toBeTruthy();
+    await screen.findByText('Pollo entero');
+    expect(screen.queryByText('Caja pequeña')).toBeNull();
     expect(screen.getByText('Sal fina')).toBeTruthy();
-    expect(screen.getByDisplayValue('Todas las categorías')).toBeTruthy();
+    expect(screen.getByDisplayValue('Solo con categoría')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Descargar PDF' }));
+    await waitFor(() => expect(descargarPdf).toHaveBeenCalledWith(
+      '/api/admin/reportes/inventario-pdf/', { categoria_id: 'con' },
+    ));
   });
 });

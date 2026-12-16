@@ -7015,6 +7015,12 @@ class CategoriasInventarioTests(TestCase):
         self.assertEqual(generar.call_args.kwargs['categoria_nombre'], 'Sin categoría')
         self.assertIn('inventario-sin-categoria-', r['Content-Disposition'])
 
+        r, generar = pedir(categoria_id='con')
+        self.assertEqual(r.status_code, 200)
+        self.assertCountEqual([i['nombre'] for i in generar.call_args.args[0]], ['Pollo CAT', 'Bolsa CAT'])
+        self.assertIsNone(generar.call_args.kwargs['categoria_nombre'])
+        self.assertIn('inventario-con-categoria-', r['Content-Disposition'])
+
         r, generar = pedir()
         self.assertEqual(len(generar.call_args.args[0]), 3)
         self.assertIsNone(generar.call_args.kwargs['categoria_nombre'])
