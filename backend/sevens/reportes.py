@@ -125,7 +125,7 @@ def totales_pagos_por_metodo(fecha):
     # facturado" (deposito directo a una cuenta, ver VGIngresoExtra.TIPOS) no es
     # venta, solo cuenta en disponibilidad por cuenta y flujo bancario.
     ingresos_extra_dia = (
-        VGIngresoExtra.objects.filter(fecha_creacion__date=fecha)
+        VGIngresoExtra.objects.vigentes().filter(fecha_creacion__date=fecha)
         .exclude(tipo='ingreso_no_facturado')
         .select_related('metodo_pago')
     )
@@ -204,7 +204,7 @@ def resumen_ventas_rango(desde, hasta):
     ) or Decimal('0')
 
     total_propinas_excedentes = (
-        VGIngresoExtra.objects
+        VGIngresoExtra.objects.vigentes()
         .filter(fecha_creacion__date__gte=desde, fecha_creacion__date__lte=hasta)
         .exclude(tipo='ingreso_no_facturado')
         .aggregate(total=Sum('monto'))
@@ -497,7 +497,7 @@ def efectivo_esperado_dia(fecha):
         .get('total')
     ) or Decimal('0')
     ingresos_extra = (
-        VGIngresoExtra.objects
+        VGIngresoExtra.objects.vigentes()
         .filter(fecha_creacion__date=fecha, metodo_pago__es_efectivo=True)
         .exclude(tipo='ingreso_no_facturado')
         .aggregate(total=Sum('monto'))
@@ -787,7 +787,7 @@ def _resumen_lotes_pos(fecha, metodo_ids):
     lotes = (
         VGLotePOS.objects.filter(metodo_pago_id__in=metodo_ids, fecha_operacion__lte=fecha)
         .exclude(estado='anulado')
-        .annotate(total_extra_usd=Sum('ingresos_extra__monto'))
+        .annotate(total_extra_usd=Sum('ingresos_extra__monto', filter=Q(ingresos_extra__fecha_anulacion__isnull=True)))
         .order_by('fecha_operacion', 'numero')
     )
     for lote in lotes:
@@ -903,7 +903,7 @@ def disponibilidad_por_cuenta(fecha):
         if fila_pos['acreditado_bs']:
             saldo_bs_por_metodo[metodo_id] = saldo_bs_por_metodo.get(metodo_id, Decimal('0')) + fila_pos['acreditado_bs']
 
-    ingresos_extra_directos = VGIngresoExtra.objects.filter(fecha_creacion__date__lte=fecha, lote_pos__isnull=True)
+    ingresos_extra_directos = VGIngresoExtra.objects.vigentes().filter(fecha_creacion__date__lte=fecha, lote_pos__isnull=True)
     for ingreso in ingresos_extra_directos.select_related('metodo_pago'):
         if ingreso.metodo_pago.moneda != 'VES':
             continue
@@ -1214,7 +1214,7 @@ def _movimientos_banco_rango(desde, hasta, metodo_pago_ids):
         })
 
     for ingreso in (
-        VGIngresoExtra.objects
+        VGIngresoExtra.objects.vigentes()
         .filter(metodo_pago_id__in=ids, fecha_creacion__date__gte=desde, fecha_creacion__date__lte=hasta,
                 lote_pos__isnull=True)
         .select_related('metodo_pago')

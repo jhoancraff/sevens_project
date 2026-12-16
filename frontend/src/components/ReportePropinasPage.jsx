@@ -29,8 +29,9 @@ function ReportePropinasPage({ isMobile, onBack }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
-  const [cambioMetodoModal, setCambioMetodoModal] = useState(null);
-  const [cambiandoMetodo, setCambiandoMetodo] = useState(false);
+  const [accionModal, setAccionModal] = useState(null);
+  const [errorAccion, setErrorAccion] = useState('');
+  const [guardando, setGuardando] = useState(false);
   const [filtroTipo, setFiltroTipo] = useState('');
   const [filtroMetodo, setFiltroMetodo] = useState('');
   const [pagina, setPagina] = useState(0);
@@ -70,34 +71,38 @@ function ReportePropinasPage({ isMobile, onBack }) {
   // abre un modal que pide el motivo (obligatorio, queda en la auditoria —
   // ver VGCorreccionMetodoPago) y hay que confirmar ahi.
   const abrirCambioMetodo = (id, metodoActualId, metodoActualNombre, metodoNuevoId, metodoNuevoNombre) => {
-    setCambioMetodoModal({ id, metodoActualId, metodoActualNombre, metodoNuevoId, metodoNuevoNombre });
+    setAccionModal({ id, metodoActualId, metodoActualNombre, metodoNuevoId, metodoNuevoNombre });
   };
 
-  const confirmarCambioMetodo = async (motivo) => {
-    if (!cambioMetodoModal) {
+  const confirmarAccion = async (motivo) => {
+    if (!accionModal) {
       return;
     }
-    const { id, metodoNuevoId } = cambioMetodoModal;
-    setCambiandoMetodo(true);
+    const { id, metodoNuevoId, anular } = accionModal;
+    setErrorAccion('');
+    setGuardando(true);
     setMessage('');
     try {
       const response = await fetch('/api/admin/reportes/cuadre-caja/', {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'cambiar_metodo_pago', fecha, tipo: 'ingreso_extra', id, metodo_pago_id: metodoNuevoId, motivo }),
+        body: JSON.stringify({
+          action: anular ? 'anular_ingreso_extra' : 'cambiar_metodo_pago',
+          fecha, tipo: 'ingreso_extra', id, metodo_pago_id: anular ? accionModal.metodo_pago_id : metodoNuevoId, motivo,
+        }),
       });
       const json = await response.json();
       if (!response.ok || !json.ok) {
-        throw new Error(json.message || 'No se pudo cambiar la cuenta.');
+        throw new Error(json.message || 'No se pudo guardar la operación.');
       }
-      setMessage(json.message || 'Cuenta actualizada.');
-      setCambioMetodoModal(null);
-      loadReport(fecha);
+      setAccionModal(null);
+      await loadReport(fecha);
+      setMessage((error) => error || json.message);
     } catch (error) {
-      setMessage(error.message || 'No se pudo cambiar la cuenta.');
+      setErrorAccion(error.message || 'No se pudo guardar la operación.');
     } finally {
-      setCambiandoMetodo(false);
+      setGuardando(false);
     }
   };
 
@@ -215,7 +220,20 @@ function ReportePropinasPage({ isMobile, onBack }) {
                 <div style={headStyle}>Descripción</div>
                 {ingresosPagina.map((item) => (
                   <Fragment key={item.id}>
-                    <div style={cellStyle}>{item.tipo_label}</div>
+                    <div style={cellStyle}>
+                      {item.tipo_label}
+                      {!rango && data.puede_anular_extra && (
+                        item.bloqueo_anulacion ? (
+                          <small className="no-print" style={{ opacity: 0.75 }}>{item.bloqueo_anulacion}</small>
+                        ) : (
+                          <button
+                            type="button" className="no-print" style={anularStyle}
+                            aria-label={`Anular ${item.tipo_label.toLowerCase()} #${item.id}`}
+                            onClick={() => setAccionModal({ ...item, anular: true })}
+                          >Anular</button>
+                        )
+                      )}
+                    </div>
                     <div style={cellStyle}>
                       {item.moneda === 'VES' && item.tasa_cambio_referencia ? (
                         <>
@@ -302,38 +320,68 @@ function ReportePropinasPage({ isMobile, onBack }) {
         </section>
       ) : null}
 
-      {cambioMetodoModal ? (
-        <CambiarMetodoModal
-          info={cambioMetodoModal}
-          busy={cambiandoMetodo}
-          onClose={() => setCambioMetodoModal(null)}
-          onConfirm={confirmarCambioMetodo}
+      {!loading && data?.anulaciones_extra?.length > 0 && (
+        <details style={panelStyle} className="no-print">
+          <summary style={{ cursor: 'pointer' }}>Anulaciones ({data.anulaciones_extra.length}) · Excluidas del total</summary>
+          {data.anulaciones_extra.map((item) => (
+            <div key={item.id} style={{ ...cellStyle, gap: 5, overflowWrap: 'anywhere' }}>
+              <strong>{item.tipo_label} #{item.id} · {montoRegistro(item)} · {item.metodo_pago_nombre}</strong>
+              <span>Registro del {new Date(item.fecha_creacion).toLocaleString('es-VE')} por {item.registrado_por || '—'}</span>
+              <span>Anulación del {new Date(item.fecha_anulacion).toLocaleString('es-VE')} por {item.anulado_por}</span>
+              <span>Motivo: {item.motivo_anulacion}</span>
+            </div>
+          ))}
+        </details>
+      )}
+
+      {accionModal ? (
+        <AccionIngresoModal
+          info={accionModal}
+          busy={guardando}
+          error={errorAccion}
+          onClose={() => { if (!guardando) { setAccionModal(null); setErrorAccion(''); } }}
+          onConfirm={confirmarAccion}
         />
       ) : null}
     </section>
   );
 }
 
-function CambiarMetodoModal({ info, busy, onClose, onConfirm }) {
+function montoRegistro(item) {
+  return item.moneda === 'VES' && item.tasa_cambio_referencia
+    ? `Bs. ${formatMonto(Number(item.monto) * Number(item.tasa_cambio_referencia))}`
+    : `$${formatMonto(item.monto)}`;
+}
+
+function AccionIngresoModal({ info, busy, error, onClose, onConfirm }) {
   // Solo se monta mientras hay un cambio en curso, así que montado == abierto.
   useMobileBackHandler(true, onClose);
   const [motivo, setMotivo] = useState('');
 
   return (
     <div style={modalBackdropStyle} onClick={busy ? undefined : onClose}>
-      <div style={modalCardStyle} onClick={(event) => event.stopPropagation()}>
-        <div style={modalTitleStyle}>Cambiar cuenta</div>
-        <p style={modalDescStyle}>
-          Vas a mover este registro de <strong>{info.metodoActualNombre}</strong> a{' '}
-          <strong>{info.metodoNuevoNombre}</strong>. Queda guardado para auditoría.
-        </p>
+      <div role="dialog" aria-modal="true" aria-labelledby="accion-titulo" style={modalCardStyle} onClick={(event) => event.stopPropagation()}>
+        <div id="accion-titulo" style={modalTitleStyle}>{info.anular ? `Anular ${info.tipo_label.toLowerCase()} #${info.id}` : 'Cambiar cuenta'}</div>
+        {info.anular ? (
+          <p style={modalDescStyle}>
+            Se descontarán <strong>{montoRegistro(info)}</strong> de {info.metodo_pago_nombre}
+            {info.lote_pos_codigo ? ` y del lote ${info.lote_pos_codigo}` : ''}. El registro quedará en el historial de anulaciones.
+          </p>
+        ) : (
+          <p style={modalDescStyle}>
+            Vas a mover este registro de <strong>{info.metodoActualNombre}</strong> a{' '}
+            <strong>{info.metodoNuevoNombre}</strong>. Queda guardado para auditoría.
+          </p>
+        )}
+        {error && <div role="alert" style={noticeStyle}>{error}</div>}
         <label style={modalFieldLabelStyle}>
-          Motivo del cambio *
+          {info.anular ? 'Motivo de la anulación *' : 'Motivo del cambio *'}
           <textarea
             value={motivo}
             onChange={(event) => setMotivo(event.target.value)}
             style={modalTextareaStyle}
-            placeholder="Ej: La cajera registró la propina en Efectivo pero llegó por Pago Móvil."
+            maxLength={info.anular ? 500 : undefined}
+            placeholder={info.anular ? 'Ej. Se registró dos veces' : 'Ej. Se registró en efectivo pero llegó por pago móvil'}
             rows={3}
             autoFocus
           />
@@ -348,7 +396,7 @@ function CambiarMetodoModal({ info, busy, onClose, onConfirm }) {
             style={primaryButtonStyle}
             disabled={busy || !motivo.trim()}
           >
-            {busy ? 'Guardando...' : 'Confirmar cambio'}
+            {busy ? 'Guardando...' : info.anular ? 'Confirmar anulación' : 'Confirmar cambio'}
           </button>
         </div>
       </div>
@@ -356,6 +404,7 @@ function CambiarMetodoModal({ info, busy, onClose, onConfirm }) {
   );
 }
 
+const anularStyle = { cursor: 'pointer', justifySelf: 'start', marginTop: 6, padding: '6px 12px', borderRadius: 8, color: 'var(--vg-f-ff9191, #ff9191)', border: '1px solid var(--vg-f-ff9191-a300)', background: 'transparent' };
 const containerStyle = (isMobile) => ({ display: 'grid', gap: 16, padding: isMobile ? 6 : 10 });
 const headerRowStyle = (isMobile) => ({ display: 'flex', justifyContent: 'space-between', alignItems: isMobile ? 'flex-start' : 'center', flexDirection: isMobile ? 'column' : 'row', gap: 12 });
 const titleStyle = (isMobile) => ({ margin: 0, color: 'var(--vg-text-strong)', fontSize: isMobile ? 28 : 34 });

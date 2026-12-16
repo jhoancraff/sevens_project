@@ -78,7 +78,7 @@ def monto_bs_ingreso_extra(ingreso):
 
 
 def _tiene_cobros(lote):
-    return lote.pagos.filter(estado='completado').exists() or lote.ingresos_extra.exists()
+    return lote.pagos.filter(estado='completado').exists() or lote.ingresos_extra.vigentes().exists()
 
 
 def _totales_vigentes(lote):
@@ -90,7 +90,7 @@ def _totales_vigentes(lote):
         cantidad += 1
         bruto_usd += pago.monto
         bruto_bs += monto_bs_pago(pago) or Decimal('0')
-    for ingreso in lote.ingresos_extra.all():
+    for ingreso in lote.ingresos_extra.vigentes():
         cantidad += 1
         bruto_usd += ingreso.monto
         bruto_bs += monto_bs_ingreso_extra(ingreso) or Decimal('0')
@@ -246,6 +246,8 @@ def reubicar_ingreso_extra(ingreso, usuario, motivo, metodo_destino=None, lote_o
             raise LoteError(f'El ingreso pertenece al lote POS #{origen.numero}. Corrígelo desde el detalle de Lotes de punto de venta.')
 
     actual = VGIngresoExtra.objects.select_for_update(of=('self',)).select_related('metodo_pago').get(pk=ingreso.pk)
+    if actual.fecha_anulacion:
+        raise LoteError('El ingreso ya fue anulado.')
     if actual.lote_pos_id != ingreso.lote_pos_id or actual.metodo_pago_id != ingreso.metodo_pago_id:
         raise LoteError('El ingreso cambió de cuenta o de lote. Actualiza e intenta de nuevo.')
     if actual.cierre_turno_id and lote_origen is None and not _is_admin_user(usuario):
@@ -457,7 +459,7 @@ def _preparar_traslado(usuario, origen_id, tipo_registro, registro_id, destino_i
     # Respetar el orden de las anulaciones de pagos y de reubicar_ingreso_extra.
     # Entre dos traslados siempre se bloquean los lotes por clave ascendente.
     pagos = VGPago.objects.select_related('nota_entrega', 'factura')
-    extras = VGIngresoExtra.objects.all()
+    extras = VGIngresoExtra.objects.vigentes()
     metodos = VGMetodoPago.objects.all()
     lotes = VGLotePOS.objects.all()
     if bloquear:
@@ -676,7 +678,7 @@ def anular_lote(lote, usuario, motivo):
         if lote.estado not in ESTADOS_NO_ACREDITADOS:
             raise LoteError('Un lote acreditado ya no se puede anular: revierte la acreditacion primero.')
         pagos = list(lote.pagos.all())
-        tiene_extras = lote.ingresos_extra.exists()
+        tiene_extras = lote.ingresos_extra.vigentes().exists()
         if lote.estado == 'abierto' and (tiene_extras or any(p.estado == 'completado' for p in pagos)):
             raise LoteError('Un lote abierto con cobros no se anula: ciérralo o muévele la cuenta a los cobros.')
         destino = None
@@ -685,7 +687,7 @@ def anular_lote(lote, usuario, motivo):
             lote.save(update_fields=['estado'])
             destino = obtener_o_crear_lote_abierto(lote.metodo_pago, usuario)
             lote.pagos.update(lote_pos=destino)
-            lote.ingresos_extra.update(lote_pos=destino)
+            lote.ingresos_extra.vigentes().update(lote_pos=destino)
             recalcular_lote(destino)
         _anotar(lote, f'[{_sello()}] Anulado por {_etiqueta_usuario(usuario)}: {motivo}'
                 + (f' (cobros movidos al lote #{destino.numero})' if destino else ''))

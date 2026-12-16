@@ -81,6 +81,11 @@ class VGMetodoPago(VGAuditoria):
         return self.nombre
 
 
+class IngresoExtraQuerySet(models.QuerySet):
+    def vigentes(self):
+        return self.filter(fecha_anulacion__isnull=True)
+
+
 class VGIngresoExtra(VGAuditoria):
     """
     Dinero que la cajera recibe junto con el cobro de una nota de entrega pero que
@@ -134,6 +139,14 @@ class VGIngresoExtra(VGAuditoria):
         "sevens.VGCierreTurno", on_delete=models.PROTECT, null=True, blank=True, related_name="ingresos_extra",
         help_text="Cierre de turno que confirmó esta propina/pago extra. Null = pendiente de cierre (ver cierre_turno.py).",
     )
+
+    objects = IngresoExtraQuerySet.as_manager()
+    fecha_anulacion = models.DateTimeField(null=True, blank=True)
+    anulado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True,
+        related_name="ingresos_extra_anulados",
+    )
+    motivo_anulacion = models.TextField(blank=True, default="")
 
     class Meta:
         db_table = "vg_ingresos_extra"

@@ -152,7 +152,7 @@ def extras_pendientes(titular=None, config=None):
     if inicio is None:
         return VGIngresoExtra.objects.none()
     consulta = (
-        VGIngresoExtra.objects
+        VGIngresoExtra.objects.vigentes()
         .filter(cierre_turno__isnull=True, fecha_creacion__gte=inicio, creado_por__isnull=False, lote_pos__isnull=True)
         .exclude(tipo='ingreso_no_facturado')
     )
@@ -299,7 +299,7 @@ def resumen_pendientes(config=None, hasta_fecha=None):
 def lotes_pos_abiertos_con_cobros_de(titular):
     """Lotes POS todavia abiertos que contienen cobros vigentes del titular: hay que cerrarlos antes del cierre de turno."""
     return VGLotePOS.objects.filter(
-        Q(pagos__creado_por=titular, pagos__estado='completado') | Q(ingresos_extra__creado_por=titular),
+        Q(pagos__creado_por=titular, pagos__estado='completado') | Q(ingresos_extra__creado_por=titular, ingresos_extra__fecha_anulacion__isnull=True),
         estado='abierto',
     ).select_related('metodo_pago').distinct()
 
@@ -357,7 +357,7 @@ def modificaciones_de_lineas(lineas):
     ids_pago = [linea.origen_id for linea in lineas if linea.origen == ORIGEN_PAGO]
     ids_extra = [linea.origen_id for linea in lineas if linea.origen == ORIGEN_EXTRA]
     pagos = VGPago.objects.select_related('metodo_pago').in_bulk(ids_pago)
-    extras = VGIngresoExtra.objects.select_related('metodo_pago').in_bulk(ids_extra)
+    extras = VGIngresoExtra.objects.vigentes().select_related('metodo_pago').in_bulk(ids_extra)
 
     correcciones = defaultdict(list)
     for correccion in (
@@ -634,5 +634,5 @@ def cerrar_turno(titular, cerrador, lineas, novedad='', corte=None, ahora=None):
         )
         VGCierreTurnoLinea.objects.bulk_create([VGCierreTurnoLinea(cierre=cierre, **dato) for dato in datos])
         VGPago.objects.filter(pk__in=[oid for (origen, oid) in pedidas if origen == ORIGEN_PAGO]).update(cierre_turno=cierre)
-        VGIngresoExtra.objects.filter(pk__in=[oid for (origen, oid) in pedidas if origen == ORIGEN_EXTRA]).update(cierre_turno=cierre)
+        VGIngresoExtra.objects.vigentes().filter(pk__in=[oid for (origen, oid) in pedidas if origen == ORIGEN_EXTRA]).update(cierre_turno=cierre)
         return cierre

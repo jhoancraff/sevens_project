@@ -770,7 +770,7 @@ def _build_cierre_lote_pos_bytes(lote, es_reimpresion=False):
         if referencia:
             detalle = f'{detalle[:14]} Ref:{referencia[:12]}'.strip()
         filas.append((pago.fecha_pago, _origen_pago_corto(pago), pago.monto, monto_bs, detalle))
-    for ingreso in lote.ingresos_extra.all():
+    for ingreso in lote.ingresos_extra.vigentes():
         filas.append((
             ingreso.fecha_creacion, ingreso.get_tipo_display(), ingreso.monto,
             monto_bs_ingreso_extra(ingreso), ingreso.descripcion,

@@ -321,7 +321,7 @@ def _cargar_pool(cuenta, desde, hasta, es_credito):
                 f'Transferencia entre cuentas: {t.concepto}', texto=t.concepto,
                 extra={'referencia_original': t.referencia},
             ))
-        for i in VGIngresoExtra.objects.filter(
+        for i in VGIngresoExtra.objects.vigentes().filter(
             metodo_pago_id__in=ids_sin_efectivo, fecha_creacion__date__range=(desde, hasta), lote_pos__isnull=True,
         ).select_related('metodo_pago'):
             monto = _bs(i.monto, i.tasa_cambio_referencia)
@@ -457,6 +457,8 @@ def _movimientos_en_rango(cuenta, desde, hasta):
 
 
 def _guardar_vinculo(mov, candidato, ev, estado, usuario, metodo=None, nota=None):
+    if candidato.tipo == 'ingreso_extra' and not VGIngresoExtra.objects.vigentes().select_for_update().filter(pk=candidato.id).exists():
+        raise AccionInvalida('El ingreso ya no está vigente. Actualiza la conciliación.')
     return VGConciliacionMovimiento.objects.update_or_create(
         movimiento=mov, origen_tipo=candidato.tipo, origen_id=candidato.id,
         defaults={

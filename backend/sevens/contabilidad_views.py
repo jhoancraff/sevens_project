@@ -40,17 +40,19 @@ from .lotes_pos import (
     mover_pago_de_lote,
     monto_bs_ingreso_extra,
     monto_bs_pago,
+    recalcular_lote,
     reubicar_ingreso_extra,
     reabrir_lote,
     revertir_acreditacion,
     validar_cambio_metodo_pago,
 )
-from .auth_helpers import _auth_response, _is_admin_user, _is_cajera_user
+from .auth_helpers import _auth_response, _get_role_name, _is_admin_user, _is_cajera_user, _is_owner_user
 from .cierre_turno import mensaje_pendientes_cierre_de_caja, pendientes_para_cierre_de_caja
 from .models import (
     VGAbonoCompra,
     VGCierreCaja,
     VGConciliacionBancaria,
+    VGConciliacionMovimiento,
     VGConsignacionCaja,
     VGCorreccionMetodoPago,
     VGDetallePedido,
@@ -158,7 +160,7 @@ def ingresos_extra_view(request):
         # revisa las propinas/pagos extra de su turno actual — el historial
         # completo por fecha ya se ve en el cuadre de caja (diario o por rango).
         ingresos = (
-            VGIngresoExtra.objects
+            VGIngresoExtra.objects.vigentes()
             .filter(fecha_creacion__date=timezone.localdate())
             .exclude(tipo='ingreso_no_facturado')
             .select_related('metodo_pago', 'creado_por', 'lote_pos')
@@ -270,7 +272,7 @@ def admin_ingresos_no_facturados_view(request):
         return _auth_response({'ok': False, 'message': '"Desde" no puede ser posterior a "Hasta".'}, status=400)
 
     ingresos_qs = (
-        VGIngresoExtra.objects
+        VGIngresoExtra.objects.vigentes()
         .filter(tipo='ingreso_no_facturado', fecha_creacion__date__gte=desde, fecha_creacion__date__lte=hasta)
         .select_related('metodo_pago', 'creado_por', 'lote_pos')
     )
@@ -592,6 +594,82 @@ def _ultimas_correcciones_por_registro(tipo, registro_ids):
     return resultado
 
 
+def _puede_anular_extra(usuario):
+    return _is_owner_user(usuario) or _get_role_name(usuario).lower() == 'administrador'
+
+
+def _bloqueo_extra(ingreso, caja_cerrada, vinculos):
+    if ingreso.cierre_turno_id:
+        return 'El movimiento ya está en un cierre de turno.'
+    if caja_cerrada:
+        return 'La caja de ese día ya está cerrada.'
+    if ingreso.lote_pos_id and ingreso.lote_pos.estado != 'abierto':
+        return f'El lote POS #{ingreso.lote_pos.numero} está {ingreso.lote_pos.estado}.'
+    if ingreso.pk in vinculos:
+        return 'Revisa la conciliación bancaria. Desvincula el movimiento o rechaza la sugerencia antes de anular.'
+    return ''
+
+
+def _vinculos_extra(ids):
+    return VGConciliacionMovimiento.objects.filter(
+        origen_tipo='ingreso_extra', origen_id__in=ids, estado__in=['sugerido', 'confirmado'],
+    ).values_list('origen_id', flat=True)
+
+
+def _historial_anulaciones(desde, hasta):
+    anulados = VGIngresoExtra.objects.filter(
+        fecha_creacion__date__range=(desde, hasta), fecha_anulacion__isnull=False,
+    ).select_related('metodo_pago', 'creado_por', 'lote_pos', 'anulado_por').order_by('-fecha_anulacion')
+    return [{
+        **_serialize_ingreso_extra(item),
+        'anulado_por': item.anulado_por.get_full_name() or item.anulado_por.username,
+        'fecha_anulacion': item.fecha_anulacion.isoformat(),
+        'motivo_anulacion': item.motivo_anulacion,
+    } for item in anulados]
+
+
+@transaction.atomic
+def _anular_ingreso_extra(request, data, fecha):
+    if not _puede_anular_extra(request.user):
+        return _auth_response({'ok': False, 'message': 'Solo administración puede anular.'}, status=403)
+    motivo = data.get('motivo')
+    if not isinstance(motivo, str) or not 1 <= len(motivo.strip()) <= 500:
+        return _auth_response({'ok': False, 'message': 'Escribe un motivo de hasta 500 caracteres.'}, status=400)
+    registro_id = data.get('id')
+    if isinstance(registro_id, str) and registro_id.isdecimal() and len(registro_id) <= 19:
+        registro_id = int(registro_id)
+    if type(registro_id) is not int or not 0 < registro_id < 2**63:
+        return _auth_response({'ok': False, 'message': 'Registro inválido.'}, status=400)
+
+    # El lote se bloquea antes del ingreso, igual que al cambiar de cuenta.
+    consulta = VGIngresoExtra.objects.filter(
+        pk=registro_id, fecha_creacion__date=fecha, tipo__in=['propina', 'pago_extra'],
+    )
+    lote_id = consulta.values_list('lote_pos_id', flat=True).first()
+    lote = VGLotePOS.objects.select_for_update().get(pk=lote_id) if lote_id else None
+    # Un traslado POS puede tener bloqueado el ingreso y esperar por el lote.
+    ingreso = consulta.select_for_update(skip_locked=True).first()
+    if not ingreso and consulta.exists():
+        return _auth_response({'ok': False, 'message': 'Movimiento en uso. Intenta de nuevo.'}, status=409)
+    if not ingreso:
+        return _auth_response({'ok': False, 'message': 'No existe ese pago extra o propina en la fecha.'}, status=404)
+    if ingreso.fecha_anulacion:
+        return _auth_response({'ok': False, 'message': 'El movimiento ya fue anulado.'}, status=409)
+    if ingreso.lote_pos_id != lote_id or data.get('metodo_pago_id', ingreso.metodo_pago_id) != ingreso.metodo_pago_id:
+        return _auth_response({'ok': False, 'message': 'Cambió la cuenta o el lote. Actualiza el reporte.'}, status=409)
+
+    bloqueo = _bloqueo_extra(ingreso, VGCierreCaja.objects.filter(fecha=fecha).exists(), _vinculos_extra([ingreso.pk]))
+    if bloqueo:
+        return _auth_response({'ok': False, 'message': bloqueo}, status=409)
+    ingreso.fecha_anulacion = timezone.now()
+    ingreso.anulado_por = ingreso.actualizado_por = request.user
+    ingreso.motivo_anulacion = motivo.strip()
+    ingreso.save(update_fields=['fecha_anulacion', 'anulado_por', 'motivo_anulacion', 'actualizado_por', 'fecha_actualizacion'])
+    if lote:
+        recalcular_lote(lote)
+    return _auth_response({'ok': True, 'message': 'Anulación registrada.'})
+
+
 @csrf_exempt
 def reporte_cuadre_caja_view(request):
     """
@@ -620,7 +698,7 @@ def reporte_cuadre_caja_view(request):
         totales = totales_pagos_por_metodo(fecha)
         consignaciones = VGConsignacionCaja.objects.filter(fecha=fecha).select_related('creado_por')
         ingresos_extra_dia = (
-            VGIngresoExtra.objects
+            VGIngresoExtra.objects.vigentes()
             .filter(fecha_creacion__date=fecha)
             .exclude(tipo='ingreso_no_facturado')
             .select_related('metodo_pago', 'creado_por', 'lote_pos')
@@ -636,6 +714,8 @@ def reporte_cuadre_caja_view(request):
         tasa = tasa_para_fecha(fecha)
 
         correcciones_pago = _ultimas_correcciones_por_registro('pago', [item.id for item in pagos_dia])
+        puede_anular = _puede_anular_extra(request.user)
+        vinculados = set(_vinculos_extra([i.pk for i in ingresos_extra_dia])) if puede_anular else set()
         correcciones_ingreso = _ultimas_correcciones_por_registro('ingreso_extra', [item.id for item in ingresos_extra_dia])
         cuentas_disp, _bancos_disp = disponibilidad_por_cuenta(fecha)
         # La cuenta "Por cobrar a Cashea" no es dinero disponible.
@@ -665,8 +745,13 @@ def reporte_cuadre_caja_view(request):
             'cashea_por_cobrar': _serialize_cashea_por_cobrar(),
             'consignaciones': [_serialize_consignacion(item) for item in consignaciones],
             'total_consignado': str(total_consignado(fecha)),
+            'puede_anular_extra': puede_anular,
+            'anulaciones_extra': _historial_anulaciones(fecha, fecha) if puede_anular else [],
             'ingresos_extra_dia': [
-                {**_serialize_ingreso_extra(item), 'ultima_correccion': correcciones_ingreso.get(item.id)}
+                {
+                    **_serialize_ingreso_extra(item), 'ultima_correccion': correcciones_ingreso.get(item.id),
+                    'bloqueo_anulacion': _bloqueo_extra(item, cierre is not None, vinculados) if puede_anular else '',
+                }
                 for item in ingresos_extra_dia
             ],
             'total_ingresos_extra_dia': str(sum((item.monto for item in ingresos_extra_dia), Decimal('0'))),
@@ -696,6 +781,11 @@ def reporte_cuadre_caja_view(request):
     fecha = _parse_fecha_reporte(data.get('fecha'))
     if fecha is None:
         return _auth_response({'ok': False, 'message': 'Fecha invalida.'}, status=400)
+
+    if action == 'anular_ingreso_extra':
+        if request.content_type != 'application/json':
+            return _auth_response({'ok': False, 'message': 'Se requiere JSON.'}, status=415)
+        return _anular_ingreso_extra(request, data, fecha)
 
     if action == 'cambiar_metodo_pago':
         tipo = str(data.get('tipo', '')).strip().lower()
@@ -756,7 +846,7 @@ def reporte_cuadre_caja_view(request):
 
         # tipo == 'ingreso_extra'
         try:
-            ingreso = VGIngresoExtra.objects.select_related('metodo_pago').get(
+            ingreso = VGIngresoExtra.objects.vigentes().select_related('metodo_pago').get(
                 pk=registro_id, fecha_creacion__date=fecha,
             )
         except VGIngresoExtra.DoesNotExist:
@@ -836,6 +926,10 @@ def reporte_cuadre_caja_view(request):
             if fecha == timezone.localdate():
                 lotes_autocerrados = autoclausurar_lotes_abiertos(request.user)
 
+            # Serializar el cálculo del cierre con las anulaciones de ese día.
+            list(VGIngresoExtra.objects.vigentes().select_for_update().filter(
+                fecha_creacion__date=fecha, tipo__in=['propina', 'pago_extra'],
+            ).order_by('pk').values_list('pk', flat=True))
             efectivo_esperado = efectivo_esperado_dia(fecha)
             consignado = total_consignado(fecha)
             if not contado_explicito:
@@ -909,7 +1003,7 @@ def reporte_cuadre_caja_rango_view(request):
     resumen = resumen_cuadre_caja_rango(desde, hasta)
 
     ingresos_extra_rango = (
-        VGIngresoExtra.objects
+        VGIngresoExtra.objects.vigentes()
         .filter(fecha_creacion__date__gte=desde, fecha_creacion__date__lte=hasta)
         .exclude(tipo='ingreso_no_facturado')
         .select_related('metodo_pago', 'creado_por', 'lote_pos')
@@ -923,6 +1017,7 @@ def reporte_cuadre_caja_rango_view(request):
         'resumen_ventas': {
             key: str(value) for key, value in resumen_ventas_rango(desde, hasta).items()
         },
+        'anulaciones_extra': _historial_anulaciones(desde, hasta) if _puede_anular_extra(request.user) else [],
         'ingresos_extra_rango': [_serialize_ingreso_extra(item) for item in ingresos_extra_rango],
         'total_ingresos_extra_rango': str(sum((item.monto for item in ingresos_extra_rango), Decimal('0'))),
         'cashea_por_cobrar': _serialize_cashea_por_cobrar(),
@@ -2279,7 +2374,7 @@ def _serialize_lote(lote, incluir_pagos=False, es_admin=False):
         'fecha_acreditacion': lote.fecha_acreditacion.isoformat() if lote.fecha_acreditacion else None,
         'acreditado_por': (lote.acreditado_por.get_full_name() or lote.acreditado_por.username) if lote.acreditado_por else '',
         'notas': lote.notas,
-        'num_pagos': lote.pagos.filter(estado='completado').count() + lote.ingresos_extra.count(),
+        'num_pagos': lote.pagos.filter(estado='completado').count() + lote.ingresos_extra.vigentes().count(),
         'monto_usd': str(lote.monto_bruto_usd),
         'monto_bs': str(lote.monto_bruto_sistema_bs),
     }
@@ -2308,7 +2403,7 @@ def _serialize_lote(lote, incluir_pagos=False, es_admin=False):
                 'fecha_pago': pago.fecha_pago.isoformat(),
                 'estado': pago.estado,
             })
-        for ingreso in lote.ingresos_extra.all():
+        for ingreso in lote.ingresos_extra.vigentes():
             monto_bs = monto_bs_ingreso_extra(ingreso)
             pagos.append({
                 'id': ingreso.id, 'tipo_registro': 'ingreso_extra', 'tipo_label': ingreso.get_tipo_display(),
@@ -2516,7 +2611,7 @@ def admin_lotes_pos_view(request):
             tipo_registro = data.get('tipo_registro', 'pago')
             if tipo_registro not in ('pago', 'ingreso_extra'):
                 raise LoteError('Tipo de registro inválido.')
-            registros = lote.ingresos_extra if tipo_registro == 'ingreso_extra' else lote.pagos
+            registros = lote.ingresos_extra.vigentes() if tipo_registro == 'ingreso_extra' else lote.pagos
             try:
                 pago = registros.get(pk=int(data.get('pago_id')))
             except (TypeError, ValueError, VGPago.DoesNotExist, VGIngresoExtra.DoesNotExist):
