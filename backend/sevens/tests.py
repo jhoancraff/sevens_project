@@ -4842,13 +4842,14 @@ class ReporteInventarioPdfTests(TestCase):
 
     def test_usa_el_costo_efectivo_y_no_omite_ingredientes_por_su_numero(self):
         from unittest import mock
-        from sevens.models import VGIngrediente
+        from sevens.models import VGIngrediente, VGCategoriaIngrediente
+        categoria = VGCategoriaIngrediente.objects.create(nombre="Insumos PDF")
         # costo_unitario desincronizado (0.5) pero el envase dice 10 / 1000 = 0.01 por gramo
         VGIngrediente.objects.create(
-            nombre='Harina PDF test', unidad_medida='g', stock_actual='2000', costo_unitario='0.5',
+            categoria=categoria, nombre='Harina PDF test', unidad_medida='g', stock_actual='2000', costo_unitario='0.5',
             contenido_envase='1000', peso_real='1000', precio_compra='10.00',
         )
-        VGIngrediente.objects.create(id=285, nombre='Queso PDF test', unidad_medida='g', stock_actual='1', costo_unitario='1')
+        VGIngrediente.objects.create(id=285, categoria=categoria, nombre='Queso PDF test', unidad_medida='g', stock_actual='1', costo_unitario='1')
         self.client.force_login(self.admin)
         with mock.patch('sevens.reportes_pdf_views.generar_pdf_inventario', return_value=b'%PDF-falso') as generar:
             r = self.client.get(self.URL)
@@ -7011,9 +7012,8 @@ class CategoriasInventarioTests(TestCase):
         self.assertIn('inventario-carnes-', r['Content-Disposition'])
 
         r, generar = pedir(categoria_id='sin')
-        self.assertEqual([i['nombre'] for i in generar.call_args.args[0]], ['Sal CAT'])
-        self.assertEqual(generar.call_args.kwargs['categoria_nombre'], 'Sin categoría')
-        self.assertIn('inventario-sin-categoria-', r['Content-Disposition'])
+        self.assertEqual(r.status_code, 400)
+        generar.assert_not_called()
 
         r, generar = pedir(categoria_id='con')
         self.assertEqual(r.status_code, 200)
@@ -7022,13 +7022,13 @@ class CategoriasInventarioTests(TestCase):
         self.assertIn('inventario-con-categoria-', r['Content-Disposition'])
 
         r, generar = pedir()
-        self.assertEqual(len(generar.call_args.args[0]), 3)
+        self.assertCountEqual([i['nombre'] for i in generar.call_args.args[0]], ['Pollo CAT', 'Bolsa CAT'])
         self.assertIsNone(generar.call_args.kwargs['categoria_nombre'])
 
         self.assertEqual(self.client.get(f'{self.PDF}?categoria_id=99999').status_code, 400)
 
         # Sin filtro y con categorias: un PDF real por bloques; con filtro, tabla de esa categoria.
-        for url in (self.PDF, f'{self.PDF}?categoria_id={carnes}', f'{self.PDF}?categoria_id=sin'):
+        for url in (self.PDF, f'{self.PDF}?categoria_id={carnes}', f'{self.PDF}?categoria_id=con'):
             r = self.client.get(url)
             self.assertEqual(r.status_code, 200)
             self.assertTrue(r.content.startswith(b'%PDF'))

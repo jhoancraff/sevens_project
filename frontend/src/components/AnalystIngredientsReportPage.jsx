@@ -15,7 +15,7 @@ function AnalystIngredientsReportPage({ isMobile, onBack, onEdit, onImport, onCa
   const [filtroInicial] = useState(leerFiltroInventario);
   const [items, setItems] = useState([]);
   const [categorias, setCategorias] = useState([]);
-  // '' = todas, 'con' = clasificadas, 'sin' = sin categoría, o el id de la categoría.
+  // 'con' reúne todas las categorías del reporte.
   const [filtroCategoria, setFiltroCategoria] = useState(filtroInicial.categoria);
   const [seleccion, setSeleccion] = useState(() => new Set());
   const [categoriaLote, setCategoriaLote] = useState('');
@@ -57,11 +57,7 @@ function AnalystIngredientsReportPage({ isMobile, onBack, onEdit, onImport, onCa
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
     return items.filter((item) => {
-      if (filtroCategoria === 'con') {
-        if (!item.categoria) return false;
-      } else if (filtroCategoria === 'sin') {
-        if (item.categoria) return false;
-      } else if (filtroCategoria && String(item.categoria) !== filtroCategoria) {
+      if (!item.categoria || (filtroCategoria !== 'con' && String(item.categoria) !== filtroCategoria)) {
         return false;
       }
       if (!query) {
@@ -225,9 +221,7 @@ function AnalystIngredientsReportPage({ isMobile, onBack, onEdit, onImport, onCa
               style={selectStyle}
               className="admin-dark-select"
             >
-              <option value="">Todas las categorías</option>
-              <option value="con">Solo con categoría</option>
-              <option value="sin">Sin categoría</option>
+              <option value="con">Todas las categorías</option>
               {categorias.map((categoria) => (
                 <option key={categoria.id} value={String(categoria.id)}>
                   {categoria.nombre}{categoria.activo ? '' : ' (inactiva)'}

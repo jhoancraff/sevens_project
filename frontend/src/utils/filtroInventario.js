@@ -12,7 +12,7 @@ export function leerFiltroInventario() {
       return { ...INICIAL };
     }
     return {
-      categoria: typeof guardado.categoria === 'string' ? guardado.categoria : INICIAL.categoria,
+      categoria: typeof guardado.categoria === 'string' && /^\d+$/.test(guardado.categoria) ? guardado.categoria : INICIAL.categoria,
       busqueda: typeof guardado.busqueda === 'string' ? guardado.busqueda : '',
       pagina: Number.isInteger(guardado.pagina) && guardado.pagina > 0 ? guardado.pagina : 0,
     };

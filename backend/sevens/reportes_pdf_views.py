@@ -113,19 +113,14 @@ def reporte_inventario_pdf_view(request):
     (stock x costo) y stock actual. Usa el mismo costo "efectivo" y la misma lista (sin
     los ingredientes ocultos) que "Ver inventario actual", asi el PDF coincide con la pantalla.
     """
-    consulta = VGIngrediente.objects.all()
+    consulta = VGIngrediente.objects.filter(categoria__isnull=False)
 
-    # Tanto el inventario completo como 'con' conservan los bloques y subtotales por categoría.
+    # Las descargas sin parámetros también excluyen los ingredientes sin clasificar.
     categoria_raw = str(request.GET.get('categoria_id') or '').strip().lower()
     categoria_nombre = None
     nombre_archivo = 'inventario-actual'
     if categoria_raw == 'con':
-        consulta = consulta.filter(categoria__isnull=False)
         nombre_archivo = 'inventario-con-categoria'
-    elif categoria_raw == 'sin':
-        consulta = consulta.filter(categoria__isnull=True)
-        categoria_nombre = 'Sin categoría'
-        nombre_archivo = 'inventario-sin-categoria'
     elif categoria_raw:
         try:
             categoria = VGCategoriaIngrediente.objects.get(pk=int(categoria_raw))
