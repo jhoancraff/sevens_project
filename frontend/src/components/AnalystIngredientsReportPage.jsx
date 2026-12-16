@@ -15,7 +15,7 @@ function AnalystIngredientsReportPage({ isMobile, onBack, onEdit, onImport, onCa
   const [filtroInicial] = useState(leerFiltroInventario);
   const [items, setItems] = useState([]);
   const [categorias, setCategorias] = useState([]);
-  // '' = todas, 'sin' = sin categoría, o el id de la categoría.
+  // '' = todas, 'con' = clasificadas, 'sin' = sin categoría, o el id de la categoría.
   const [filtroCategoria, setFiltroCategoria] = useState(filtroInicial.categoria);
   const [seleccion, setSeleccion] = useState(() => new Set());
   const [categoriaLote, setCategoriaLote] = useState('');
@@ -57,10 +57,11 @@ function AnalystIngredientsReportPage({ isMobile, onBack, onEdit, onImport, onCa
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
     return items.filter((item) => {
-      if (filtroCategoria === 'sin' && item.categoria) {
-        return false;
-      }
-      if (filtroCategoria && filtroCategoria !== 'sin' && String(item.categoria) !== filtroCategoria) {
+      if (filtroCategoria === 'con') {
+        if (!item.categoria) return false;
+      } else if (filtroCategoria === 'sin') {
+        if (item.categoria) return false;
+      } else if (filtroCategoria && String(item.categoria) !== filtroCategoria) {
         return false;
       }
       if (!query) {
@@ -198,7 +199,7 @@ function AnalystIngredientsReportPage({ isMobile, onBack, onEdit, onImport, onCa
             params={{ categoria_id: filtroCategoria }}
             onError={showError}
           >
-            {filtroCategoria ? 'Descargar PDF de esta categoría' : 'Descargar PDF'}
+            {filtroCategoria && filtroCategoria !== 'con' ? 'Descargar PDF de esta categoría' : 'Descargar PDF'}
           </BotonDescargarPdf>
           <MenuAcciones
             label="Más acciones"
@@ -225,6 +226,7 @@ function AnalystIngredientsReportPage({ isMobile, onBack, onEdit, onImport, onCa
               className="admin-dark-select"
             >
               <option value="">Todas las categorías</option>
+              <option value="con">Solo con categoría</option>
               <option value="sin">Sin categoría</option>
               {categorias.map((categoria) => (
                 <option key={categoria.id} value={String(categoria.id)}>
