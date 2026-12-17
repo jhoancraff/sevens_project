@@ -4,9 +4,7 @@ from sevens.impresion_termica import (
     _build_ticket_bytes,
     _build_ticket_secundario_bytes,
     _collect_print_items,
-    _datos_comanda,
     _bloques_comanda,
-    _titulo_estacion,
 )
 from sevens.models import (
     VGCategoriaProducto, VGDetallePedido, VGDetallePedidoOpcion, VGGrupoOpcionProducto, VGPedido, VGProducto, VGRol, VGUsuario,
@@ -41,26 +39,6 @@ class CategoriasOcultasBase(TestCase):
         return _collect_print_items(detalles), detalles
 
 
-class TituloDeLaComandaTests(CategoriasOcultasBase):
-    def test_las_categorias_ocultas_no_salen_en_el_titulo(self):
-        self.assertEqual(_titulo_estacion([self.oculta, self.entradas, self.guarniciones]), 'ENTRADAS OC / GUARNICIONES OC')
-
-    def test_sin_ocultas_el_titulo_es_el_de_siempre(self):
-        self.assertEqual(_titulo_estacion([self.guarniciones, self.entradas]), 'ENTRADAS OC / GUARNICIONES OC')
-
-    def test_si_solo_hay_una_oculta_se_usan_las_visibles_de_esa_impresora(self):
-        self.assertEqual(_titulo_estacion([self.oculta]), 'ENTRADAS OC / GUARNICIONES OC')
-
-    def test_si_no_hay_ninguna_visible_el_titulo_es_comanda(self):
-        VGCategoriaProducto.objects.filter(pk__in=[self.entradas.pk, self.guarniciones.pk]).update(activa=False)
-        self.assertEqual(_titulo_estacion([self.oculta]), 'COMANDA')
-
-    def test_el_titulo_va_en_los_datos_de_la_comanda_dibujada(self):
-        pedido = self.pedido()
-        datos = _datos_comanda(pedido, _titulo_estacion([self.entradas, self.oculta]), [])
-        self.assertEqual(datos['estacion'], 'ENTRADAS OC')
-
-
 class ComandaImpresaTests(CategoriasOcultasBase):
     def armar(self):
         pedido = self.pedido()
@@ -72,19 +50,19 @@ class ComandaImpresaTests(CategoriasOcultasBase):
         return pedido, items, detalles
 
     @override_settings(COMANDA_GRAFICA=False)
-    def test_la_comanda_de_texto_no_imprime_la_categoria_oculta(self):
+    def test_la_comanda_de_texto_no_imprime_categorias(self):
         pedido, items, _ = self.armar()
         ticket = _build_ticket_bytes(pedido, [self.entradas, self.oculta], items)
-        self.assertIn(b'ENTRADAS OC', ticket)
+        self.assertNotIn(b'ENTRADAS OC', ticket)
         self.assertNotIn('ACOMPAÑANTES'.encode('cp1252'), ticket)
 
-    def test_la_comanda_dibujada_usa_el_titulo_sin_la_oculta(self):
+    def test_la_comanda_dibujada_omite_la_estacion(self):
         pedido, items, _ = self.armar()
         with self.settings(COMANDA_GRAFICA=True):
             from unittest.mock import patch
             with patch('sevens.impresion_termica._comanda_a_bytes', return_value=b'x') as dibujar:
                 _build_ticket_bytes(pedido, [self.entradas, self.oculta], items)
-        self.assertEqual(dibujar.call_args.args[0]['estacion'], 'ENTRADAS OC')
+        self.assertNotIn('estacion', dibujar.call_args.args[0])
 
     def test_el_plato_armado_no_escribe_la_categoria_oculta(self):
         pedido = self.pedido()
@@ -94,7 +72,7 @@ class ComandaImpresaTests(CategoriasOcultasBase):
         VGDetallePedido.objects.create(pedido=pedido, producto=arepa, cantidad=1, precio_unitario='5', estado='pendiente', grupo_armado=1)
         items, _ = self.items(pedido)
         (bloque,) = _bloques_comanda(items)
-        self.assertEqual(bloque['plato'], 'PLATO 1 - ENTRADAS OC')
+        self.assertEqual(bloque['plato'], 'PLATO 1')
 
     def test_un_plato_armado_solo_con_categoria_oculta_queda_como_plato_n(self):
         pedido = self.pedido()
