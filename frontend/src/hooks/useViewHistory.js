@@ -239,5 +239,5 @@ export default function useViewHistory(rootView) {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  return { activeView, goToView, goBackView, replaceView };
+  return { activeView, previousView: stackRef.current.at(-2), goToView, goBackView, replaceView };
 }

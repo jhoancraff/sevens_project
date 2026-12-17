@@ -33,13 +33,15 @@ const ESTADO_LABEL = {
 
 const FILAS_POR_PAGINA = 50;
 
-function ReporteVentasDiaPage({ isMobile, onBack }) {
+function ReporteVentasDiaPage({ isMobile, onBack, rangoInicio }) {
   // El rango se lee una sola vez al montar (viene del cuadre por rango, ver
   // ReporteCuadreCajaRangoPage) — si esta presente, esta pantalla opera en
   // "modo rango": consulta desde/hasta en vez de un solo dia y no permite
   // corregir la cuenta de un pago (esa correccion necesita un dia puntual).
-  const [rango] = useState(() => getRangoSeleccionado());
-  const [fecha, setFecha] = useState(() => getFechaSeleccionada(todayIso()));
+  const [rango] = useState(() => rangoInicio
+    ? (rangoInicio.desde === rangoInicio.hasta ? null : rangoInicio)
+    : getRangoSeleccionado());
+  const [fecha, setFecha] = useState(() => rangoInicio?.desde || getFechaSeleccionada(todayIso()));
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
@@ -210,7 +212,7 @@ function ReporteVentasDiaPage({ isMobile, onBack }) {
     <section style={containerStyle(isMobile)}>
       <div className="no-print" style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
         <button type="button" onClick={onBack} style={backButtonStyle}>
-          ← Volver a Cuadre de caja{rango ? ' por rango' : ''}
+          ← Volver a {rangoInicio ? 'Inicio' : rango ? 'Cuadre de caja por rango' : 'Cuadre de caja'}
         </button>
         {/* PDF de las notas de entrega de este dia (o del rango que viene del cuadre por rango). */}
         <BotonDescargarPdf

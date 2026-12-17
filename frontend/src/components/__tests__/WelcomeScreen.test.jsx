@@ -22,6 +22,14 @@ function iniciar(ancho, tactil, isAdmin = false) {
   return salir;
 }
 
+it('permite volver al panel de inicio desde el acceso rápido de inventario', async () => {
+  vi.stubGlobal('scrollTo', vi.fn());
+  iniciar(1440, false, true);
+  fireEvent.click(await screen.findByRole('button', { name: 'Inventario' }));
+  fireEvent.click(await screen.findByRole('button', { name: /Volver a Inicio/ }));
+  expect(await screen.findByText('Accesos rápidos')).toBeVisible();
+});
+
 it('mantiene Contabilidad activa al abrir Inventario y sus opciones', async () => {
   iniciar(1440, false, true);
   const menu = within(await screen.findByRole('complementary'));

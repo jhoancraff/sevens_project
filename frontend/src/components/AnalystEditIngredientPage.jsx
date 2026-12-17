@@ -26,7 +26,7 @@ const unidadOptions = [
   { value: 'unidad', label: 'Unidad' },
 ];
 
-function AnalystEditIngredientPage({ isMobile, ingredientId, onBack }) {
+function AnalystEditIngredientPage({ isMobile, ingredientId, desdeInicio, onBack }) {
   const [form, setForm] = useState(emptyForm);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -226,7 +226,7 @@ function AnalystEditIngredientPage({ isMobile, ingredientId, onBack }) {
 
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               <button type="submit" style={primaryButtonStyle} disabled={saving}>{saving ? 'Guardando...' : 'Guardar cambios'}</button>
-              <button type="button" onClick={() => guard(onBack)} style={secondaryButtonStyle}>Volver al reporte</button>
+              <button type="button" onClick={() => guard(onBack)} style={secondaryButtonStyle}>{desdeInicio ? 'Volver a Inicio' : 'Volver al reporte'}</button>
             </div>
           </>
         ) : null}

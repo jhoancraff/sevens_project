@@ -23,9 +23,9 @@ function formatFechaHora(iso) {
   return `${fechaTexto}, ${horaTexto}`;
 }
 
-function AnalystMovimientoProductosPage({ isMobile, onBack }) {
-  const [desde, setDesde] = useState(todayIso());
-  const [hasta, setHasta] = useState(todayIso());
+function AnalystMovimientoProductosPage({ isMobile, onBack, rangoInicio }) {
+  const [desde, setDesde] = useState(rangoInicio?.desde || todayIso());
+  const [hasta, setHasta] = useState(rangoInicio?.hasta || todayIso());
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -97,7 +97,7 @@ function AnalystMovimientoProductosPage({ isMobile, onBack }) {
     <section style={containerStyle(isMobile)}>
       <div className="no-print" style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
         <button type="button" onClick={onBack} style={backButtonStyle}>
-          ← Volver a Contabilidad
+          ← Volver a {rangoInicio ? 'Inicio' : 'Contabilidad'}
         </button>
         <button type="button" onClick={() => window.print()} style={printButtonStyle}>
           Imprimir / Guardar PDF

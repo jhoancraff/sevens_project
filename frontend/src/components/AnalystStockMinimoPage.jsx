@@ -27,7 +27,7 @@ function textoAviso(aviso) {
 
 // Inventario → Stock mínimo. El mismo reporte que se manda cada día por Telegram o WhatsApp (ingredientes con stock mínimo
 // definido que están en ese mínimo o por debajo), para darle seguimiento y reponerlos cargando una compra.
-function AnalystStockMinimoPage({ isMobile, onBack, onEdit, onCargarCompra }) {
+function AnalystStockMinimoPage({ isMobile, desdeInicio, onBack, onEdit, onCargarCompra }) {
   const [datos, setDatos] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busqueda, setBusqueda] = useState('');
@@ -103,7 +103,7 @@ function AnalystStockMinimoPage({ isMobile, onBack, onEdit, onCargarCompra }) {
 
   return (
     <section style={containerStyle(isMobile)}>
-      <button type="button" onClick={onBack} style={backButtonStyle}>← Volver a Inventario</button>
+      <button type="button" onClick={onBack} style={backButtonStyle}>{desdeInicio ? '← Volver a Inicio' : '← Volver a Inventario'}</button>
 
       <div>
         <h2 style={titleStyle(isMobile)}>Stock mínimo</h2>

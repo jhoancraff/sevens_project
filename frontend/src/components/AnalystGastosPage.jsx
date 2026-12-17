@@ -24,7 +24,7 @@ const emptyForm = {
   metodo_pago_id: '',
 };
 
-function AnalystGastosPage({ isMobile, onBack, onVerComprobante, onVerReporte }) {
+function AnalystGastosPage({ isMobile, desdeInicio, onBack, onVerComprobante, onVerReporte }) {
   const [categorias, setCategorias] = useState([]);
   const [metodosPago, setMetodosPago] = useState([]);
   const [form, setForm] = useState(emptyForm);
@@ -182,7 +182,7 @@ function AnalystGastosPage({ isMobile, onBack, onVerComprobante, onVerReporte })
   return (
     <section style={containerStyle(isMobile)}>
       <button type="button" onClick={() => guard(onBack)} style={backButtonStyle}>
-        ← Volver a Contabilidad
+        {desdeInicio ? '← Volver a Inicio' : '← Volver a Contabilidad'}
       </button>
 
       <div style={headerRowStyle}>

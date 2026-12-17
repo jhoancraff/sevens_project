@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { limpiarFechaSeleccionada, limpiarRangoSeleccionado } from '../utils/fechaContabilidad';
+import InicioDashboard from './InicioDashboard';
 import useExchangeRate from '../hooks/useExchangeRate';
 import AdminPanelPage from './AdminPanelPage';
 import ComidaEmpleadosPage from './ComidaEmpleadosPage';
@@ -131,7 +132,8 @@ function WelcomeScreen({ name, role, isAdmin, isOwner, onBack }) {
   // subvista (empuja historial); goBackView = volver a la anterior (la misma
   // acción que dispara el Atrás físico); replaceView = correcciones
   // automáticas de permisos que no son navegación real del usuario.
-  const { activeView, goToView, goBackView, replaceView } = useViewHistory('home');
+  const { activeView, previousView, goToView, goBackView, replaceView } = useViewHistory('home');
+  const desdeInicio = previousView === 'home';
   // Inventario pertenece a Contabilidad aunque conserve las rutas internas de administración.
   const enInventario = activeView.startsWith('admin-ingredients')
     || activeView.startsWith('admin-inventario-')
@@ -139,6 +141,8 @@ function WelcomeScreen({ name, role, isAdmin, isOwner, onBack }) {
     || activeView === 'admin-alertas-costos';
   const enContabilidad = activeView.startsWith('contabilidad') || enInventario;
   const enConfiguracion = activeView.startsWith('admin') && !enInventario;
+  const [periodoInicio, setPeriodoInicio] = useState('hoy');
+  const [rangoInicio, setRangoInicio] = useState(null);
   const tasaCambio = useExchangeRate();
   const [mesas, setMesas] = useState([]);
   const [products, setProducts] = useState([]);
@@ -307,7 +311,8 @@ function WelcomeScreen({ name, role, isAdmin, isOwner, onBack }) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleAnalystNavigation = (view) => {
+  const handleAnalystNavigation = (view, rango = null) => {
+    setRangoInicio(rango);
     goToView(view);
     if (isSidebarOverlayMode) {
       setIsSidebarOpen(false);
@@ -645,7 +650,7 @@ function WelcomeScreen({ name, role, isAdmin, isOwner, onBack }) {
             body { background: #fff !important; }
           }`}
       </style>
-      {activeView === 'home' && tasaCambio ? (
+      {activeView === 'home' && !isAdmin && tasaCambio ? (
         <div style={exchangeRateBadgeStyle} title="Tasa BCV vigente">
           <span aria-hidden="true" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -1040,7 +1045,16 @@ function WelcomeScreen({ name, role, isAdmin, isOwner, onBack }) {
             );
           })()
           : null}
-        {activeView === 'home' ? (
+        {activeView === 'home' && isAdmin && !isCajera && !isMesero ? (
+          <InicioDashboard
+            nombre={displayName}
+            tasa={tasaCambio}
+            periodo={periodoInicio}
+            onPeriodo={setPeriodoInicio}
+            onNavigate={handleAnalystNavigation}
+            onNuevoPedido={() => handleNuevoPedido()}
+          />
+        ) : activeView === 'home' ? (
           <>
             {/* ── Bloque de saludo ── */}
             <div style={{
@@ -1227,6 +1241,7 @@ function WelcomeScreen({ name, role, isAdmin, isOwner, onBack }) {
           />
         ) : activeView === 'gastos-operativos' ? (
           <AnalystGastosPage
+            desdeInicio={desdeInicio}
             isMobile={isMobile}
             onBack={goBackView}
             onVerReporte={() => goToView('gastos-reporte')}
@@ -1264,6 +1279,7 @@ function WelcomeScreen({ name, role, isAdmin, isOwner, onBack }) {
           />
         ) : activeView === 'movimiento-productos' ? (
           <AnalystMovimientoProductosPage
+            rangoInicio={rangoInicio}
             isMobile={isMobile}
             onBack={goBackView}
           />
@@ -1320,7 +1336,7 @@ function WelcomeScreen({ name, role, isAdmin, isOwner, onBack }) {
             isMobile={isMobile}
             onBack={goBackView}
             onNavigate={handleAnalystNavigation}
-            backLabel={isCajera ? '← Volver a Cobro' : '← Volver a Contabilidad'}
+            backLabel={desdeInicio ? '← Volver a Inicio' : isCajera ? '← Volver a Cobro' : '← Volver a Contabilidad'}
             puedeVerCashea={!isCajera}
             cierreTurnoEstado={cierreTurnoEstado}
             onCerrarTurno={() => {
@@ -1367,6 +1383,7 @@ function WelcomeScreen({ name, role, isAdmin, isOwner, onBack }) {
           />
         ) : activeView === 'contabilidad-ventas-dia' ? (
           <ReporteVentasDiaPage
+            rangoInicio={rangoInicio}
             isMobile={isMobile}
             onBack={goBackView}
           />
@@ -1418,6 +1435,7 @@ function WelcomeScreen({ name, role, isAdmin, isOwner, onBack }) {
           />
         ) : activeView === 'contabilidad-flujo-banco' ? (
           <ReporteFlujoBancoPage
+            desdeInicio={desdeInicio}
             isMobile={isMobile}
             onBack={goBackView}
           />
@@ -1508,6 +1526,7 @@ function WelcomeScreen({ name, role, isAdmin, isOwner, onBack }) {
           />
         ) : activeView === 'admin-ingredients' ? (
           <AnalystInventoryHubPage
+            desdeInicio={desdeInicio}
             isMobile={isMobile}
             onBack={goBackView}
             onCreate={() => goToView('admin-ingredients-create')}
@@ -1523,6 +1542,7 @@ function WelcomeScreen({ name, role, isAdmin, isOwner, onBack }) {
           />
         ) : activeView === 'admin-ingredients-stock-minimo' ? (
           <AnalystStockMinimoPage
+            desdeInicio={desdeInicio}
             isMobile={isMobile}
             onBack={goBackView}
             onEdit={(ingredientId) => goToView(`admin-ingredients-edit:${ingredientId}`)}
@@ -1598,6 +1618,7 @@ function WelcomeScreen({ name, role, isAdmin, isOwner, onBack }) {
           />
         ) : activeView.startsWith('admin-ingredients-edit:') ? (
           <AnalystEditIngredientPage
+            desdeInicio={desdeInicio}
             isMobile={isMobile}
             ingredientId={activeView.split(':')[1] || ''}
             onBack={goBackView}

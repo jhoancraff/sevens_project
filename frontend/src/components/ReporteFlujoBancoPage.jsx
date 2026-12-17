@@ -51,7 +51,7 @@ function agruparBancos(metodos) {
   return orden.map((clave) => porClave.get(clave));
 }
 
-function ReporteFlujoBancoPage({ isMobile, onBack }) {
+function ReporteFlujoBancoPage({ isMobile, desdeInicio, onBack }) {
   const [bancos, setBancos] = useState([]);
   const [bancoClave, setBancoClave] = useState('');
   const [anioMes, setAnioMes] = useState(todayYearMonth());
@@ -173,7 +173,7 @@ function ReporteFlujoBancoPage({ isMobile, onBack }) {
     <section style={containerStyle(isMobile)}>
       <div className="no-print" style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
         <button type="button" onClick={detalleSeleccionado ? volverAlResumen : onBack} style={backButtonStyle}>
-          {detalleSeleccionado ? '← Volver al resumen del mes' : '← Volver a Contabilidad'}
+          {detalleSeleccionado ? '← Volver al resumen del mes' : desdeInicio ? '← Volver a Inicio' : '← Volver a Contabilidad'}
         </button>
         <button type="button" onClick={() => window.print()} style={printButtonStyle}>
           Imprimir / Guardar PDF

@@ -129,7 +129,7 @@ const grupos = [
 ];
 
 function AnalystInventoryHubPage({
-  isMobile, onBack, onCreate, onViewInventory, onAdjustInventory, onCategories,
+  isMobile, desdeInicio, onBack, onCreate, onViewInventory, onAdjustInventory, onCategories,
   onActivos, onActivosCategories, onGeneral, onMovimientos, onViewAlerts, onStockMinimo,
 }) {
   const [bajoMinimo, setBajoMinimo] = useState(0);
@@ -232,7 +232,7 @@ function AnalystInventoryHubPage({
 
         <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
           <button type="button" onClick={onBack} style={backButtonStyle}>
-            Volver a Contabilidad
+            {desdeInicio ? 'Volver a Inicio' : 'Volver a Contabilidad'}
           </button>
         </div>
       </section>
