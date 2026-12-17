@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import BotonDescargarPdf from './BotonDescargarPdf';
+import useMobileBackHandler from '../hooks/useMobileBackHandler';
 import { hoyIso } from '../utils/fechas';
 
 function todayYearMonth() {
@@ -59,9 +60,14 @@ function ReporteFlujoBancoPage({ isMobile, onBack }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [detalleSeleccionado, setDetalleSeleccionado] = useState(null); // { fecha, tipo }
+  const [detalleSeleccionado, setDetalleSeleccionado] = useState(null);
   const [detalleData, setDetalleData] = useState(null);
-  const [loadingDetalle, setLoadingDetalle] = useState(false);
+  const [errorDetalle, setErrorDetalle] = useState('');
+
+  useEffect(() => {
+    const controller = detalleSeleccionado?.controller;
+    return () => controller?.abort();
+  }, [detalleSeleccionado]);
 
   useEffect(() => {
     const loadMetodos = async () => {
@@ -132,24 +138,24 @@ function ReporteFlujoBancoPage({ isMobile, onBack }) {
   }, [bancoActual, anioMes, loadResumen]);
 
   const abrirDetalle = async (fecha, tipo) => {
-    setDetalleSeleccionado({ fecha, tipo });
-    setLoadingDetalle(true);
+    const controller = new AbortController();
+    setDetalleSeleccionado({ fecha, tipo, controller });
+    setErrorDetalle('');
     setDetalleData(null);
     try {
       const ids = bancoActual.metodos.map((metodo) => metodo.id).join(',');
       const response = await fetch(
         `/api/admin/reportes/flujo-banco/detalle/?fecha=${fecha}&tipo=${tipo}&metodo_pago_ids=${ids}`,
-        { credentials: 'include', cache: 'no-store' },
+        { credentials: 'include', cache: 'no-store', signal: controller.signal },
       );
       const json = await response.json();
       if (!response.ok || !json.ok) {
         throw new Error(json.message || 'No se pudo cargar el detalle de ese día.');
       }
-      setDetalleData(json);
+      if (!controller.signal.aborted) setDetalleData(json);
     } catch (requestError) {
-      setError(requestError.message || 'No se pudo cargar el detalle de ese día.');
-    } finally {
-      setLoadingDetalle(false);
+      if (controller.signal.aborted) return;
+      setErrorDetalle(requestError.message || 'No se pudo cargar el detalle de ese día.');
     }
   };
 
@@ -157,6 +163,8 @@ function ReporteFlujoBancoPage({ isMobile, onBack }) {
     setDetalleSeleccionado(null);
     setDetalleData(null);
   };
+
+  useMobileBackHandler(Boolean(detalleSeleccionado), volverAlResumen);
 
   const dias = data?.dias || [];
   const moneda = data?.moneda;
@@ -258,9 +266,10 @@ function ReporteFlujoBancoPage({ isMobile, onBack }) {
             {detalleSeleccionado.tipo === 'entrada' ? 'Entradas' : 'Salidas'} — {formatFechaLarga(detalleSeleccionado.fecha)}
           </div>
 
-          {loadingDetalle ? <div style={emptyStyle}>Cargando detalle...</div> : null}
+          {errorDetalle ? <div style={noticeStyle}>{errorDetalle}</div> : null}
+          {!errorDetalle && !detalleData ? <div style={emptyStyle}>Cargando detalle...</div> : null}
 
-          {!loadingDetalle && detalleData ? (
+          {detalleData ? (
             detalleData.movimientos.length === 0 ? (
               <div style={emptyStyle}>No hay movimientos de este tipo en este día.</div>
             ) : (

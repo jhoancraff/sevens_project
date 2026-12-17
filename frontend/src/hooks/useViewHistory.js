@@ -182,6 +182,9 @@ export default function useViewHistory(rootView) {
       const stack = stackRef.current;
       if (stack.length > 1 && stack[stack.length - 2] === targetView) {
         stack.pop();
+      } else if (stack[stack.length - 1] === targetView) {
+        // Atrás cerró una capa de la vista actual. Conservamos sus vistas anteriores.
+        return;
       } else {
         // Desfase (típicamente por una recarga a mitad de sesión, ver el
         // efecto de arriba): confiamos en lo que el navegador dice y
