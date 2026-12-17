@@ -76,13 +76,16 @@ fi
 ok "todas las migraciones aplicadas en produccion"
 
 paso "4. Compilando el frontend"
-cd "$FRONTEND"
-if [ ! -d node_modules ]; then
-  nota "node_modules no existe, instalando dependencias (tarda un poco)"
-  npm ci --no-audit --no-fund 2>&1 | tail -3 | sed 's/^/    /'
+cd "$FRONTEND" || exit 1
+# Sincronizar también al reintentar con --sin-pull: node_modules puede
+# corresponder al commit anterior. Vite requiere las dependencias de desarrollo.
+nota "instalando las dependencias de package-lock.json"
+if ! npm ci --include=dev --prefer-offline --no-audit --no-fund 2>&1 | sed 's/^/    /'; then
+  mal "fallo la instalacion de dependencias del frontend"
+  exit 1
 fi
 BUNDLE_ANTES=$(ls dist/assets/index-*.js 2>/dev/null | head -1)
-if npm run build 2>&1 | tail -6 | sed 's/^/    /'; then
+if npm run build 2>&1 | sed 's/^/    /'; then
   BUNDLE_DESP=$(ls dist/assets/index-*.js 2>/dev/null | head -1)
   ok "build correcto"
   if [ "$BUNDLE_ANTES" != "$BUNDLE_DESP" ]; then
