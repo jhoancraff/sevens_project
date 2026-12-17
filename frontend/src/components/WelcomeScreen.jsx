@@ -132,6 +132,13 @@ function WelcomeScreen({ name, role, isAdmin, isOwner, onBack }) {
   // acción que dispara el Atrás físico); replaceView = correcciones
   // automáticas de permisos que no son navegación real del usuario.
   const { activeView, goToView, goBackView, replaceView } = useViewHistory('home');
+  // Inventario pertenece a Contabilidad aunque conserve las rutas internas de administración.
+  const enInventario = activeView.startsWith('admin-ingredients')
+    || activeView.startsWith('admin-inventario-')
+    || activeView.startsWith('admin-activos')
+    || activeView === 'admin-alertas-costos';
+  const enContabilidad = activeView.startsWith('contabilidad') || enInventario;
+  const enConfiguracion = activeView.startsWith('admin') && !enInventario;
   const tasaCambio = useExchangeRate();
   const [mesas, setMesas] = useState([]);
   const [products, setProducts] = useState([]);
@@ -947,9 +954,10 @@ function WelcomeScreen({ name, role, isAdmin, isOwner, onBack }) {
               }
             }}
             className="vg-sidebar-btn"
-            style={sidebarButtonStyle(activeView.startsWith('admin'))}
+            aria-current={enConfiguracion ? 'location' : undefined}
+            style={sidebarButtonStyle(enConfiguracion)}
           >
-            <span aria-hidden="true" style={sidebarIconWrapStyle(activeView.startsWith('admin'))}>
+            <span aria-hidden="true" style={sidebarIconWrapStyle(enConfiguracion)}>
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="12" cy="12" r="3" />
                 <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09A1.65 1.65 0 0 0 10 3.09V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
@@ -969,9 +977,10 @@ function WelcomeScreen({ name, role, isAdmin, isOwner, onBack }) {
               }
             }}
             className="vg-sidebar-btn"
-            style={sidebarButtonStyle(activeView.startsWith('contabilidad'))}
+            aria-current={enContabilidad ? 'location' : undefined}
+            style={sidebarButtonStyle(enContabilidad)}
           >
-            <span aria-hidden="true" style={sidebarIconWrapStyle(activeView.startsWith('contabilidad'))}>
+            <span aria-hidden="true" style={sidebarIconWrapStyle(enContabilidad)}>
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="3" y="4" width="18" height="16" rx="2" />
                 <path d="M3 9h18" />

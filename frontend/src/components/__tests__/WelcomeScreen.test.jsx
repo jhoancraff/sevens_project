@@ -10,7 +10,7 @@ afterEach(() => {
   sessionStorage.clear();
 });
 
-function iniciar(ancho, tactil) {
+function iniciar(ancho, tactil, isAdmin = false) {
   vi.stubGlobal('matchMedia', (media) => ({
     matches: media === '(pointer: coarse)' ? tactil : ancho <= Number(media.match(/\d+/)?.[0]),
     addEventListener: vi.fn(),
@@ -18,9 +18,26 @@ function iniciar(ancho, tactil) {
   }));
   vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => [] })));
   const salir = vi.fn();
-  render(<WelcomeScreen name="Daniela" role="Mesero" onBack={salir} />);
+  render(<WelcomeScreen name="Daniela" role={isAdmin ? 'Administrador' : 'Mesero'} isAdmin={isAdmin} onBack={salir} />);
   return salir;
 }
+
+it('mantiene Contabilidad activa al abrir Inventario y sus opciones', async () => {
+  iniciar(1440, false, true);
+  const menu = within(await screen.findByRole('complementary'));
+  const contabilidad = menu.getByRole('button', { name: 'Contabilidad' });
+  const configuracion = menu.getByRole('button', { name: 'Panel de configuración' });
+  fireEvent.click(contabilidad);
+  fireEvent.click(await screen.findByText('Inventario'));
+  expect(contabilidad).toHaveAttribute('aria-current', 'location');
+  expect(configuracion).not.toHaveAttribute('aria-current');
+  fireEvent.click(await screen.findByText('Crear ingredientes'));
+  expect(contabilidad).toHaveAttribute('aria-current', 'location');
+  expect(configuracion).not.toHaveAttribute('aria-current');
+  fireEvent.click(configuracion);
+  expect(configuracion).toHaveAttribute('aria-current', 'location');
+  expect(contabilidad).not.toHaveAttribute('aria-current');
+});
 
 it.each([[768, false], [1280, true], [390, true]])(
   'muestra el cierre de sesión solo al desplegar la cuenta a %i px (táctil %s)',
