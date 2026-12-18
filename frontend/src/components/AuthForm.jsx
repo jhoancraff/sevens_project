@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-function AuthForm({ username, password, loading, onUsernameChange, onPasswordChange, onSubmit, message, isInstalled, onInstall }) {
+function AuthForm({ username, password, loading, onUsernameChange, onPasswordChange, onSubmit, message, isInstalled, onInstall, installLabel, installBusy, installMessage }) {
   const [showPassword, setShowPassword] = useState(false);
   const [usernameFocused, setUsernameFocused] = useState(false);
   const [passwordFocused, setPasswordFocused] = useState(false);
@@ -43,6 +43,7 @@ function AuthForm({ username, password, loading, onUsernameChange, onPasswordCha
         <button
           type="button"
           onClick={onInstall}
+          disabled={installBusy}
           className="vg-btn-install"
           style={{
             width: '100%',
@@ -68,10 +69,11 @@ function AuthForm({ username, password, loading, onUsernameChange, onPasswordCha
             <polyline points="7 10 12 15 17 10" />
             <line x1="12" y1="15" x2="12" y2="3" />
           </svg>
-          Instalar app
+          {installLabel || 'Cómo instalar Sevens'}
         </button>
       )}
 
+      {installMessage && <p role="status" style={{ color: 'var(--vg-text-secondary)', fontSize: 14, lineHeight: 1.5 }}>{installMessage}</p>}
       <form onSubmit={onSubmit}>
         {/* ── Campo Usuario ── */}
         <label style={{ display: 'block', marginBottom: 8, color: 'var(--vg-f-e6e6e6)', fontSize: 14, fontWeight: 500 }}>

@@ -15,6 +15,16 @@ DEBUG = os.getenv('DEBUG', 'False').lower() in ('true', '1', 't')
 
 ALLOWED_HOSTS = [host.strip() for host in os.getenv('ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',') if host.strip()]
 
+# Nginx sobrescribe X-Forwarded-Proto y Gunicorn escucha solo en loopback.
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+# El frontend y la API comparten origen. No requieren excepciones CSRF.
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip() for origin in os.getenv('CSRF_TRUSTED_ORIGINS', '').split(',') if origin.strip()
+]
+# Activar por servicio al completar la transición a HTTPS (pruebas sigue en HTTP).
+SESSION_COOKIE_SECURE = os.getenv('SESSION_COOKIE_SECURE', 'false').lower() in ('true', '1', 't')
+CSRF_COOKIE_SECURE = os.getenv('CSRF_COOKIE_SECURE', 'false').lower() in ('true', '1', 't')
+
 # ------------------------------------------------------------------
 # Red de seguridad entre produccion y pruebas
 # ------------------------------------------------------------------

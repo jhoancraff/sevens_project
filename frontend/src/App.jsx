@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import useAppInstall from './hooks/useAppInstall';
 import AuthForm from './components/AuthForm';
 import ScreenShell from './components/ScreenShell';
 import SplashScreen from './components/SplashScreen';
@@ -12,8 +13,7 @@ function App() {
   const [password, setPassword] = useState('');
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
-  const [deferredPrompt, setDeferredPrompt] = useState(null);
-  const [isInstalled, setIsInstalled] = useState(false);
+  const installation = useAppInstall();
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [welcomeName, setWelcomeName] = useState('');
   const [welcomeRole, setWelcomeRole] = useState('');
@@ -21,30 +21,8 @@ function App() {
   const [isOwner, setIsOwner] = useState(false);
 
   useEffect(() => {
-    const installedStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
-    setIsInstalled(installedStandalone);
-
-    const splashTimer = window.setTimeout(() => setShowSplash(false), 1200);
-
-    const handleBeforeInstallPrompt = (event) => {
-      event.preventDefault();
-      setDeferredPrompt(event);
-    };
-
-    const handleAppInstalled = () => {
-      setDeferredPrompt(null);
-      setIsInstalled(true);
-      setMessage('La app ya quedó instalada en tu dispositivo.');
-    };
-
-    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-    window.addEventListener('appinstalled', handleAppInstalled);
-
-    return () => {
-      window.clearTimeout(splashTimer);
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-      window.removeEventListener('appinstalled', handleAppInstalled);
-    };
+    const timer = window.setTimeout(() => setShowSplash(false), 1200);
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -100,27 +78,6 @@ function App() {
 
     restoreSession();
   }, []);
-
-  const handleInstall = async () => {
-    if (deferredPrompt) {
-      deferredPrompt.prompt();
-      const { outcome } = await deferredPrompt.userChoice;
-      if (outcome === 'accepted') {
-        setMessage('Instalación aceptada. La app abrirá en pantalla completa.');
-      } else {
-        setMessage('La instalación fue cancelada.');
-      }
-      setDeferredPrompt(null);
-      return;
-    }
-
-    if (isInstalled) {
-      setMessage('La app ya está instalada en este dispositivo.');
-      return;
-    }
-
-    setMessage('Abre el menú del navegador y elige “Agregar a pantalla de inicio” o “Instalar app”.');
-  };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -241,8 +198,11 @@ function App() {
         onPasswordChange={(event) => setPassword(event.target.value)}
         onSubmit={handleSubmit}
         message={message}
-        isInstalled={isInstalled}
-        onInstall={handleInstall}
+        isInstalled={installation.installed}
+        onInstall={installation.install}
+        installLabel={installation.label}
+        installBusy={installation.busy}
+        installMessage={installation.message}
       />
     </ScreenShell>
   );
