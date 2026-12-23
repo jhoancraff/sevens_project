@@ -24,6 +24,7 @@ from .models import (
     VGIngresoExtra,
     VGLiquidacionCashea,
     VGMetodoPago,
+    VGMovimientoCuentaManual,
     VGNotaCredito,
     VGNotaEntrega,
     VGPago,
@@ -482,6 +483,21 @@ def gastos_efectivo_dia(fecha):
     return total or Decimal('0')
 
 
+def _movimientos_cuentas_manuales(fecha_inicio=None, fecha_fin=None):
+    movimientos = VGMovimientoCuentaManual.objects.filter(anulado_en__isnull=True, cuenta__anulado_en__isnull=True)
+    if fecha_inicio is not None:
+        movimientos = movimientos.filter(fecha_pago__gte=fecha_inicio)
+    if fecha_fin is not None:
+        movimientos = movimientos.filter(fecha_pago__lte=fecha_fin)
+    return (
+        ('salida', movimientos.filter(
+            Q(tipo=VGMovimientoCuentaManual.DESEMBOLSO)
+            | Q(tipo=VGMovimientoCuentaManual.ABONO, cuenta__direccion='pagar'),
+        )),
+        ('entrada', movimientos.filter(tipo=VGMovimientoCuentaManual.ABONO, cuenta__direccion='cobrar')),
+    )
+
+
 def efectivo_esperado_dia(fecha):
     """
     Efectivo fisico que deberia haber en caja al final de `fecha`: lo cobrado en efectivo
@@ -503,13 +519,13 @@ def efectivo_esperado_dia(fecha):
         .aggregate(total=Sum('monto'))
         .get('total')
     ) or Decimal('0')
-    efecto_adelantos = sum(
+    efecto_movimientos = sum(
         (1 if tipo == 'entrada' else -1) * (
             movimientos.filter(metodo_pago__es_efectivo=True).aggregate(total=Sum('monto'))['total'] or Decimal('0')
         )
-        for tipo, movimientos in _movimientos_adelantos(fecha, fecha)
+        for tipo, movimientos in (*_movimientos_adelantos(fecha, fecha), *_movimientos_cuentas_manuales(fecha, fecha))
     )
-    return ingresos + ingresos_extra - gastos_efectivo_dia(fecha) + efecto_adelantos
+    return ingresos + ingresos_extra - gastos_efectivo_dia(fecha) + efecto_movimientos
 
 
 def efectivo_esperado_por_moneda(fecha):
@@ -563,7 +579,7 @@ def efectivo_esperado_por_moneda(fecha):
             usd -= abono.monto
             gastos_usd += abono.monto
 
-    for tipo, movimientos in _movimientos_adelantos(fecha, fecha):
+    for tipo, movimientos in (*_movimientos_adelantos(fecha, fecha), *_movimientos_cuentas_manuales(fecha, fecha)):
         signo = 1 if tipo == 'entrada' else -1
         for movimiento in movimientos.filter(metodo_pago__es_efectivo=True):
             if movimiento.moneda == 'VES':
@@ -979,6 +995,18 @@ def disponibilidad_por_cuenta(fecha):
             if fila['total_bs'] is not None:
                 saldo_bs_por_metodo[metodo_id] = saldo_bs_por_metodo.get(metodo_id, Decimal('0')) + signo * fila['total_bs']
 
+    neto_cuentas_manuales = {}
+    for tipo, movimientos in _movimientos_cuentas_manuales(fecha_fin=fecha):
+        signo = 1 if tipo == 'entrada' else -1
+        totales = movimientos.values('metodo_pago_id').annotate(
+            usd=Sum('monto'), bs=Sum('importe', filter=Q(moneda='VES')),
+        )
+        for fila in totales:
+            metodo_id = fila['metodo_pago_id']
+            neto_cuentas_manuales[metodo_id] = neto_cuentas_manuales.get(metodo_id, Decimal('0')) + signo * fila['usd']
+            if fila['bs'] is not None:
+                saldo_bs_por_metodo[metodo_id] = saldo_bs_por_metodo.get(metodo_id, Decimal('0')) + signo * fila['bs']
+
     consignado_acumulado = (
         VGConsignacionCaja.objects
         .filter(fecha__lte=fecha)
@@ -1040,6 +1068,7 @@ def disponibilidad_por_cuenta(fecha):
         saldo_historico = (
             ingresos + ingresos_extra + transferencias_entrantes
             - gastos - compras - transferencias_salientes - consignado
+            + neto_cuentas_manuales.get(metodo.id, Decimal('0'))
         )
         saldo_bs = (
             None if metodo.id in saldo_bs_incompleto
@@ -1276,6 +1305,21 @@ def _movimientos_banco_rango(desde, hasta, metodo_pago_ids):
             'documento_codigo': f'Lote #{abono.compra_id}',
             'referencia': abono.referencia,
         })
+
+    for tipo, registros in _movimientos_cuentas_manuales(desde, hasta):
+        for registro in registros.filter(metodo_pago_id__in=ids).select_related('cuenta', 'metodo_pago'):
+            registrado = timezone.localtime(registro.fecha_creacion)
+            tasa = registro.tasa_cambio_referencia
+            movimientos.append({
+                'fecha': registro.fecha_pago, 'tipo': tipo,
+                'registrado_en': registrado,
+                'hora': registrado.time() if registrado.date() == registro.fecha_pago else None,
+                'monto_usd': registro.monto,
+                'monto_local': registro.importe if registro.moneda == 'VES' else (registro.monto * tasa if tasa else None),
+                'metodo_pago': registro.metodo_pago.nombre,
+                'origen': f'{registro.get_tipo_display()}: {registro.cuenta.nombre}',
+                'documento_codigo': f'Cuenta #{registro.cuenta_id}', 'referencia': registro.referencia,
+            })
 
     for tipo, registros in _movimientos_adelantos(desde, hasta):
         registros = registros.filter(metodo_pago_id__in=ids).select_related('metodo_pago')

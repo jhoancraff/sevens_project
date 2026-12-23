@@ -97,7 +97,7 @@ function Toast({ toast, onClose, position = 'top-right', durationMs = 4500 }) {
 
 const wrapStyle = (position) => ({
   position: 'fixed',
-  top: 18,
+  ...(position === 'bottom-right' ? { bottom: 'max(18px, env(safe-area-inset-bottom))' } : { top: 18 }),
   ...(position === 'top-left' ? { left: 18 } : { right: 18 }),
   zIndex: 9999,
   maxWidth: 'min(360px, calc(100vw - 36px))',

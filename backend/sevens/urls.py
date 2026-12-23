@@ -16,6 +16,7 @@ borrador) nunca chocan con las rutas parametrizadas.
 """
 from django.urls import path
 
+from .cuentas_manuales_views import cuenta_manual_abono_view, cuenta_manual_anular_view, cuentas_manuales_view
 from .adelantos_compra_views import adelantos_compra_view
 
 from .api_views import (
@@ -205,6 +206,14 @@ from .gastos_views import (
 )
 
 urlpatterns = [
+    path('cuentas-por-pagar/manuales/', cuentas_manuales_view, {'direccion': 'pagar'}, name='cuentas-manuales-por-pagar'),
+    path('cuentas-por-pagar/manuales/<int:cuenta_id>/anular/', cuenta_manual_anular_view, {'direccion': 'pagar'}, name='cuenta-manual-pagar-anular'),
+    path('cuentas-por-pagar/manuales/<int:cuenta_id>/abonos/<int:movimiento_id>/anular/', cuenta_manual_anular_view, {'direccion': 'pagar'}, name='cuenta-manual-pagar-abono-anular'),
+    path('cuentas-por-pagar/manuales/<int:cuenta_id>/abonos/', cuenta_manual_abono_view, {'direccion': 'pagar'}, name='cuenta-manual-pagar-abono'),
+    path('cuentas-por-cobrar/manuales/', cuentas_manuales_view, {'direccion': 'cobrar'}, name='cuentas-manuales-por-cobrar'),
+    path('cuentas-por-cobrar/manuales/<int:cuenta_id>/anular/', cuenta_manual_anular_view, {'direccion': 'cobrar'}, name='cuenta-manual-cobrar-anular'),
+    path('cuentas-por-cobrar/manuales/<int:cuenta_id>/abonos/<int:movimiento_id>/anular/', cuenta_manual_anular_view, {'direccion': 'cobrar'}, name='cuenta-manual-cobrar-abono-anular'),
+    path('cuentas-por-cobrar/manuales/<int:cuenta_id>/abonos/', cuenta_manual_abono_view, name='cuenta-manual-abono'),
     # --- Autenticacion (sesion con cookies de Django) ---------------------
     path('auth/login/', LoginView.as_view(), name='auth_login'),
     path('auth/logout/', LogoutView.as_view(), name='auth_logout'),

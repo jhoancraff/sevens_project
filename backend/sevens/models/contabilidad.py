@@ -3,8 +3,96 @@ from decimal import Decimal
 from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models, transaction
+from django.db.models.functions import Lower
 
 from .base import VGAuditoria, hoy_local
+
+
+class VGCuentaManual(VGAuditoria):
+    class Direccion(models.TextChoices):
+        PAGAR = 'pagar', 'Por pagar'
+        COBRAR = 'cobrar', 'Por cobrar'
+
+    class Tipo(models.TextChoices):
+        GENERAL = 'general', 'General'
+        PRESTAMO_EMPLEADO = 'prestamo_empleado', 'Préstamo a empleado'
+
+    direccion = models.CharField(max_length=6, choices=Direccion.choices)
+    tipo = models.CharField(max_length=18, choices=Tipo.choices, default=Tipo.GENERAL)
+    nombre = models.CharField(max_length=150)
+    motivo = models.CharField(max_length=500)
+    referencia = models.CharField(max_length=100)
+    fecha = models.DateField()
+    moneda = models.CharField(max_length=3, choices=[('USD', 'Dólares'), ('VES', 'Bolívares')])
+    monto = models.DecimalField(max_digits=14, decimal_places=2)
+
+    anulado_en = models.DateTimeField(null=True, blank=True)
+    anulado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name='+',
+    )
+    motivo_anulacion = models.CharField(max_length=500, blank=True)
+
+    class Meta:
+        db_table = 'vg_cuentas_manuales'
+        ordering = ['-fecha', '-id']
+        indexes = [models.Index(fields=['direccion', '-fecha', '-id'], name='idx_cuenta_manual_lista')]
+        constraints = [
+            models.UniqueConstraint(
+                'direccion', Lower('nombre'), Lower('referencia'), name='uq_cuenta_manual_referencia',
+            ),
+            models.CheckConstraint(condition=models.Q(monto__gt=0), name='ck_cuenta_manual_monto'),
+            models.CheckConstraint(
+                condition=models.Q(tipo='general') | models.Q(tipo='prestamo_empleado', direccion='cobrar'),
+                name='ck_cuenta_manual_tipo',
+            ),
+        ]
+
+
+class VGMovimientoCuentaManual(VGAuditoria):
+    DESEMBOLSO = 'desembolso'
+    ABONO = 'abono'
+    DESCUENTO_NOMINA = 'descuento_nomina'
+    TIPOS_APLICADOS = (ABONO, DESCUENTO_NOMINA)
+
+    cuenta = models.ForeignKey(VGCuentaManual, on_delete=models.PROTECT, related_name='movimientos')
+    tipo = models.CharField(max_length=16, choices=[
+        (DESEMBOLSO, 'Desembolso'), (ABONO, 'Abono'), (DESCUENTO_NOMINA, 'Descuento de nómina'),
+    ])
+    operacion_id = models.UUIDField(null=True, blank=True)
+    metodo_pago = models.ForeignKey('VGMetodoPago', on_delete=models.PROTECT, null=True, blank=True)
+    fecha_pago = models.DateField()
+    referencia = models.CharField(max_length=100, blank=True)
+    moneda = models.CharField(max_length=3, choices=[('USD', 'Dólares'), ('VES', 'Bolívares')])
+    importe = models.DecimalField(max_digits=14, decimal_places=2)
+    monto = models.DecimalField(max_digits=20, decimal_places=6, null=True, blank=True)
+    importe_aplicado = models.DecimalField(max_digits=14, decimal_places=2)
+    tasa_cambio_referencia = models.DecimalField(max_digits=12, decimal_places=4, null=True, blank=True)
+
+    anulado_en = models.DateTimeField(null=True, blank=True)
+    anulado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name='+',
+    )
+    motivo_anulacion = models.CharField(max_length=500, blank=True)
+
+    class Meta:
+        db_table = 'vg_movimientos_cuentas_manuales'
+        ordering = ['fecha_pago', 'id']
+        indexes = [models.Index(fields=['metodo_pago', 'fecha_pago'], name='idx_mov_manual_metodo_fecha')]
+        constraints = [
+            models.UniqueConstraint(fields=['cuenta', 'operacion_id'], name='uq_abono_cuenta_manual_operacion'),
+            models.UniqueConstraint(
+                fields=['cuenta'], condition=models.Q(tipo='desembolso'), name='uq_desembolso_cuenta_manual',
+            ),
+            models.CheckConstraint(
+                condition=models.Q(importe__gt=0, importe_aplicado__gt=0),
+                name='ck_mov_cuenta_manual_importes',
+            ),
+            models.CheckConstraint(
+                condition=models.Q(tipo='descuento_nomina', metodo_pago__isnull=True, monto__isnull=True)
+                | models.Q(tipo__in=('desembolso', 'abono'), metodo_pago__isnull=False, monto__isnull=False, monto__gt=0),
+                name='ck_mov_cuenta_manual_caja',
+            ),
+        ]
 
 
 # ---------------------------------------------------------------------------
@@ -617,6 +705,7 @@ class VGConciliacionMovimiento(VGAuditoria):
         ("abono_compra", "Abono de compra"),
         ("adelanto_compra", "Adelanto a proveedor"),
         ("reintegro_adelanto", "Reintegro de adelanto"),
+        ("cuenta_manual", "Movimiento de cuenta por cobrar"),
         ("transferencia", "Transferencia entre cuentas"),
         ("ingreso_extra", "Ingreso extra"),
         ("gasto", "Gasto"),

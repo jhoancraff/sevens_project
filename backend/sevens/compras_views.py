@@ -27,11 +27,13 @@ from . import adelantos_compra, compras_anulacion, fechas_registro
 from .costos_historial import costo_efectivo, origen_costo, supera_umbral, umbral_alerta, variacion_pct
 from .auth_helpers import _auth_response, _is_admin_user
 from .gastos_views import _serialize_gasto
+from .cuentas_manuales import cuentas_con_saldo
 from .models import (
     VGAbonoCompra,
     VGCompra,
     VGCompraBorrador,
     VGCorrelativoFiscal,
+    VGCuentaManual,
     VGDetalleCompra,
     VGDetalleCompraBorrador,
     VGGasto,
@@ -529,7 +531,18 @@ def cuentas_por_pagar_view(request):
     ] + [
         {**_serialize_gasto(gasto), 'tipo': 'gasto'} for gasto in gastos
     ]
-    return _auth_response({'ok': True, 'compras': cuentas})
+    generales = []
+    if estado_filtro != 'pagadas':
+        pendientes = cuentas_con_saldo(VGCuentaManual.objects.filter(
+            direccion='pagar', tipo='general', anulado_en__isnull=True,
+        )).filter(saldo_actual__gt=0)
+        generales = [{
+            'id': cuenta.pk, 'tipo': 'general', 'nombre': cuenta.nombre, 'motivo': cuenta.motivo,
+            'referencia': cuenta.referencia, 'fecha': cuenta.fecha.isoformat(), 'moneda': cuenta.moneda,
+            'monto': str(cuenta.monto), 'saldo_pendiente': str(cuenta.saldo_actual),
+            'estado_pago': 'abonada_parcial' if cuenta.saldo_actual < cuenta.monto else 'pendiente',
+        } for cuenta in pendientes]
+    return _auth_response({'ok': True, 'compras': cuentas, 'cuentas_generales': generales})
 
 
 @csrf_exempt

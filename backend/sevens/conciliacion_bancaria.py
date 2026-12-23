@@ -44,6 +44,7 @@ from django.utils import timezone
 from .banco_xls_bnc import es_cuenta_bnc_juridico
 from .models import (
     VGAbonoCompra, VGAbonoGasto, VGAdelantoCompra, VGReintegroAdelantoCompra, VGCierreConciliacion, VGConciliacionMovimiento, VGExtractoBancario, VGGasto, VGIngresoExtra, VGLotePOS,
+    VGCuentaManual, VGMovimientoCuentaManual,
     VGMetodoPago, VGMovimientoBancario, VGPago, VGTransferenciaCuenta,
 )
 
@@ -286,6 +287,18 @@ def _cargar_pool(cuenta, desde, hasta, es_credito):
             extra={'referencia_original': registro.referencia, 'adelanto_id': adelanto.pk},
         ))
 
+    flujo_manual = (Q(tipo=VGMovimientoCuentaManual.ABONO, cuenta__direccion='cobrar') if es_credito else (
+        Q(tipo=VGMovimientoCuentaManual.DESEMBOLSO)
+        | Q(tipo=VGMovimientoCuentaManual.ABONO, cuenta__direccion='pagar')
+    ))
+    for registro in VGMovimientoCuentaManual.objects.filter(flujo_manual, anulado_en__isnull=True, cuenta__anulado_en__isnull=True, **filtros).select_related('cuenta'):
+        candidatos.append(Candidato(
+            'cuenta_manual', registro.pk, registro.fecha_pago, registro.importe,
+            _referencia_bancaria(registro.referencia),
+            f'{registro.get_tipo_display()}: {registro.cuenta.nombre}', texto=registro.cuenta.nombre,
+            extra={'referencia_original': registro.referencia},
+        ))
+
     if es_credito:
         usar_monto_bs_original = es_cuenta_bnc_juridico(cuenta)
         for p in (
@@ -456,7 +469,18 @@ def _movimientos_en_rango(cuenta, desde, hasta):
     )
 
 
+def _exigir_cuenta_manual_vigente(origen_id):
+    cuenta_id = VGMovimientoCuentaManual.objects.filter(pk=origen_id).values_list('cuenta_id', flat=True).first()
+    cuenta = VGCuentaManual.objects.select_for_update().filter(pk=cuenta_id).first()
+    if cuenta is None or cuenta.anulado_en or not VGMovimientoCuentaManual.objects.filter(
+        pk=origen_id, anulado_en__isnull=True,
+    ).exists():
+        raise AccionInvalida('Este movimiento de cuenta manual fue anulado o ya no existe.')
+
+
 def _guardar_vinculo(mov, candidato, ev, estado, usuario, metodo=None, nota=None):
+    if candidato.tipo == 'cuenta_manual':
+        _exigir_cuenta_manual_vigente(candidato.id)
     if candidato.tipo == 'ingreso_extra' and not VGIngresoExtra.objects.vigentes().select_for_update().filter(pk=candidato.id).exists():
         raise AccionInvalida('El ingreso ya no está vigente. Actualiza la conciliación.')
     return VGConciliacionMovimiento.objects.update_or_create(
@@ -741,6 +765,8 @@ def confirmar_vinculo(vinculo, usuario):
     _exigir_dia_abierto(mov)
     try:
         with transaction.atomic():
+            if vinculo.origen_tipo == 'cuenta_manual':
+                _exigir_cuenta_manual_vigente(vinculo.origen_id)
             vinculo.estado = 'confirmado'
             vinculo.actualizado_por = usuario
             vinculo.save()
