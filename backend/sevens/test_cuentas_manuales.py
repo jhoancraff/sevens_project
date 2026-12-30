@@ -1,3 +1,4 @@
+from datetime import timedelta
 from decimal import Decimal
 from uuid import uuid4
 from unittest.mock import patch
@@ -223,6 +224,50 @@ class CuentasManualesTests(TestCase):
         self.assertEqual(self.client.post(cobrar_url, datos, content_type='application/json', HTTP_X_CSRFTOKEN=self.csrf).status_code, 404)
         self.client.force_login(self.cajera)
         self.assertEqual(abonar().status_code, 401)
+
+    def test_abono_por_pagar_anterior_a_la_cuenta_conserva_fecha_y_tasa_historicas(self):
+        hoy = timezone.localdate()
+        ayer = hoy - timedelta(days=1)
+        VGTasaCambio.objects.update_or_create(fecha=ayer, defaults={'tasa': Decimal('100'), 'fuente': 'BCV'})
+        VGTasaCambio.objects.update_or_create(fecha=hoy, defaults={'tasa': Decimal('200'), 'fuente': 'BCV'})
+        cuenta = self._post(self.pagar, moneda='USD', monto='100').json()['cuenta']
+        url = reverse('cuenta-manual-pagar-abono', args=[cuenta['id']])
+        datos = {'metodo_pago_id': self.banco.pk, 'monto': '2500', 'fecha': ayer.isoformat(),
+                 'operacion_id': str(uuid4())}
+        respuesta = self._post(url, **datos)
+        self.assertEqual(respuesta.status_code, 201, respuesta.content)
+        registro = respuesta.json()['cuenta']
+        self.assertEqual(registro['fecha'], hoy.isoformat())
+        self.assertEqual(registro['saldo_pendiente'], '75.00')
+        self.assertEqual(registro['movimientos'][0]['fecha'], ayer.isoformat())
+        self.assertEqual(registro['movimientos'][0]['tasa'], '100.0000')
+        self.assertEqual(self._post(url, **datos).status_code, 200)
+        self.assertEqual(VGMovimientoCuentaManual.objects.count(), 1)
+        self.assertEqual(flujo_bancario_rango(ayer, ayer, [self.banco.pk])['salida'], Decimal('2500'))
+        self.assertEqual(flujo_bancario_rango(hoy, hoy, [self.banco.pk])['salida'], Decimal('0'))
+        for fecha in ((hoy + timedelta(days=1)).isoformat(), 'fecha-invalida'):
+            respuesta = self._post(url, **{**datos, 'fecha': fecha, 'operacion_id': str(uuid4())})
+            self.assertEqual(respuesta.status_code, 400, respuesta.content)
+        self.assertEqual(VGMovimientoCuentaManual.objects.count(), 1)
+
+    def test_abono_anterior_respeta_cierres_y_limites_de_cuentas_por_cobrar(self):
+        ayer = timezone.localdate() - timedelta(days=1)
+        cuenta = self._post(self.pagar, moneda='USD', monto='50').json()['cuenta']
+        url = reverse('cuenta-manual-pagar-abono', args=[cuenta['id']])
+        VGCierreCaja.objects.create(fecha=ayer)
+        respuesta = self._post(url, metodo_pago_id=self.caja.pk, monto='15', fecha=ayer.isoformat(),
+                               operacion_id=str(uuid4()))
+        self.assertEqual(respuesta.status_code, 409, respuesta.content)
+        self.assertFalse(VGMovimientoCuentaManual.objects.exists())
+        for tipo in ('general', 'prestamo_empleado'):
+            cuenta = self._post(self.cobrar, tipo=tipo, moneda='USD', monto='50',
+                                referencia=tipo, metodo_pago_id=self.caja.pk).json()['cuenta']
+            url = reverse('cuenta-manual-abono', args=[cuenta['id']])
+            respuesta = self._post(url, metodo_pago_id=self.caja.pk, monto='15', fecha=ayer.isoformat(),
+                                   operacion_id=str(uuid4()))
+            self.assertEqual(respuesta.status_code, 400, respuesta.content)
+            self.assertIn('anterior a la deuda', respuesta.json()['message'])
+        self.assertFalse(VGMovimientoCuentaManual.objects.filter(tipo='abono').exists())
 
     def test_abono_por_pagar_en_efectivo_disminuye_caja(self):
         cuenta = self._post(self.pagar, moneda='USD', monto='50').json()['cuenta']

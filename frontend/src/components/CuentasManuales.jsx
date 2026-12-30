@@ -95,6 +95,7 @@ export default function CuentasManuales({ direccion, isMobile, inicialmenteAbier
   const [errorAnulacion, setErrorAnulacion] = useState('');
   const esPrestamo = form?.tipo === 'prestamo_empleado';
   const abonoNomina = abono?.tipo === 'descuento_nomina';
+  const permiteAbonoAnterior = !cobrar && abono?.cuenta.tipo === 'general';
 
   useEffect(() => {
     setCuentaLocalizada(cuentaInicialId);
@@ -343,8 +344,9 @@ export default function CuentasManuales({ direccion, isMobile, inicialmenteAbier
                     value={abono.monto} onChange={(event) => setAbono({ ...abono, monto: event.target.value })} />
                 </label>
                 <label style={etiqueta}>Fecha del abono
-                  <input required type="date" min={abono.cuenta.fecha} max={hoyIso()} style={control}
+                  <input required type="date" min={permiteAbonoAnterior ? undefined : abono.cuenta.fecha} max={hoyIso()} style={control}
                     value={abono.fecha} onChange={(event) => setAbono({ ...abono, fecha: event.target.value })} />
+                  {permiteAbonoAnterior && <small>Elige la fecha en que se realizó el pago, aunque sea anterior al registro de la cuenta.</small>}
                 </label>
                 <label style={etiqueta}>{abonoNomina ? 'Referencia del recibo de nómina' : 'Referencia del abono (opcional)'}
                   <input required={abonoNomina} maxLength={100} style={control} value={abono.referencia}

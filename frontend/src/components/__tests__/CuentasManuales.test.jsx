@@ -6,6 +6,47 @@ import { within } from '@testing-library/react';
 
 afterEach(() => vi.unstubAllGlobals());
 
+it.each([false, true])('registra un abono anterior a una cuenta general por pagar (móvil: %s)', async (isMobile) => {
+  const fechaPago = '2020-01-15';
+  let cuenta = {
+    id: 12, tipo: 'general', nombre: 'Acreedor', motivo: 'Deuda pendiente', referencia: 'CG-12',
+    fecha: hoyIso(), moneda: 'USD', monto: '100.00', saldo_pendiente: '100.00', movimientos: [],
+  };
+  const fetch = vi.fn(async (url, opciones) => {
+    if (url === '/api/metodos-pago/') {
+      return { ok: true, json: async () => ({ ok: true, metodos_pago: [{ id: 1, nombre: 'Caja', moneda: 'USD' }] }) };
+    }
+    if (opciones.method === 'POST') {
+      const datos = JSON.parse(opciones.body);
+      cuenta = { ...cuenta, saldo_pendiente: '75.00', movimientos: [
+        { id: 1, tipo: 'abono', fecha: datos.fecha, moneda: 'USD', importe: datos.monto, importe_aplicado: datos.monto },
+      ] };
+      return { ok: true, json: async () => ({ ok: true, cuenta }) };
+    }
+    return { ok: true, json: async () => ({ ok: true, cuentas: [cuenta], pagina: 1, paginas: 1, cantidad: 1 }) };
+  });
+  vi.stubGlobal('fetch', fetch);
+  render(<CuentasManuales direccion="pagar" isMobile={isMobile} />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Registrar abono' }));
+  await screen.findByRole('option', { name: 'Caja · USD' });
+  fireEvent.change(screen.getByLabelText('Cuenta de donde sale el dinero'), { target: { value: '1' } });
+  fireEvent.change(screen.getByLabelText(/Monto pagado/), { target: { value: '25' } });
+  const calendario = screen.getByLabelText(/Fecha del abono/);
+  expect(calendario).not.toHaveAttribute('min');
+  expect(calendario).toHaveAttribute('max', hoyIso());
+  fireEvent.change(calendario, { target: { value: fechaPago } });
+  expect(calendario.checkValidity()).toBe(true);
+  fireEvent.click(screen.getByRole('button', { name: 'Confirmar abono' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  expect(fetch).toHaveBeenCalledWith('/api/cuentas-por-pagar/manuales/12/abonos/', expect.objectContaining({
+    method: 'POST', body: expect.any(String),
+  }));
+  const [, opciones] = fetch.mock.calls.find(([url]) => url.endsWith('/12/abonos/'));
+  expect(JSON.parse(opciones.body)).toMatchObject({ fecha: fechaPago, monto: '25', metodo_pago_id: '1' });
+  fireEvent.click(screen.getByRole('button', { name: /Historial de desembolsos y abonos de/ }));
+  expect(screen.getByText('15/01/2020')).toBeInTheDocument();
+});
+
 it.each(['pagar', 'cobrar'])('anula abono y cuenta general por %s con motivo e historial', async (direccion) => {
   let cuenta = {
     id: 21, tipo: 'general', nombre: 'Cuenta general de prueba', motivo: 'Saldo de contrato',

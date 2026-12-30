@@ -296,7 +296,8 @@ def cuenta_manual_abono_view(request, cuenta_id, direccion='cobrar'):
                     raise MovimientoBloqueado('Ya existe un abono con ese identificador.')
                 return _auth_response({'ok': True, 'cuenta': _serializar(cuenta)})
 
-            if fecha < cuenta.fecha:
+            permite_abono_anterior = cuenta.direccion == 'pagar' and cuenta.tipo == VGCuentaManual.Tipo.GENERAL
+            if fecha < cuenta.fecha and not permite_abono_anterior:
                 raise ValueError('La fecha del abono no puede ser anterior a la deuda.')
             if es_nomina:
                 if cuenta.direccion != 'cobrar' or cuenta.tipo != VGCuentaManual.Tipo.PRESTAMO_EMPLEADO:
