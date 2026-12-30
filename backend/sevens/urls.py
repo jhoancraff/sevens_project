@@ -18,6 +18,7 @@ from django.urls import path
 
 from .cuentas_manuales_views import cuenta_manual_abono_view, cuenta_manual_anular_view, cuentas_manuales_view
 from .adelantos_compra_views import adelantos_compra_view
+from .ingresos_anulacion import anular_ingreso_parcial_view
 
 from .api_views import (
     LoginView,
@@ -330,6 +331,7 @@ urlpatterns = [
     path('admin/cashea/liquidaciones/', liquidaciones_cashea_view, name='cashea_liquidaciones'),
     path('contabilidad/ingresos-extra/', ingresos_extra_view, name='ingresos_extra'),
     path('admin/ingresos-no-facturados/', admin_ingresos_no_facturados_view, name='admin_ingresos_no_facturados'),
+    path('contabilidad/ingresos-extra/<int:ingreso_id>/anular/', anular_ingreso_parcial_view, name='ingreso-parcial-anular'),
     path('metodos-pago/', metodos_pago_activos_view, name='metodos_pago_activos'),
 
     # --- Reportes ---------------------------------------------------------

@@ -14,7 +14,7 @@ from django.conf import settings
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
-from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.csrf import csrf_exempt, ensure_csrf_cookie
 
 from .api_views import (
     _costo_con_margen_detalle,
@@ -138,6 +138,10 @@ def _serialize_ingreso_extra(ingreso):
         'lote_pos_codigo': f'LOTE-{ingreso.lote_pos.numero:06d}' if ingreso.lote_pos_id else None,
         'registrado_por': ingreso.creado_por.get_full_name() or ingreso.creado_por.username if ingreso.creado_por else '',
         'fecha_creacion': ingreso.fecha_creacion.isoformat(),
+        'anulado_en': ingreso.fecha_anulacion.isoformat() if ingreso.fecha_anulacion else None,
+        'anulado_por': ingreso.anulado_por.get_username() if ingreso.anulado_por_id else None,
+        'anulacion_solicitada_por': ingreso.anulacion_solicitada_por.get_username() if ingreso.anulacion_solicitada_por_id else None,
+        'motivo_anulacion': ingreso.motivo_anulacion,
     }
 
 
@@ -247,6 +251,7 @@ def ingresos_extra_view(request):
     }, status=201)
 
 
+@ensure_csrf_cookie
 def admin_ingresos_no_facturados_view(request):
     """
     Historial administrativo de ingresos no facturados (VGIngresoExtra,
@@ -272,9 +277,9 @@ def admin_ingresos_no_facturados_view(request):
         return _auth_response({'ok': False, 'message': '"Desde" no puede ser posterior a "Hasta".'}, status=400)
 
     ingresos_qs = (
-        VGIngresoExtra.objects.vigentes()
+        VGIngresoExtra.objects
         .filter(tipo='ingreso_no_facturado', fecha_creacion__date__gte=desde, fecha_creacion__date__lte=hasta)
-        .select_related('metodo_pago', 'creado_por', 'lote_pos')
+        .select_related('metodo_pago', 'creado_por', 'lote_pos', 'anulado_por', 'anulacion_solicitada_por')
     )
 
     metodo_pago_id_raw = request.GET.get('metodo_pago_id')
@@ -291,7 +296,7 @@ def admin_ingresos_no_facturados_view(request):
         'desde': desde.isoformat(),
         'hasta': hasta.isoformat(),
         'ingresos': [_serialize_ingreso_extra(ingreso) for ingreso in ingresos],
-        'total': str(sum((ingreso.monto for ingreso in ingresos), Decimal('0')).quantize(Decimal('0.01'))),
+        'total': str(sum((ingreso.monto for ingreso in ingresos if not ingreso.fecha_anulacion), Decimal('0')).quantize(Decimal('0.01'))),
     })
 
 
@@ -619,6 +624,7 @@ def _vinculos_extra(ids):
 def _historial_anulaciones(desde, hasta):
     anulados = VGIngresoExtra.objects.filter(
         fecha_creacion__date__range=(desde, hasta), fecha_anulacion__isnull=False,
+        tipo__in=['propina', 'pago_extra'],
     ).select_related('metodo_pago', 'creado_por', 'lote_pos', 'anulado_por').order_by('-fecha_anulacion')
     return [{
         **_serialize_ingreso_extra(item),

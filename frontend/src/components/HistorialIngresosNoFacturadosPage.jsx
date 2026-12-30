@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { RangoFechas } from './FiltroFechas';
+import AnularIngresoModal from './AnularIngresoModal';
 
 function todayIso() {
   const now = new Date();
@@ -31,6 +32,8 @@ function HistorialIngresosNoFacturadosPage({ isMobile, onBack }) {
   const [total, setTotal] = useState('0');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [anulando, setAnulando] = useState(null);
+  const [aviso, setAviso] = useState('');
 
   useEffect(() => {
     const loadMetodos = async () => {
@@ -131,6 +134,7 @@ function HistorialIngresosNoFacturadosPage({ isMobile, onBack }) {
       </form>
 
       {error ? <div style={noticeStyle}>{error}</div> : null}
+      {aviso ? <div role="status" style={noticeStyle}>{aviso}</div> : null}
 
       {!error && !loading && ingresos.length === 0 ? (
         <div style={emptyStyle}>No hay ingresos no facturados para estos filtros.</div>
@@ -139,7 +143,7 @@ function HistorialIngresosNoFacturadosPage({ isMobile, onBack }) {
       {!error && ingresos.length > 0 ? (
         <section style={panelStyle}>
           <div style={sectionTitleStyle}>
-            {ingresos.length} ingreso{ingresos.length === 1 ? '' : 's'} — total ${formatMonto(total)}
+            {ingresos.length} ingreso{ingresos.length === 1 ? '' : 's'} — total vigente ${formatMonto(total)}
           </div>
           <div style={tableWrapStyle}>
             <div style={tableStyle}>
@@ -149,17 +153,28 @@ function HistorialIngresosNoFacturadosPage({ isMobile, onBack }) {
               <div style={headStyle}>Descripción</div>
               <div style={headStyle}>Registrado por</div>
               {ingresos.map((ingreso) => (
-                <FragmentRow key={ingreso.id} ingreso={ingreso} />
+                <FragmentRow key={ingreso.id} ingreso={ingreso} onAnular={() => { setAviso(''); setAnulando(ingreso); }} />
               ))}
             </div>
           </div>
         </section>
       ) : null}
+      {anulando ? (
+        <AnularIngresoModal
+          ingreso={anulando}
+          onClose={() => setAnulando(null)}
+          onAnulado={() => {
+            setAnulando(null);
+            setAviso('Ingreso anulado. La autorización quedó auditada.');
+            buscar(filtros);
+          }}
+        />
+      ) : null}
     </section>
   );
 }
 
-function FragmentRow({ ingreso }) {
+function FragmentRow({ ingreso, onAnular }) {
   const montoTexto = ingreso.moneda === 'VES' && ingreso.tasa_cambio_referencia
     ? `Bs. ${formatMonto(Number(ingreso.monto) * Number(ingreso.tasa_cambio_referencia))}`
     : `$${formatMonto(ingreso.monto)}`;
@@ -170,7 +185,18 @@ function FragmentRow({ ingreso }) {
       <div style={cellStyle}>{ingreso.metodo_pago_nombre}</div>
       <div style={cellPrimaryStyle}>{montoTexto}</div>
       <div style={cellStyle}>{ingreso.descripcion || '—'}</div>
-      <div style={cellStyle}>{ingreso.registrado_por || '—'}</div>
+      <div style={cellStyle}>
+        {ingreso.registrado_por || '—'}
+        {!ingreso.anulado_en ? (
+          <button type="button" className="no-print" style={secondaryButtonStyle} onClick={onAnular}>Anular ingreso</button>
+        ) : <strong>Anulado</strong>}
+      </div>
+      {ingreso.anulado_en ? (
+        <div style={{ ...cellStyle, gridColumn: '1 / -1' }}>
+          Anulado el {new Date(ingreso.anulado_en).toLocaleString('es-VE')} por {ingreso.anulado_por || '—'}
+          {' · '}Solicitado por {ingreso.anulacion_solicitada_por || '—'} · {ingreso.motivo_anulacion}
+        </div>
+      ) : null}
     </>
   );
 }

@@ -478,11 +478,16 @@ def _exigir_cuenta_manual_vigente(origen_id):
         raise AccionInvalida('Este movimiento de cuenta manual fue anulado o ya no existe.')
 
 
+def _exigir_ingreso_vigente(origen_id):
+    if not VGIngresoExtra.objects.vigentes().select_for_update().filter(pk=origen_id).exists():
+        raise AccionInvalida('El ingreso ya no está vigente. Actualiza la conciliación.')
+
+
 def _guardar_vinculo(mov, candidato, ev, estado, usuario, metodo=None, nota=None):
     if candidato.tipo == 'cuenta_manual':
         _exigir_cuenta_manual_vigente(candidato.id)
-    if candidato.tipo == 'ingreso_extra' and not VGIngresoExtra.objects.vigentes().select_for_update().filter(pk=candidato.id).exists():
-        raise AccionInvalida('El ingreso ya no está vigente. Actualiza la conciliación.')
+    if candidato.tipo == 'ingreso_extra':
+        _exigir_ingreso_vigente(candidato.id)
     return VGConciliacionMovimiento.objects.update_or_create(
         movimiento=mov, origen_tipo=candidato.tipo, origen_id=candidato.id,
         defaults={
@@ -767,6 +772,8 @@ def confirmar_vinculo(vinculo, usuario):
         with transaction.atomic():
             if vinculo.origen_tipo == 'cuenta_manual':
                 _exigir_cuenta_manual_vigente(vinculo.origen_id)
+            if vinculo.origen_tipo == 'ingreso_extra':
+                _exigir_ingreso_vigente(vinculo.origen_id)
             vinculo.estado = 'confirmado'
             vinculo.actualizado_por = usuario
             vinculo.save()

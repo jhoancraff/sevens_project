@@ -234,6 +234,9 @@ class VGIngresoExtra(VGAuditoria):
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True,
         related_name="ingresos_extra_anulados",
     )
+    anulacion_solicitada_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name='+',
+    )
     motivo_anulacion = models.TextField(blank=True, default="")
 
     class Meta:
