@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import AnalystMargenGananciaDetalladoPage from '../AnalystMargenGananciaDetalladoPage';
 
 vi.mock('../../hooks/useExchangeRate', () => ({ default: () => null }));
@@ -30,8 +30,8 @@ const REPORTE = {
   },
 };
 
-function montar() {
-  global.fetch = vi.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve(REPORTE) }));
+function montar(reporte = REPORTE) {
+  global.fetch = vi.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve(reporte) }));
   return render(<AnalystMargenGananciaDetalladoPage isMobile={false} onBack={() => {}} />);
 }
 
@@ -63,5 +63,59 @@ describe('Detalle de margen por plato — totales del período', () => {
   it('una nota abonada a medias lleva su etiqueta con el porcentaje cobrado', async () => {
     montar();
     expect(await screen.findByText('cobrado 60%')).toBeTruthy();
+  });
+
+  const reporteConDescuento = () => {
+    const plato = seccion(1, 'Pizza');
+    Object.assign(plato, { total_ingreso: '16.00', total_costo: '4.00', total_costo_con_margen: '4.00', total_ganancia_monto: '12.00' });
+    Object.assign(plato.filas[0], { ingreso_bruto: '20.00', descuento: '4.00', ingreso: '16.00', costo: '4.00', costo_con_margen: '4.00', ganancia_monto: '12.00' });
+    return {
+      ...REPORTE, total_lineas: 1, secciones: [plato],
+      totales: { ingreso_total: '16.00', costo_total: '4.00', costo_con_margen_total: '4.00', ganancia_monto: '12.00', ganancia_pct: '75.00' },
+      resumen_ventas: {
+        productos_bruto: '20.00', descuentos_productos: '4.00', productos_neto: '16.00', servicios_total: '2.40', delivery_total: '1.60',
+        impuestos_total: '0.00', propinas_total: '0.00', ajustes_notas_total: '0.00', ajustes_notas: [], redondeo_total: '0.00',
+        ingreso_total: '20.00', ganancia_monto: '16.00', ganancia_pct: '80.00',
+      },
+    };
+  };
+
+  it('muestra ingreso neto, descuento, servicios y delivery separados y total general del servidor', async () => {
+    montar(reporteConDescuento());
+    const desglose = await screen.findByLabelText('Desglose de ventas del período');
+    expect(within(desglose).getByText('Descuentos en productos').parentElement.textContent).toContain('$-4,00');
+    expect(within(desglose).getByText('Servicios adicionales').parentElement.textContent).toContain('$2,40');
+    expect(within(desglose).getByText('Delivery').parentElement.textContent).toContain('$1,60');
+    expect(within(desglose).getByText('Ventas totales').parentElement.textContent).toContain('$20,00');
+    expect(screen.getByText('Ingreso total').parentElement.textContent).toContain('$20,00');
+    expect(screen.getByText('Ganancia total').parentElement.textContent).toContain('$16,00');
+    expect(screen.getByText('Antes: $20,00 · Descuento: $4,00')).toBeTruthy();
+  });
+
+  it('al filtrar un plato excluye cargos generales de sus totales y al quitarlo restaura la conciliación', async () => {
+    montar(reporteConDescuento());
+    await screen.findByLabelText('Desglose de ventas del período');
+    const buscador = screen.getByPlaceholderText(/Buscar plato/);
+    fireEvent.focus(buscador);
+    fireEvent.change(buscador, { target: { value: 'pizz' } });
+    fireEvent.click(await screen.findByText('Pizza', { selector: 'span' }));
+    expect(screen.queryByLabelText('Desglose de ventas del período')).toBeNull();
+    expect(screen.getByText('Ingreso total').parentElement.textContent).toContain('$16,00');
+    expect(screen.getByText('Ganancia total').parentElement.textContent).toContain('$12,00');
+    fireEvent.click(screen.getByRole('button', { name: /Quitar filtro/ }));
+    expect(screen.getByLabelText('Desglose de ventas del período')).toBeTruthy();
+  });
+
+  it('identifica ajustes históricos por nota y muestra el redondeo aparte', async () => {
+    const reporte = reporteConDescuento();
+    Object.assign(reporte.resumen_ventas, {
+      ingreso_total: '15.01', ajustes_notas_total: '-5.00', redondeo_total: '0.01',
+      ajustes_notas: [{ nota_entrega_id: 124, nota_entrega_codigo: '00000124', fecha_hora: '2026-12-01T20:00:00-04:00', monto: '-5.000000' }],
+    });
+    montar(reporte);
+    const desglose = await screen.findByLabelText('Desglose de ventas del período');
+    expect(within(desglose).getByText('Ajustes de notas').parentElement.textContent).toContain('$-5,00');
+    expect(within(desglose).getByText('Redondeo').parentElement.textContent).toContain('$0,01');
+    expect(within(desglose).getByText(/Nota 00000124/)).toBeTruthy();
   });
 });

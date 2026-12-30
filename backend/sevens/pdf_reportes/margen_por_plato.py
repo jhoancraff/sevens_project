@@ -19,7 +19,7 @@ COLUMNAS_PLATO = [
     Columna('Cantidad', 0.10, 'derecha'),
     Columna('Pedido', 0.07, 'centro'),
     Columna('Nota de entrega', 0.10),
-    Columna('Ingreso ($)', 0.11, 'derecha'),
+    Columna('Ingreso neto ($)', 0.11, 'derecha'),
     Columna('Costo ($)', 0.11, 'derecha'),
     Columna('Costo + margen de producción ($)', 0.14, 'derecha'),
     Columna('Ganancia ($)', 0.12, 'derecha'),
@@ -30,7 +30,7 @@ COLUMNAS_RESUMEN = [
     Columna('Plato', 0.21),
     Columna('Categoría', 0.19),
     Columna('Cantidad', 0.09, 'derecha'),
-    Columna('Ventas ($)', 0.10, 'derecha'),
+    Columna('Ventas netas ($)', 0.10, 'derecha'),
     Columna('Costo ($)', 0.10, 'derecha'),
     Columna('Costo + margen de producción ($)', 0.12, 'derecha'),
     Columna('Ganancia ($)', 0.10, 'derecha'),
@@ -73,16 +73,12 @@ def _texto_ventas(cantidad):
     return f'{cantidad} venta' if cantidad == 1 else f'{cantidad} ventas'
 
 
-def armar_secciones_margen_por_plato(secciones, totales):
-    """Las secciones del PDF: el resumen por plato primero y, despues, el detalle de cada plato."""
-    if not secciones:
-        return [Seccion(
-            columnas=COLUMNAS_PLATO, filas=[], mensaje_vacio='No hay ventas de platos en este período.',
-        )]
-
+def armar_secciones_margen_por_plato(secciones, totales, resumen_ventas=None):
+    """Conciliación general opcional, resumen de productos y detalle de cada plato."""
     resultado = [Seccion(
         titulo='Resumen por plato',
         detalle=f'{len(secciones)} platos' if len(secciones) != 1 else '1 plato',
+        mensaje_vacio='No hay ventas de platos en este período.',
         columnas=COLUMNAS_RESUMEN,
         filas=[
             [
@@ -98,7 +94,7 @@ def armar_secciones_margen_por_plato(secciones, totales):
             for s in secciones
         ],
         fila_total=[
-            'Total del período', '', '',
+            'Total de platos', '', '',
             formatear_numero(totales['ingreso_total']),
             formatear_numero(totales['costo_total']),
             formatear_numero(totales['costo_con_margen_total']),
@@ -106,6 +102,39 @@ def armar_secciones_margen_por_plato(secciones, totales):
             formatear_numero(totales['ganancia_pct']),
         ],
     )]
+
+    if resumen_ventas is not None:
+        r = resumen_ventas
+        filas = [
+            ['Productos antes de descuentos', formatear_numero(r['productos_bruto'])],
+            ['Descuentos en productos', formatear_numero(-Decimal(r['descuentos_productos']))],
+            ['Ingreso neto de productos', formatear_numero(r['productos_neto'])],
+            ['Servicios adicionales', formatear_numero(r['servicios_total'])],
+            ['Delivery', formatear_numero(r['delivery_total'])],
+        ]
+        for campo, nombre in (
+            ('impuestos_total', 'Impuestos'), ('propinas_total', 'Propinas'),
+            ('ajustes_notas_total', 'Ajustes de notas'), ('redondeo_total', 'Redondeo'),
+        ):
+            if Decimal(r[campo]):
+                filas.append([nombre, formatear_numero(r[campo])])
+        resultado.insert(0, Seccion(
+            titulo='Conciliación con el estado de resultados',
+            detalle='Servicios y delivery incluyen su parte del descuento y del cobro recibido.',
+            columnas=[Columna('Concepto', 0.75), Columna('Ingreso ($)', 0.25, 'derecha')],
+            filas=filas, fila_total=['Ventas totales', formatear_numero(r['ingreso_total'])],
+        ))
+        if r['ajustes_notas']:
+            resultado.insert(1, Seccion(
+                titulo='Ajustes de notas',
+                detalle='Diferencias entre el total de la nota y sus productos y cargos después de descuentos.',
+                columnas=[Columna('Nota de entrega', 0.35), Columna('Fecha / hora', 0.4), Columna('Ajuste ($)', 0.25, 'derecha')],
+                filas=[
+                    [a['nota_entrega_codigo'], _fecha_hora(a['fecha_hora']), formatear_numero(a['monto'])]
+                    for a in r['ajustes_notas']
+                ],
+                fila_total=['Total ajustes', '', formatear_numero(r['ajustes_notas_total'])],
+            ))
 
     for s in secciones:
         filas = []
@@ -134,10 +163,12 @@ def armar_secciones_margen_por_plato(secciones, totales):
         bloques = [filas[i:i + FILAS_POR_BLOQUE] for i in range(0, len(filas), FILAS_POR_BLOQUE)] or [[]]
         for numero, bloque in enumerate(bloques):
             es_ultimo = numero == len(bloques) - 1
+            descuento = Decimal(s.get('total_descuento', '0'))
+            detalle_descuento = f' · Descuento distribuido: $ {formatear_numero(descuento)}' if descuento else ''
             resultado.append(Seccion(
                 titulo=s['nombre'] if numero == 0 else f'{s["nombre"]} (continúa)',
                 detalle=(
-                    f'{s["categoria"]} · {_texto_ventas(s["total_lineas"])}' if numero == 0
+                    f'{s["categoria"]} · {_texto_ventas(s["total_lineas"])}{detalle_descuento}' if numero == 0
                     else f'{s["categoria"]} · {numero * FILAS_POR_BLOQUE + 1} a {numero * FILAS_POR_BLOQUE + len(bloque)}'
                     f' de {s["total_lineas"]}'
                 ),
@@ -148,7 +179,7 @@ def armar_secciones_margen_por_plato(secciones, totales):
     return resultado
 
 
-def generar_pdf_margen_por_plato(secciones, totales, total_lineas, desde, hasta, generado_en=None):
+def generar_pdf_margen_por_plato(secciones, totales, total_lineas, desde, hasta, generado_en=None, resumen_ventas=None):
     """
     `secciones` y `totales` tienen la forma de armar_margen_ganancia_detallado(); `total_lineas` es
     la cantidad de ventas (lineas) que suman esos totales.
@@ -159,23 +190,25 @@ def generar_pdf_margen_por_plato(secciones, totales, total_lineas, desde, hasta,
     )
     estimado = any(s['tiene_costo_estimado'] or s['tiene_margen_estimado'] for s in secciones)
     subtitulo = rango + ' · Solo ventas cobradas (notas pagadas o abonadas) · Costo histórico, congelado al cobrar, más el margen de producción'
+    subtitulo += ' · Ingreso neto de descuentos proporcionales'
     if estimado:
         subtitulo += ' · * estimado con el costo de la receta o el margen de producción de hoy (venta anterior al costo histórico)'
 
+    resumen = resumen_ventas if resumen_ventas is not None else totales
     izquierda = (
         f'<b>{len(secciones)} {"plato" if len(secciones) == 1 else "platos"}</b> · {_texto_ventas(total_lineas)}'
-        f' · Ganancia: <b>$ {formatear_numero(totales["ganancia_monto"])}</b>'
-        f' ({formatear_numero(totales["ganancia_pct"])}%)'
+        f' · Ganancia: <b>$ {formatear_numero(resumen["ganancia_monto"])}</b>'
+        f' ({formatear_numero(resumen["ganancia_pct"])}%)'
     )
     derecha = (
-        f'Total de ventas: <b>$ {formatear_numero(totales["ingreso_total"])}</b>'
+        f'Total de ventas: <b>$ {formatear_numero(resumen["ingreso_total"])}</b>'
         f' · Total del costo: <b>$ {formatear_numero(totales["costo_con_margen_total"])}</b>'
     )
     return generar_pdf_reporte(
         titulo='Margen de ganancia por plato',
         subtitulo=subtitulo,
         resumen=(izquierda, derecha),
-        secciones=armar_secciones_margen_por_plato(secciones, totales),
+        secciones=armar_secciones_margen_por_plato(secciones, totales, resumen_ventas),
         orientacion='horizontal',
         generado_en=generado_en or datetime.now(),
     )

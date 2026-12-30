@@ -81,6 +81,7 @@ function AnalystMargenGananciaDetalladoPage({ isMobile, onBack }) {
   }, [desde, hasta]);
 
   const secciones = data?.secciones || [];
+  const resumenVentas = data?.resumen_ventas;
 
   const query = busqueda.trim().toLowerCase();
 
@@ -127,11 +128,11 @@ function AnalystMargenGananciaDetalladoPage({ isMobile, onBack }) {
       const t = data.totales;
       return {
         lineas: Number(data.total_lineas || 0),
-        ingreso: Number(t.ingreso_total),
+        ingreso: Number(data.resumen_ventas?.ingreso_total ?? t.ingreso_total),
         costo: Number(t.costo_total),
         costoConMargen: Number(t.costo_con_margen_total),
-        ganancia: Number(t.ganancia_monto),
-        gananciaPct: Number(t.ganancia_pct),
+        ganancia: Number(data.resumen_ventas?.ganancia_monto ?? t.ganancia_monto),
+        gananciaPct: Number(data.resumen_ventas?.ganancia_pct ?? t.ganancia_pct),
       };
     }
     const acumulado = { lineas: 0, ingreso: 0, costo: 0, costoConMargen: 0 };
@@ -166,6 +167,7 @@ function AnalystMargenGananciaDetalladoPage({ isMobile, onBack }) {
         <p style={subtitleStyle}>
           Solo ventas cobradas, igual que el Estado de resultados: notas de entrega pagadas o abonadas, por su fecha de
           emisión. Una nota pendiente de pago no entra hasta que se abona, y una abonada a medias cuenta la parte cobrada.
+          {' '}Los ingresos de los platos incluyen los descuentos distribuidos proporcionalmente. Los servicios y el delivery se muestran aparte.
         </p>
       </div>
 
@@ -191,11 +193,11 @@ function AnalystMargenGananciaDetalladoPage({ isMobile, onBack }) {
 
           <div style={totalesWrapStyle}>
             <div style={totalesTituloStyle}>
-              {productoSeleccionado ? `Totales de ${productoSeleccionado.nombre}` : 'Totales del período (todos los platos)'}
+              {productoSeleccionado ? `Totales de ${productoSeleccionado.nombre}` : 'Totales del período'}
             </div>
             <div style={totalesGridStyle(isMobile)}>
               <div style={totalCardStyle}>
-                <div style={totalLabelStyle}>Ventas</div>
+                <div style={totalLabelStyle}>Líneas de productos</div>
                 <div style={totalValueStyle}>{totalesVisibles.lineas}</div>
               </div>
               <div style={totalCardStyle}>
@@ -219,6 +221,41 @@ function AnalystMargenGananciaDetalladoPage({ isMobile, onBack }) {
               </div>
             </div>
           </div>
+
+          {!productoSeleccionado && resumenVentas ? (
+            <div style={desgloseStyle} aria-label="Desglose de ventas del período">
+              <div style={totalesTituloStyle}>Conciliación con el estado de resultados</div>
+              {[
+                ['Productos antes de descuentos', resumenVentas.productos_bruto],
+                ['Descuentos en productos', -Number(resumenVentas.descuentos_productos)],
+                ['Ingreso neto de productos', resumenVentas.productos_neto],
+                ['Servicios adicionales', resumenVentas.servicios_total],
+                ['Delivery', resumenVentas.delivery_total],
+                ...(Number(resumenVentas.impuestos_total) ? [['Impuestos', resumenVentas.impuestos_total]] : []),
+                ...(Number(resumenVentas.propinas_total) ? [['Propinas', resumenVentas.propinas_total]] : []),
+                ...(resumenVentas.ajustes_notas?.length ? [['Ajustes de notas', resumenVentas.ajustes_notas_total]] : []),
+                ...(Number(resumenVentas.redondeo_total) ? [['Redondeo', resumenVentas.redondeo_total]] : []),
+                ['Ventas totales', resumenVentas.ingreso_total],
+              ].map(([nombre, importe]) => (
+                <div key={nombre} style={desgloseFilaStyle}>
+                  <span>{nombre}</span><strong>${formatMonto(importe)}</strong>
+                </div>
+              ))}
+              <div style={subtitleStyle}>Servicios y delivery incluyen su parte del descuento y del cobro recibido.</div>
+              {resumenVentas.ajustes_notas?.length ? (
+                <details>
+                  <summary style={{ cursor: 'pointer' }}>Ver ajustes de {resumenVentas.ajustes_notas.length} nota(s)</summary>
+                  <p>Son diferencias entre el total de la nota y sus productos y cargos después de descuentos.</p>
+                  {resumenVentas.ajustes_notas.map((ajuste) => (
+                    <div key={ajuste.nota_entrega_id} style={desgloseFilaStyle}>
+                      <span>Nota {ajuste.nota_entrega_codigo} · {formatHora(ajuste.fecha_hora)}</span>
+                      <strong>${formatMonto(ajuste.monto)}</strong>
+                    </div>
+                  ))}
+                </details>
+              ) : null}
+            </div>
+          ) : null}
 
           <div className="no-print" style={{ ...searchWrapStyle, position: 'relative' }}>
             <input
@@ -286,7 +323,7 @@ function AnalystMargenGananciaDetalladoPage({ isMobile, onBack }) {
                       <div style={headStyle}>Fecha / hora</div>
                       <div style={headStyle}>Pedido</div>
                       <div style={headStyle}>Nota de entrega</div>
-                      <div style={headStyle}>Ingreso</div>
+                      <div style={headStyle}>Ingreso neto</div>
                       <div style={headStyle} title="Costo de la receta, subreceta o ingrediente anclado, sin margen de producción">Costo</div>
                       <div style={headStyle} title="Costo + margen de producción vigente cuando se cobró la venta">Costo + margen de producción</div>
                       <div style={headStyle} title="Ingreso menos costo + margen de producción">Ganancia</div>
@@ -309,6 +346,11 @@ function AnalystMargenGananciaDetalladoPage({ isMobile, onBack }) {
                           <div style={cellStyle}>
                             ${formatMonto(fila.ingreso)}
                             <BsAmount amountUsd={fila.ingreso} tasa={tasaCambio} />
+                            {Number(fila.descuento) > 0 ? (
+                              <small style={{ color: 'var(--vg-f-c8bbbb)' }}>
+                                Antes: ${formatMonto(fila.ingreso_bruto)} · Descuento: ${formatMonto(fila.descuento)}
+                              </small>
+                            ) : null}
                           </div>
                           <div style={cellStyle}>
                             ${formatMonto(fila.costo)}
@@ -383,6 +425,8 @@ const backButtonStyle = { display: 'inline-flex', alignItems: 'center', gap: 6, 
 const searchInputStyle = { width: '100%', boxSizing: 'border-box', borderRadius: 12, border: '1px solid rgba(var(--vg-ink), 0.14)', background: 'var(--vg-s-161010)', padding: '10px 12px', color: 'var(--vg-text-strong)', fontSize: 14 };
 const searchWrapStyle = { maxWidth: 420 };
 const totalesWrapStyle = { display: 'grid', gap: 10 };
+const desgloseStyle = { display: 'grid', gap: 8, padding: 14, borderRadius: 14, border: '1px solid rgba(var(--vg-ink), 0.1)', color: 'var(--vg-text-strong)', maxWidth: 650 };
+const desgloseFilaStyle = { display: 'flex', justifyContent: 'space-between', gap: 16, fontSize: 14 };
 const totalesTituloStyle = { color: 'var(--vg-f-ffb0b0)', fontSize: 13, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em' };
 const totalesGridStyle = (isMobile) => ({ display: 'grid', gridTemplateColumns: isMobile ? 'repeat(2, minmax(0, 1fr))' : 'repeat(5, minmax(0, 1fr))', gap: 10 });
 const totalCardStyle = { display: 'grid', gap: 4, padding: '12px 14px', borderRadius: 14, border: '1px solid rgba(var(--vg-ink), 0.1)', background: 'rgba(var(--vg-ink), 0.04)', alignContent: 'start' };

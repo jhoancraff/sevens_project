@@ -240,6 +240,7 @@ def reporte_margen_por_plato_pdf_view(request):
 
     pdf = generar_pdf_margen_por_plato(
         secciones, totales, total_lineas, desde, hasta, generado_en=timezone.localtime(),
+        resumen_ventas=datos['resumen_ventas'] if not producto_id else None,
     )
     if desde == hasta:
         return responder_pdf(pdf, 'margen-por-plato', desde)

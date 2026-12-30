@@ -1054,6 +1054,8 @@ def reporte_margen_ganancia_view(request):
         y nunca se vuelve a sincronizar contra producto.precio_venta despues —
         si el precio del plato cambia hoy, las ventas de ayer (o del año
         pasado) siguen mostrando el precio al que se vendieron en su momento.
+        Se resta la parte proporcional de los descuentos registrados en el pedido
+        y en la nota. El descuento reduce el ingreso, no el costo del plato.
       - `costo` de cada fila sale de VGDetallePedido.costo_unitario_venta,
         congelado en el momento del COBRO (ver _snapshot_costo_venta_detalles)
         con los costos de ingredientes vigentes ESE dia — si el costo de un
@@ -1087,6 +1089,9 @@ def reporte_margen_ganancia_view(request):
     de emision de la nota. Una nota pendiente de pago no entra hasta que se abona; una nota abonada a
     medias cuenta solo la parte cobrada (ingreso, costo y cantidades en la misma proporcion; la fila lo
     indica en `fraccion_cobrada`).
+    `totales` conserva los totales de productos. `resumen_ventas` agrega servicios,
+    delivery y otros cargos, con ajustes históricos explícitos y redondeo, para
+    conciliar el ingreso general y la utilidad bruta con el estado de resultados.
     """
     if request.method != 'GET':
         return _auth_response({'ok': False, 'message': 'Metodo no permitido.'}, status=405)
@@ -1148,17 +1153,34 @@ def armar_margen_ganancia_detallado(desde, hasta):
     margen_produccion_actual = VGConfiguracionCosteo.obtener_config().rendimiento_receta_pct or Decimal('0')
     cien = Decimal('100')
 
+    from .margen_ventas import desglosar_venta_nota
+
+    resumen_ventas = {campo: Decimal('0') for campo in (
+        'productos_bruto', 'descuentos_productos', 'productos_neto', 'servicios_total',
+        'delivery_total', 'impuestos_total', 'propinas_total', 'ajustes_notas_total', 'ingreso_total',
+    )}
+    ajustes_notas = []
     secciones_por_producto = {}
     lineas_cobradas = []
     for nota in notas_cobradas:
-        # Una nota abonada a medias cuenta solo la parte cobrada de la venta: el costo, la misma parte.
-        monto_cobrado = nota.total - nota.saldo_pendiente
-        fraccion_cobrada = min(Decimal('1'), monto_cobrado / nota.total) if nota.total > 0 else Decimal('1')
+        desglose = desglosar_venta_nota(nota)
+        fraccion_cobrada = desglose['fraccion_cobrada']
+        for campo, importe in desglose['totales'].items():
+            resumen_ventas[campo] += importe
+        ajuste = desglose['totales']['ajustes_notas_total'].quantize(Decimal('0.000001'))
+        if ajuste:
+            ajustes_notas.append({
+                'nota_entrega_id': nota.id, 'nota_entrega_codigo': nota.codigo,
+                'fecha_hora': timezone.localtime(nota.fecha_emision).isoformat(),
+                'monto': str(ajuste),
+            })
         for pedido in nota.pedidos.all():
             for detalle in pedido.detalles.all():
-                lineas_cobradas.append((nota, fraccion_cobrada, pedido, detalle))
+                lineas_cobradas.append((
+                    nota, fraccion_cobrada, desglose['factores_pedido'][pedido.pk], pedido, detalle,
+                ))
 
-    for nota, fraccion_cobrada, pedido, detalle in lineas_cobradas:
+    for nota, fraccion_cobrada, factor_descuento, pedido, detalle in lineas_cobradas:
         producto = detalle.producto
         seccion = secciones_por_producto.setdefault(producto.id, {
             'producto_id': producto.id,
@@ -1168,6 +1190,8 @@ def armar_margen_ganancia_detallado(desde, hasta):
             'filas': [],
             'total_unidades': Decimal('0'),
             'total_kg': Decimal('0'),
+            'total_ingreso_bruto': Decimal('0'),
+            'total_descuento': Decimal('0'),
             'total_ingreso': Decimal('0'),
             'total_costo': Decimal('0'),
             'total_costo_con_margen': Decimal('0'),
@@ -1206,7 +1230,9 @@ def armar_margen_ganancia_detallado(desde, hasta):
 
         costo_con_margen_unitario = costo_unitario * (Decimal('1') + margen_pct / cien)
 
-        ingreso_linea = detalle.subtotal * fraccion_cobrada
+        ingreso_bruto_linea = detalle.subtotal * fraccion_cobrada
+        ingreso_linea = ingreso_bruto_linea * factor_descuento
+        descuento_linea = ingreso_bruto_linea - ingreso_linea
         costo_linea = costo_unitario * cantidad_equivalente
         costo_con_margen_linea = costo_con_margen_unitario * cantidad_equivalente
         ganancia_linea = ingreso_linea - costo_con_margen_linea
@@ -1216,6 +1242,8 @@ def armar_margen_ganancia_detallado(desde, hasta):
             seccion['total_kg'] += cantidad_equivalente
         else:
             seccion['total_unidades'] += cantidad_equivalente
+        seccion['total_ingreso_bruto'] += ingreso_bruto_linea
+        seccion['total_descuento'] += descuento_linea
         seccion['total_ingreso'] += ingreso_linea
         seccion['total_costo'] += costo_linea
         seccion['total_costo_con_margen'] += costo_con_margen_linea
@@ -1233,6 +1261,8 @@ def armar_margen_ganancia_detallado(desde, hasta):
             'peso_gramos': str(detalle.peso_gramos) if detalle.peso_gramos is not None else None,
             'unidad': 'kg' if producto.venta_por_peso else 'unidad',
             'costo_unitario': str(costo_unitario.quantize(Decimal('0.0001'))),
+            'ingreso_bruto': str(ingreso_bruto_linea.quantize(Decimal('0.01'))),
+            'descuento': str(descuento_linea.quantize(Decimal('0.01'))),
             'ingreso': str(ingreso_linea.quantize(Decimal('0.01'))),
             'costo': str(costo_linea.quantize(Decimal('0.01'))),
             'margen_produccion_pct': str(margen_pct),
@@ -1260,6 +1290,8 @@ def armar_margen_ganancia_detallado(desde, hasta):
             'filas': filas_ordenadas,
             'total_unidades': str(seccion['total_unidades'].quantize(Decimal('0.01'))),
             'total_kg': str(seccion['total_kg'].quantize(Decimal('0.01'))),
+            'total_ingreso_bruto': str(seccion['total_ingreso_bruto'].quantize(Decimal('0.01'))),
+            'total_descuento': str(seccion['total_descuento'].quantize(Decimal('0.01'))),
             'total_ingreso': str(seccion['total_ingreso'].quantize(Decimal('0.01'))),
             'total_costo': str(seccion['total_costo'].quantize(Decimal('0.01'))),
             'total_costo_con_margen': str(seccion['total_costo_con_margen'].quantize(Decimal('0.01'))),
@@ -1283,9 +1315,30 @@ def armar_margen_ganancia_detallado(desde, hasta):
         (total_ganancia_general / total_ingreso_general * Decimal('100')) if total_ingreso_general > 0 else Decimal('0')
     )
 
+    # Redondear una sola vez conserva el total de notas del Estado de resultados.
+    # El centavo de diferencia al sumar los componentes visibles se muestra aparte.
+    centavo = Decimal('0.01')
+    resumen_redondeado = {campo: importe.quantize(centavo) for campo, importe in resumen_ventas.items()}
+    resumen_redondeado['redondeo_total'] = resumen_redondeado['ingreso_total'] - sum(
+        (resumen_redondeado[campo] for campo in (
+            'productos_neto', 'servicios_total', 'delivery_total', 'impuestos_total',
+            'propinas_total', 'ajustes_notas_total',
+        )), Decimal('0'),
+    )
+    ganancia_general = resumen_ventas['ingreso_total'] - total_costo_con_margen_general
+    resumen_redondeado['ganancia_monto'] = ganancia_general.quantize(centavo)
+    resumen_redondeado['ganancia_pct'] = (
+        ganancia_general / resumen_ventas['ingreso_total'] * cien
+        if resumen_ventas['ingreso_total'] > 0 else Decimal('0')
+    ).quantize(centavo)
+
     return {
         'secciones': secciones,
         'total_lineas': total_lineas_general,
+        'resumen_ventas': {
+            **{campo: str(importe) for campo, importe in resumen_redondeado.items()},
+            'ajustes_notas': ajustes_notas,
+        },
         'totales': {
             'ingreso_total': str(total_ingreso_general.quantize(Decimal('0.01'))),
             'costo_total': str(total_costo_general.quantize(Decimal('0.01'))),
