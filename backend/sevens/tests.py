@@ -2048,6 +2048,57 @@ class AjusteInventarioTests(TestCase):
         resumen = self.client.get(url, {'solo_resumen': 1, 'q': 'Harina'}).json()
         self.assertEqual(resumen['totales_ajustes'], {'sumado_usd': '1.24', 'restado_usd': '0.00'})
 
+    def test_pdf_mes_consolida_hojas_y_valora_solo_cantidades_aplicadas(self):
+        from sevens.pdf_reportes.ajustes_inventario import armar_secciones_ajustes
+
+        self.harina.costo_unitario = Decimal('0.01')
+        self.harina.save()
+        self.queso.costo_unitario = Decimal('0.25')
+        self.queso.save()
+        self._agregar(self.harina, 'suma', '1000', motivo='Conteo')
+        self._agregar(self.queso, 'resta', '20', motivo='Merma')
+        self._guardar()
+        VGDetalleAjusteInventario.objects.filter(ajuste_id=self.hoja_id, ingrediente=self.queso).update(
+            cantidad=Decimal('30'),
+        )
+        borrador = self.client.post(
+            '/api/admin/inventario/ajuste/crear/', data=json.dumps({'titulo': 'Pendiente'}),
+            content_type='application/json',
+        ).json()['ajuste']['id']
+        VGDetalleAjusteInventario.objects.create(
+            ajuste_id=borrador, ingrediente=self.harina, tipo='suma', cantidad=Decimal('999'),
+        )
+        hoy = timezone.localdate()
+        fuera = VGAjusteInventario.objects.create(anio=hoy.year, mes=hoy.month, titulo='Fuera del rango')
+        VGAjusteInventario.objects.filter(pk=fuera.pk).update(
+            fecha_creacion=timezone.now() - timedelta(days=45),
+        )
+        self.harina.costo_unitario = Decimal('0.03')
+        self.harina.save(update_fields=['costo_unitario'])
+        url = '/api/admin/reportes/ajustes-inventario-pdf/'
+        with patch('sevens.reportes_pdf_views.generar_pdf_ajustes_inventario', return_value=b'%PDF-falso') as generar:
+            respuesta = self.client.get(url, {'desde': hoy.replace(day=1), 'hasta': hoy})
+        self.assertEqual(respuesta.status_code, 200)
+        datos, desde, hasta = generar.call_args.args
+        self.assertEqual((desde, hasta), (hoy.replace(day=1), hoy))
+        self.assertEqual([h['id'] for h in datos], [self.hoja_id, borrador])
+        secciones = armar_secciones_ajustes(datos)
+        self.assertEqual(secciones[-1].filas, [['10,00', '5,00', '5,00']])
+        self.assertEqual(secciones[0].filas[0][4:6], ['0,01', '10,00'])
+        self.assertEqual(secciones[0].filas[1][2:4], ['30 g', '20 g'])
+        self.assertEqual(secciones[0].filas[1][-1], 'Editada')
+        self.assertEqual(secciones[1].filas[0][5], '-')
+        self.assertEqual(secciones[1].filas[0][-1], 'Pendiente')
+        r = self.client.get(url)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r['Content-Type'], 'application/pdf')
+        self.assertIn('ajustes-inventario-', r['Content-Disposition'])
+        self.assertTrue(r.content.startswith(b'%PDF'))
+        self.assertEqual(self.client.get(url, {'desde': 'invalida'}).status_code, 400)
+        self.assertEqual(self.client.get(url, {'desde': '2026-12-02', 'hasta': '2026-12-01'}).status_code, 400)
+        self.client.logout()
+        self.assertEqual(self.client.get(url).status_code, 401)
+
     def test_guardar_aplica_deltas_y_crea_movimientos_trazables(self):
         self._agregar(self.harina, 'suma', '30.00')
         self._agregar(self.queso, 'resta', '10.00')

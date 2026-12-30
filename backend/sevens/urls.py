@@ -76,6 +76,7 @@ from .reportes_pdf_views import (
     reporte_cashea_por_cobrar_pdf_view,
     reporte_inventario_general_pdf_view,
     reporte_inventario_movimientos_pdf_view,
+    reporte_ajustes_inventario_pdf_view,
     reporte_cuentas_por_cobrar_pdf_view,
     reporte_cuentas_por_pagar_pdf_view,
     reporte_facturado_pdf_view,
@@ -372,6 +373,7 @@ urlpatterns = [
     path('admin/reportes/cuentas-por-pagar-pdf/', reporte_cuentas_por_pagar_pdf_view, name='reporte_cuentas_por_pagar_pdf'),
     path('admin/reportes/cuentas-por-cobrar-pdf/', reporte_cuentas_por_cobrar_pdf_view, name='reporte_cuentas_por_cobrar_pdf'),
     path('admin/reportes/cashea-por-cobrar-pdf/', reporte_cashea_por_cobrar_pdf_view, name='reporte_cashea_por_cobrar_pdf'),
+    path('admin/reportes/ajustes-inventario-pdf/', reporte_ajustes_inventario_pdf_view, name='reporte_ajustes_inventario_pdf'),
     path('admin/reportes/inventario-general-pdf/', reporte_inventario_general_pdf_view, name='reporte_inventario_general_pdf'),
     path(
         'admin/reportes/inventario-movimientos-pdf/', reporte_inventario_movimientos_pdf_view,

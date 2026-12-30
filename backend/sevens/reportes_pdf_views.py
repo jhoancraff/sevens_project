@@ -24,11 +24,12 @@ from .contabilidad_views import MAX_DIAS_RANGO_CUADRE_CAJA, _parse_rango_o_fecha
 from .facturacion_views import _serialize_nota_entrega
 from .gastos_views import _parse_fecha, _serialize_gasto
 from .activos_views import filas_inventario_general
+from .ajustes_inventario_views import _serialize_ajuste
 from .inventario_movimientos_views import (
     ParametrosInvalidos, detalle_movimientos, leer_parametros, resumen_por_articulo, valor_ajustes_periodo,
 )
 from .models import (
-    VGCategoriaActivo, VGCategoriaIngrediente, VGCompra, VGConciliacionMovimiento, VGGasto, VGIngrediente,
+    VGAjusteInventario, VGCierreInventario, VGCategoriaActivo, VGCategoriaIngrediente, VGCompra, VGConciliacionMovimiento, VGGasto, VGIngrediente,
     VGMetodoPago, VGMovimientoActivo, VGMovimientoBancario, VGNotaEntrega, VGPago,
 )
 from .cashea_views import _cuenta_cashea, _serialize_pendiente
@@ -36,7 +37,7 @@ from .cashea_saldos import pagos_pendientes_cashea
 from .pdf_reportes import (
     generar_pdf_conciliacion_bancaria, generar_pdf_cashea_por_cobrar, generar_pdf_comprobante_entrega, generar_pdf_cuentas_por_cobrar,
     generar_pdf_inventario_general, generar_pdf_inventario_movimientos, generar_pdf_cuentas_por_pagar, generar_pdf_facturado, generar_pdf_gastos,
-    generar_pdf_inventario, generar_pdf_margen_por_plato,
+    generar_pdf_inventario, generar_pdf_margen_por_plato, generar_pdf_ajustes_inventario,
     generar_pdf_flujo_banco,
 )
 from .reportes import detalle_ventas_rango, flujo_banco_rango
@@ -104,6 +105,31 @@ def reporte_flujo_banco_pdf_view(request):
     pdf = generar_pdf_flujo_banco(nombre, desde, hasta, flujo, generado_en, timezone.get_current_timezone_name())
     base = slugify(nombre) or str(metodo.id)
     return responder_pdf(pdf, f'flujo-bancario-{base}-{desde:%Y-%m-%d}-al-{hasta:%Y-%m-%d}', con_fecha=False)
+
+
+@pdf_solo_admin
+def reporte_ajustes_inventario_pdf_view(request):
+    """Todas las hojas del rango, con los mismos costos historicos del detalle."""
+    hoy = timezone.localdate()
+    try:
+        desde = date.fromisoformat(request.GET.get('desde') or hoy.replace(day=1).isoformat())
+        hasta = date.fromisoformat(request.GET.get('hasta') or hoy.isoformat())
+    except ValueError:
+        return _auth_response({'ok': False, 'message': 'Las fechas no son validas.'}, status=400)
+    if desde > hasta:
+        return _auth_response({'ok': False, 'message': 'La fecha inicial no puede ser mayor a la final.'}, status=400)
+
+    hojas = VGAjusteInventario.objects.filter(
+        fecha_creacion__date__gte=desde, fecha_creacion__date__lte=hasta,
+    ).order_by('fecha_creacion', 'pk')
+    meses_cerrados = set(VGCierreInventario.objects.values_list('anio', 'mes'))
+    datos = []
+    for hoja in hojas:
+        serializada = _serialize_ajuste(hoja, meses_cerrados=meses_cerrados)
+        serializada['fecha_creacion'] = timezone.localtime(hoja.fecha_creacion)
+        datos.append(serializada)
+    pdf = generar_pdf_ajustes_inventario(datos, desde, hasta, generado_en=timezone.localtime())
+    return responder_pdf(pdf, f'ajustes-inventario-{desde:%Y-%m-%d}-al-{hasta:%Y-%m-%d}', con_fecha=False)
 
 
 @pdf_solo_admin

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import ConfirmModal from './ConfirmModal';
+import BotonDescargarPdf from './BotonDescargarPdf';
 import { RangoFechas, toIso, todayIso } from './FiltroFechas';
 import Toast from './Toast';
 import useToast from '../hooks/useToast';
@@ -162,6 +163,18 @@ function AnalystAjusteInventarioPage({ isMobile, onBack, onOpenHoja }) {
           setHasta(rango.hasta);
         }}
       />
+
+      <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+        <BotonDescargarPdf
+          url="/api/admin/reportes/ajustes-inventario-pdf/"
+          params={{ desde, hasta }}
+          disabled={loading || !!error || desde > hasta}
+          onError={showError}
+        >
+          Descargar PDF del rango
+        </BotonDescargarPdf>
+        <span style={hintStyle}>Incluye todas las hojas del rango, sin aplicar la búsqueda.</span>
+      </div>
 
       <input
         type="text"
