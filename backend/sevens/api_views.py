@@ -7151,6 +7151,18 @@ def kitchen_order_status_update_view(request, pedido_id):
         except VGPedido.DoesNotExist:
             return _auth_response({'ok': False, 'message': 'El pedido no existe.'}, status=404)
 
+        if next_state == 'cancelado':
+            # El botón de pedidos sin comandar exige que siga pendiente al obtener
+            # el bloqueo: otra sesión podría haberlo enviado a cocina entretanto.
+            if data.get('solo_pendiente') and (
+                pedido.estado != 'pendiente' or pedido.fecha_inicio_preparacion is not None
+            ):
+                return _auth_response({'ok': False, 'message': 'El pedido ya no está pendiente de enviar.'}, status=409)
+            if pedido.estado == 'pendiente' and pedido.usuario_id != request.user.pk and not (
+                _is_admin_user(request.user) or _is_cajera_user(request.user)
+            ):
+                return _auth_response({'ok': False, 'message': 'No tienes permiso para cancelar este pedido.'}, status=403)
+
         allowed_next = transitions.get(pedido.estado, set())
         if next_state not in allowed_next:
             return _auth_response(

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import BsAmount from './BsAmount';
 import usePedidosAbiertos from '../hooks/usePedidosAbiertos';
 import RangoFechas from './FiltroFechas';
+import CancelarPedidoPendiente from './CancelarPedidoPendiente';
 import AjustePedidoModal from './AjustePedidoModal';
 import ImpresionFallidaModal from './ImpresionFallidaModal';
 import useExchangeRate from '../hooks/useExchangeRate';
@@ -292,6 +293,14 @@ function DeliveryPage({
                   {pedido.notas ? <p style={orderNoteStyle}>Nota: {pedido.notas}</p> : null}
 
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
+                    {pedido.estado === 'pendiente' && !pedido.impreso ? (
+                      <CancelarPedidoPendiente
+                        pedidoId={pedido.id}
+                        onCancelado={() => fetchGrupos()}
+                        disabled={Boolean(prepBusyMap[pedido.id])}
+                        style={removeItemButtonStyle}
+                      />
+                    ) : null}
                     {pedido.estado === 'pendiente' && !pedidoPendienteUnico ? (
                       <button
                         type="button"

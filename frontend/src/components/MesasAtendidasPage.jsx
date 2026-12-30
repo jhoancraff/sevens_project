@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import BsAmount from './BsAmount';
 import usePedidosAbiertos from '../hooks/usePedidosAbiertos';
 import RangoFechas from './FiltroFechas';
+import CancelarPedidoPendiente from './CancelarPedidoPendiente';
 import AjustePedidoModal from './AjustePedidoModal';
 import ImpresionFallidaModal from './ImpresionFallidaModal';
 import useExchangeRate from '../hooks/useExchangeRate';
@@ -412,6 +413,15 @@ function MesasAtendidasPage({ isMobile, onBack, onAddRoundToTable, onNuevoPedido
                           </button>
                         ) : null}
                         {pedido.notas ? <p style={orderNoteStyle}>Nota: {pedido.notas}</p> : null}
+
+                        {pedido.estado === 'pendiente' && !impreso ? (
+                          <CancelarPedidoPendiente
+                            pedidoId={pedido.id}
+                            onCancelado={() => fetchMesas()}
+                            disabled={Boolean(prepBusyMap[pedido.id])}
+                            style={removeItemButtonStyle}
+                          />
+                        ) : null}
 
                         {pedido.estado === 'pendiente' && !pedidoPendienteUnico ? (
                           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
