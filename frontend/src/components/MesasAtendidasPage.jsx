@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import BsAmount from './BsAmount';
+import usePedidosAbiertos from '../hooks/usePedidosAbiertos';
+import RangoFechas from './FiltroFechas';
 import AjustePedidoModal from './AjustePedidoModal';
 import ImpresionFallidaModal from './ImpresionFallidaModal';
 import useExchangeRate from '../hooks/useExchangeRate';
@@ -19,11 +21,11 @@ function estadoLabel(estado) {
 
 function MesasAtendidasPage({ isMobile, onBack, onAddRoundToTable, onNuevoPedido, onEditOrder, autoAbrir, onAutoAbrirConsumido, mesasCatalogo = [], canGestionarItems = false, sidebarOffset = '0px' }) {
   const tasaCambio = useExchangeRate();
-  const [mesas, setMesas] = useState([]);
-  const [todasLasMesas, setTodasLasMesas] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [lastUpdate, setLastUpdate] = useState(null);
+  const {
+    datos, loading, error, lastUpdate, actualizar: fetchMesas, hoy, rango, cambiarRango, esHoy,
+  } = usePedidosAbiertos('/api/pedidos/mesas-atendidas/');
+  const mesas = datos?.mesas || [];
+  const todasLasMesas = Boolean(datos?.todas_las_mesas);
   const [selectedMesaId, setSelectedMesaId] = useState(null);
   const [selectedPedidoIds, setSelectedPedidoIds] = useState(() => new Set());
   const [isMovingTable, setIsMovingTable] = useState(false);
@@ -41,34 +43,6 @@ function MesasAtendidasPage({ isMobile, onBack, onAddRoundToTable, onNuevoPedido
   const [requiereUsuarioMover, setRequiereUsuarioMover] = useState(false);
   const [meserosDisponibles, setMeserosDisponibles] = useState([]);
 
-  const fetchMesas = useCallback(async (controller) => {
-    try {
-      const response = await fetch('/api/pedidos/mesas-atendidas/', {
-        method: 'GET',
-        credentials: 'include',
-        cache: 'no-store',
-        signal: controller?.signal,
-      });
-
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.ok) {
-        setError(data.message || 'No se pudieron cargar tus mesas atendidas.');
-        return;
-      }
-
-      setMesas(Array.isArray(data.mesas) ? data.mesas : []);
-      setTodasLasMesas(Boolean(data.todas_las_mesas));
-      setLastUpdate(new Date());
-      setError('');
-    } catch (requestError) {
-      if (requestError?.name !== 'AbortError') {
-        setError('Error de red al cargar tus mesas atendidas.');
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   // Precargada de una vez (no al abrir el modal de mover) para que el selector de
   // mesero nunca aparezca vacío por timing — ver AjustePedidoModal/cargarMeserosDisponibles.
   useEffect(() => {
@@ -77,23 +51,6 @@ function MesasAtendidasPage({ isMobile, onBack, onAddRoundToTable, onNuevoPedido
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canGestionarItems]);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true);
-    fetchMesas(controller);
-
-    const intervalId = window.setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        fetchMesas(controller);
-      }
-    }, 15000);
-
-    return () => {
-      controller.abort();
-      window.clearInterval(intervalId);
-    };
-  }, [fetchMesas]);
-
   // Al crear o editar un pedido (ver WelcomeScreen.jsx: handleOrderCreated,
   // handleOrderUpdated) el mesero aterriza acá con la mesa ya abierta, en vez
   // de en el extinto tablero de cocina — mismo patrón de "token" que ya usa
@@ -101,7 +58,7 @@ function MesasAtendidasPage({ isMobile, onBack, onAddRoundToTable, onNuevoPedido
   // misma mesaId de la vez anterior.
   useEffect(() => {
     if (!autoAbrir?.token) return;
-    handleOpenMesa(autoAbrir.mesaId);
+    handleOpenMesa(`${autoAbrir.mesaId}:${hoy}`);
     if (autoAbrir.flashMessage) {
       setFlashMessage(autoAbrir.flashMessage);
     }
@@ -121,8 +78,8 @@ function MesasAtendidasPage({ isMobile, onBack, onAddRoundToTable, onNuevoPedido
   }, [flashMessage]);
 
   const selectedMesa = useMemo(
-    () => mesas.find((mesa) => mesa.mesa_id === selectedMesaId) || null,
-    [mesas, selectedMesaId],
+    () => mesas.find((mesa) => `${mesa.mesa_id}:${mesa.fecha || hoy}` === selectedMesaId) || null,
+    [mesas, selectedMesaId, hoy],
   );
 
   const handleOpenMesa = (mesaId) => {
@@ -159,6 +116,7 @@ function MesasAtendidasPage({ isMobile, onBack, onAddRoundToTable, onNuevoPedido
         credentials: 'include',
         body: JSON.stringify({
           mesa_origen_id: selectedMesa.mesa_id,
+          fecha: selectedMesa.fecha || hoy,
           mesa_destino_id: Number(moveTargetMesaId),
         }),
       });
@@ -352,6 +310,7 @@ function MesasAtendidasPage({ isMobile, onBack, onAddRoundToTable, onNuevoPedido
           <div style={headerWrapStyle}>
             <div>
               <div style={eyebrowStyle}>Mesas atendidas</div>
+              {!esHoy && <div style={eyebrowStyle}>{selectedMesa.fecha?.split('-').reverse().join('/')}</div>}
               <h2 style={titleStyle(isMobile)}>Mesa {selectedMesa.mesa_numero}</h2>
               <div style={{ marginTop: 8 }}>
                 <span style={stateBadgeStyle(selectedMesa.estado)}>
@@ -597,7 +556,7 @@ function MesasAtendidasPage({ isMobile, onBack, onAddRoundToTable, onNuevoPedido
       <div style={headerWrapStyle}>
         <div>
           <div style={eyebrowStyle}>{todasLasMesas ? 'Todas las mesas' : 'Mis mesas'}</div>
-          <h2 style={titleStyle(isMobile)}>Mesas atendidas hoy</h2>
+          <h2 style={titleStyle(isMobile)}>Mesas atendidas{esHoy ? ' hoy' : ''}</h2>
         </div>
         <div style={headerActionsStyle(isMobile)}>
           {onNuevoPedido ? (
@@ -614,6 +573,17 @@ function MesasAtendidasPage({ isMobile, onBack, onAddRoundToTable, onNuevoPedido
         </div>
       </div>
 
+      {canGestionarItems && (
+        <RangoFechas
+          {...rango}
+          max={hoy}
+          fechaBase={hoy}
+          onChange={(nuevo) => {
+            handleCloseMesa();
+            cambiarRango(nuevo);
+          }}
+        />
+      )}
       {lastUpdate ? (
         <div style={{ color: 'var(--vg-f-d3cfcf)', fontSize: 12 }}>
           Última actualización: {lastUpdate.toLocaleTimeString('es-ES')}
@@ -623,7 +593,7 @@ function MesasAtendidasPage({ isMobile, onBack, onAddRoundToTable, onNuevoPedido
       {loading && <div style={emptyStateStyle}>Cargando tus mesas...</div>}
       {!loading && error && <div style={errorStyle}>{error}</div>}
       {!loading && !error && mesas.length === 0 ? (
-        <div style={emptyStateStyle}>Todavía no has atendido ninguna mesa hoy.</div>
+        <div style={emptyStateStyle}>No hay mesas abiertas {esHoy ? 'hoy' : 'en este rango'}.</div>
       ) : null}
 
       {!loading && !error && mesas.length > 0 ? (
@@ -635,11 +605,12 @@ function MesasAtendidasPage({ isMobile, onBack, onAddRoundToTable, onNuevoPedido
             const meseros = [...new Set(mesa.pedidos.map((pedido) => pedido.mesero).filter(Boolean))];
             return (
               <button
-                key={mesa.mesa_id}
+                key={`${mesa.mesa_id}:${mesa.fecha || hoy}`}
                 type="button"
-                onClick={() => handleOpenMesa(mesa.mesa_id)}
+                onClick={() => handleOpenMesa(`${mesa.mesa_id}:${mesa.fecha || hoy}`)}
                 style={mesaCardStyle(mesa.estado)}
               >
+                {!esHoy && <div style={eyebrowStyle}>{mesa.fecha?.split('-').reverse().join('/')}</div>}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
                   <div style={{ color: 'var(--vg-text-strong)', fontWeight: 800, fontSize: 18 }}>Mesa {mesa.mesa_numero}</div>
                   <span style={stateBadgeStyle(mesa.estado)}>

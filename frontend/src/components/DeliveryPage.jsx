@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import BsAmount from './BsAmount';
+import usePedidosAbiertos from '../hooks/usePedidosAbiertos';
+import RangoFechas from './FiltroFechas';
 import AjustePedidoModal from './AjustePedidoModal';
 import ImpresionFallidaModal from './ImpresionFallidaModal';
 import useExchangeRate from '../hooks/useExchangeRate';
@@ -40,10 +42,10 @@ function DeliveryPage({
   misPedidos = false, canGestionarItems = false, sidebarOffset = '0px',
 }) {
   const tasaCambio = useExchangeRate();
-  const [grupos, setGrupos] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [lastUpdate, setLastUpdate] = useState(null);
+  const {
+    datos, loading, error, lastUpdate, actualizar: fetchGrupos, hoy, rango, cambiarRango, esHoy,
+  } = usePedidosAbiertos('/api/pedidos/delivery/');
+  const grupos = datos?.pedidos_delivery || [];
   const [selectedGrupoId, setSelectedGrupoId] = useState(null);
   const [flashMessage, setFlashMessage] = useState('');
   const [prepBusyMap, setPrepBusyMap] = useState({});
@@ -54,50 +56,6 @@ function DeliveryPage({
   const [ajusteModal, setAjusteModal] = useState(null); // { pedidoId, item }
   const [ajusteBusy, setAjusteBusy] = useState(false);
   const [ajusteError, setAjusteError] = useState('');
-
-  const fetchGrupos = useCallback(async (controller) => {
-    try {
-      const response = await fetch('/api/pedidos/delivery/', {
-        method: 'GET',
-        credentials: 'include',
-        cache: 'no-store',
-        signal: controller?.signal,
-      });
-
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.ok) {
-        setError(data.message || 'No se pudieron cargar los pedidos para llevar/delivery.');
-        return;
-      }
-
-      setGrupos(Array.isArray(data.pedidos_delivery) ? data.pedidos_delivery : []);
-      setLastUpdate(new Date());
-      setError('');
-    } catch (requestError) {
-      if (requestError?.name !== 'AbortError') {
-        setError('Error de red al cargar los pedidos para llevar/delivery.');
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true);
-    fetchGrupos(controller);
-
-    const intervalId = window.setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        fetchGrupos(controller);
-      }
-    }, 15000);
-
-    return () => {
-      controller.abort();
-      window.clearInterval(intervalId);
-    };
-  }, [fetchGrupos]);
 
   useEffect(() => {
     if (!flashMessage) return;
@@ -111,8 +69,8 @@ function DeliveryPage({
   // uno con su propio pedido/grupo — usar cliente_id acá abriría el grupo
   // equivocado.
   const selectedGrupo = useMemo(
-    () => grupos.find((grupo) => grupo.grupo_id === selectedGrupoId) || null,
-    [grupos, selectedGrupoId],
+    () => grupos.find((grupo) => `${grupo.grupo_id}:${grupo.fecha || hoy}` === selectedGrupoId) || null,
+    [grupos, selectedGrupoId, hoy],
   );
 
   const handleOpenGrupo = (grupoId) => {
@@ -238,6 +196,7 @@ function DeliveryPage({
           <div style={headerWrapStyle}>
             <div>
               <div style={eyebrowStyle}>Delivery / Para llevar</div>
+              {!esHoy && <div style={eyebrowStyle}>{selectedGrupo.fecha?.split('-').reverse().join('/')}</div>}
               <h2 style={titleStyle(isMobile)}>{selectedGrupo.cliente_nombre || 'Cliente sin nombre'}</h2>
               <div style={{ marginTop: 8, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <span style={tipoBadgeStyle}>{TIPO_LABEL[selectedGrupo.tipo_pedido] || selectedGrupo.tipo_pedido}</span>
@@ -427,6 +386,17 @@ function DeliveryPage({
         </div>
       </div>
 
+      {canGestionarItems && (
+        <RangoFechas
+          {...rango}
+          max={hoy}
+          fechaBase={hoy}
+          onChange={(nuevo) => {
+            handleCloseGrupo();
+            cambiarRango(nuevo);
+          }}
+        />
+      )}
       {lastUpdate ? (
         <div style={{ color: 'var(--vg-f-d3cfcf)', fontSize: 12 }}>
           Última actualización: {lastUpdate.toLocaleTimeString('es-ES')}
@@ -436,18 +406,19 @@ function DeliveryPage({
       {loading && <div style={emptyStateStyle}>Cargando pedidos...</div>}
       {!loading && error && <div style={errorStyle}>{error}</div>}
       {!loading && !error && grupos.length === 0 ? (
-        <div style={emptyStateStyle}>No hay pedidos para llevar ni delivery abiertos hoy.</div>
+        <div style={emptyStateStyle}>No hay pedidos para llevar ni delivery abiertos {esHoy ? 'hoy' : 'en este rango'}.</div>
       ) : null}
 
       {!loading && !error && grupos.length > 0 ? (
         <div style={mesasGridStyle(isMobile)}>
           {grupos.map((grupo) => (
             <button
-              key={grupo.grupo_id}
+              key={`${grupo.grupo_id}:${grupo.fecha || hoy}`}
               type="button"
-              onClick={() => handleOpenGrupo(grupo.grupo_id)}
+              onClick={() => handleOpenGrupo(`${grupo.grupo_id}:${grupo.fecha || hoy}`)}
               style={grupoCardStyle}
             >
+              {!esHoy && <div style={eyebrowStyle}>{grupo.fecha?.split('-').reverse().join('/')}</div>}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
                 <div style={{ color: 'var(--vg-text-strong)', fontWeight: 800, fontSize: 17 }}>{grupo.cliente_nombre || 'Sin nombre'}</div>
                 <span style={tipoBadgeStyle}>{TIPO_LABEL[grupo.tipo_pedido] || grupo.tipo_pedido}</span>

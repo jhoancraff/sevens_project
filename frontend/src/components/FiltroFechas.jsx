@@ -38,8 +38,8 @@ function diasEntre(desde, hasta) {
   return Math.round((b - a) / 86400000) + 1;
 }
 
-function rangoPreset(clave) {
-  const hoy = new Date();
+function rangoPreset(clave, fechaBase) {
+  const hoy = parseIso(fechaBase) || new Date();
   if (clave === 'hoy') return { desde: toIso(hoy), hasta: toIso(hoy) };
   if (clave === 'ayer') {
     const ayer = new Date(hoy);
@@ -123,7 +123,7 @@ function CasillaFecha({ etiqueta, value, onChange, min, max }) {
 
 // Filtro de rango: dos fechas + atajos. `max` por defecto es hoy; pasar null para
 // permitir fechas futuras.
-export function RangoFechas({ desde, hasta, onChange, max, presets = true, children }) {
+export function RangoFechas({ desde, hasta, onChange, max, fechaBase, presets = true, children }) {
   const tope = max === undefined ? todayIso() : max;
 
   const cambiarDesde = (nueva) => {
@@ -148,7 +148,7 @@ export function RangoFechas({ desde, hasta, onChange, max, presets = true, child
       {presets ? (
         <div className="vg-rango__atajos" role="group" aria-label="Atajos de fechas">
           {PRESETS.map((preset) => {
-            const rango = rangoPreset(preset.clave);
+            const rango = rangoPreset(preset.clave, fechaBase);
             const activo = rango.desde === desde && rango.hasta === hasta;
             return (
               <button
