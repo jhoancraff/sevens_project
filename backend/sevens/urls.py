@@ -207,7 +207,16 @@ from .gastos_views import (
     gasto_inhabilitar_view,
 )
 
+from .web_order_views import menu_view, imagen_view, solicitud_view, bandeja_view, gestionar_view
+from .web_payment_views import web_payment_methods_view, web_payment_method_detail_view
 urlpatterns = [
+    path('web/menu/', menu_view, name='web-menu'),
+    path('web/productos/<int:product_id>/imagen/', imagen_view, name='web-imagen'),
+    path('web/solicitudes/', solicitud_view, name='web-solicitar'),
+    path('solicitudes-web/', bandeja_view, name='web-bandeja'),
+    path('solicitudes-web/metodos-pago/', web_payment_methods_view, name='web-metodos-pago'),
+    path('solicitudes-web/metodos-pago/<int:method_id>/', web_payment_method_detail_view, name='web-metodo-pago-detail'),
+    path('solicitudes-web/<int:solicitud_id>/', gestionar_view, name='web-gestionar'),
     path('cuentas-por-pagar/manuales/', cuentas_manuales_view, {'direccion': 'pagar'}, name='cuentas-manuales-por-pagar'),
     path('cuentas-por-pagar/manuales/<int:cuenta_id>/anular/', cuenta_manual_anular_view, {'direccion': 'pagar'}, name='cuenta-manual-pagar-anular'),
     path('cuentas-por-pagar/manuales/<int:cuenta_id>/abonos/<int:movimiento_id>/anular/', cuenta_manual_anular_view, {'direccion': 'pagar'}, name='cuenta-manual-pagar-abono-anular'),

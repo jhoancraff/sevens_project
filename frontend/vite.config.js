@@ -81,7 +81,8 @@ export default defineConfig({
     proxy: {
       '/api': {
         target: 'http://127.0.0.1:8000',
-        changeOrigin: true,
+        // Conserva Host del navegador para que Django valide Origin y CSRF correctamente.
+        changeOrigin: false,
       },
       '/admin': {
         target: 'http://127.0.0.1:8000',

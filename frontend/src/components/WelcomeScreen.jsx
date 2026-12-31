@@ -65,6 +65,7 @@ import AnalystRecipesPage from './AnalystRecipesPage';
 import AnalystUsersPage from './AnalystUsersPage';
 import ChefRecommendationsPage from './ChefRecommendationsPage';
 import CheckoutPage from './CheckoutPage';
+import WebOrdersPage from './WebOrdersPage';
 import AnalystComprasBorradorPage from './AnalystComprasBorradorPage';
 import AnalystAjusteInventarioPage from './AnalystAjusteInventarioPage';
 import AnalystAjusteInventarioHojaPage from './AnalystAjusteInventarioHojaPage';
@@ -98,7 +99,7 @@ import useViewHistory from '../hooks/useViewHistory';
 // (no solo las suyas, ver mesas_atendidas_view) y a registrarle una ronda a un
 // mesero desbordado que le pide ayuda — "Agregar ronda a esta mesa" navega a
 // 'orders' con la mesa/cliente precargados (ver handleAddRoundToTable).
-const CAJERA_ALLOWED_VIEWS = ['checkout', 'contabilidad', 'contabilidad-cuadre-caja', 'contabilidad-cierre-caja', 'contabilidad-cierre-turno', 'contabilidad-cierres-turno', 'contabilidad-lotes-pos', 'cuentas-cobrar', 'mesas-atendidas', 'orders', 'pedidos-delivery'];
+const CAJERA_ALLOWED_VIEWS = ['checkout', 'contabilidad', 'contabilidad-cuadre-caja', 'contabilidad-cierre-caja', 'contabilidad-cierre-turno', 'contabilidad-cierres-turno', 'contabilidad-lotes-pos', 'cuentas-cobrar', 'mesas-atendidas', 'orders', 'pedidos-delivery', 'solicitudes-web'];
 // Mismas 3 tarjetas que AdminPanelPage oculta (CARTAS_RESTRINGIDAS) — reservadas al
 // dueño real del negocio o al Contador, nunca a un Administrador de rol común.
 const RESTRICTED_ADMIN_VIEWS = ['admin-printers', 'admin-datos-fiscales', 'admin-compras'];
@@ -377,6 +378,20 @@ function WelcomeScreen({ name, role, isAdmin, isOwner, onBack }) {
   // Solo quien ve el botón Cobro (cajera/admin) consulta cuántos pedidos hay por cobrar:
   // para un mesero el backend responde 403 y la consulta cada 15 s era puro ruido.
   const puedeVerCobro = isCajera || isAdmin;
+  const [webPendingCount, setWebPendingCount] = useState(0);
+  useEffect(() => {
+    if (!puedeVerCobro) return undefined;
+    let cancelled = false;
+    const count = async () => {
+      try {
+        const r = await fetch('/api/solicitudes-web/?count=1', {credentials:'include',cache:'no-store'});
+        if (r.ok && !cancelled) setWebPendingCount((await r.json()).pendientes || 0);
+      } catch { /* la caja sigue disponible si se cae el canal web */ }
+    };
+    count();
+    const timer = setInterval(count, 12000);
+    return () => { cancelled=true; clearInterval(timer); };
+  }, [puedeVerCobro,activeView]);
 
   useEffect(() => {
     if (!puedeVerCobro) {
@@ -900,6 +915,14 @@ function WelcomeScreen({ name, role, isAdmin, isOwner, onBack }) {
         ) : null}
 
         {(isCajera || isAdmin) ? (
+          <button type="button" onClick={() => { goToView('solicitudes-web'); if(isSidebarOverlayMode) setIsSidebarOpen(false); }}
+            className="vg-sidebar-btn" style={sidebarButtonStyle(activeView === 'solicitudes-web')}>
+            <span aria-hidden="true" style={sidebarIconWrapStyle(activeView === 'solicitudes-web')}>▤</span>
+            <span style={{flex:1,textAlign:'left'}}>Solicitudes web</span>
+            <span style={pendingBadgeStyle(webPendingCount > 0)}>{webPendingCount}</span>
+          </button>
+        ) : null}
+        {(isCajera || isAdmin) ? (
           <button
             type="button"
             onClick={() => {
@@ -1213,6 +1236,8 @@ function WelcomeScreen({ name, role, isAdmin, isOwner, onBack }) {
             onBack={goBackView}
             onSubmitSuccess={handleOrderUpdated}
           />
+        ) : activeView === 'solicitudes-web' ? (
+          (isCajera || isAdmin) ? <WebOrdersPage onBack={goBackView} /> : null
         ) : activeView === 'checkout' ? (
           <CheckoutPage
             isMobile={isMobile}

@@ -2048,6 +2048,10 @@ def pedido_create_view(request):
     except json.JSONDecodeError:
         return _auth_response({'ok': False, 'message': 'Formato JSON invalido.'}, status=400)
 
+    return crear_pedido_desde_datos(request, data)
+
+
+def crear_pedido_desde_datos(request, data, *, notificar_al_confirmar=False):
     parsed, error = _parse_order_payload(data)
     if error:
         return _auth_response({'ok': False, 'message': error}, status=400)
@@ -2170,7 +2174,10 @@ def pedido_create_view(request):
             nota_credito.pedido_nuevo = pedido
             nota_credito.save(update_fields=['pedido_nuevo'])
 
-    _notify_cocina_event('NUEVA_COMANDAS', pedido, request.user)
+    if notificar_al_confirmar:
+        transaction.on_commit(lambda: _notify_cocina_event('NUEVA_COMANDAS', pedido, request.user), robust=True)
+    else:
+        _notify_cocina_event('NUEVA_COMANDAS', pedido, request.user)
 
     return _auth_response(
         {

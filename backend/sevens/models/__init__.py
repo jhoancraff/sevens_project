@@ -10,6 +10,7 @@ haciendo `from .models import X` / `from sevens.models import X`
 exactamente igual que cuando todo vivia en un solo models.py.
 """
 from .base import VGAuditoria
+from .web_order import VGSolicitudWeb, VGMetodoPagoWeb
 from .contabilidad import (
     VGAbonoCashea,
     VGAbonoGasto,
@@ -103,6 +104,8 @@ from .restaurant import (
 )
 
 __all__ = [
+    "VGSolicitudWeb",
+    "VGMetodoPagoWeb",
     "VGAbonoCashea",
     "VGAbonoCompra",
     "VGAdelantoCompra",
